@@ -1953,6 +1953,140 @@
     white-space: nowrap;
   }
 
+  /* =========================================================================
+     11B. TEAM BATTLE -> 1v1 VS BROADCAST NEXT-MATCH & TEAM-SCORE RIBBON
+     ========================================================================= */
+  .vs-tb-next-ribbon {
+    display: none;
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(calc(-50% + var(--tb1v1-x, 0px)), var(--tb1v1-y, 0px));
+    z-index: 44;
+    align-items: center;
+    gap: 16px;
+    padding: 9px 18px;
+    border-radius: 14px;
+    background: rgba(8, 12, 24, 0.9);
+    border: 2px solid color-mix(in srgb, var(--vs-accent, #facc15) 68%, rgba(255, 255, 255, 0.25));
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-family: 'Barlow Condensed', 'Segoe UI', sans-serif;
+    color: #f8fafc;
+    max-width: 1760px;
+    white-space: nowrap;
+  }
+  .vs-tb-next-ribbon.active {
+    display: inline-flex;
+  }
+  .vs-tb-nr-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding-right: 14px;
+    border-right: 1.5px solid rgba(255, 255, 255, 0.16);
+  }
+  .vs-tb-nr-score.only-score {
+    padding-right: 0;
+    border-right: none;
+  }
+  .vs-tb-nr-tname {
+    font-family: var(--vs-font-display, 'Russo One', sans-serif);
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .vs-tb-nr-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 7px;
+    border-radius: 7px;
+    font-family: var(--vs-font-display, 'Russo One', sans-serif);
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  }
+  .vs-tb-nr-num.side-a { background: var(--tb-1v1-a, #dc2626); }
+  .vs-tb-nr-num.side-b { background: var(--tb-1v1-b, #2563eb); }
+  .vs-tb-nr-dash {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--vs-accent, #facc15);
+  }
+  .vs-tb-nr-flag {
+    display: inline-flex;
+    width: 24px;
+    height: 16px;
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+  }
+  .vs-tb-nr-flag svg,
+  .vs-tb-nr-flag img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .vs-tb-nr-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .vs-tb-nr-badge {
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--vs-accent, #facc15);
+    color: #090b12;
+    font-size: 13.5px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .vs-tb-nr-badge.is-previewing {
+    background: #38bdf8;
+    color: #082f49;
+  }
+  .vs-tb-nr-fighter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .vs-tb-nr-fighter small {
+    color: var(--vs-accent, #facc15);
+    font-size: 15px;
+  }
+  .vs-tb-nr-fighter em {
+    font-style: normal;
+    color: #fde047;
+  }
+  .vs-tb-nr-char {
+    font-size: 15px;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+  .vs-tb-nr-vs {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--vs-accent, #facc15);
+    letter-spacing: 0.08em;
+  }
+  #vs-stage[data-view-mode="matchup-2x2"] .vs-tb-next-ribbon,
+  #vs-stage[data-view-mode="team-battle"] .vs-tb-next-ribbon {
+    display: none !important;
+  }
+
   /* (Matchups 2x2 stage layout rules live in the Multi-Mode VS Stage Switching block above) */
 </style>
 </head>
@@ -2085,6 +2219,9 @@
     </div>
     <div class="vs-subtitle-slot vs-hit" id="vs-subtitle" data-vs-el="subtitle" data-vs-label="📝 Event Footer Text (Click to Edit)"></div>
 
+    <!-- TEAM BATTLE -> 1v1 VS NEXT MATCH & COLLECTIVE SCORE RIBBON (Only visible when Team Battle is active in 1v1 VS) -->
+    <div class="vs-tb-next-ribbon vs-hit" id="vs-tb-next-ribbon" data-vs-el="tb-1v1-bar" data-vs-label="🛡️ Barra Team Battle · Siguiente Combate (Arrastra X/Y · Doble clic reset)"></div>
+
     <!-- EMBEDDED MATCHUPS 2x2 BOARD & BRACKET 1v1 CARD HOST -->
     <div class="vs-matchups-host" id="vs-matchups-host">
       <section class="top8-matchup-view" id="vs-matchup-view"></section>
@@ -2195,8 +2332,42 @@
   }
   function getActiveMatchData(st) {
     const vs = st.vs || {};
-    if (vs.source === 'next' && vs.nextMatch?.p1?.name) {
-      return { round: vs.nextMatch.roundText || vs.nextMatch.round || st.round || 'UP NEXT', format: st.format || 'FT3', p1: vs.nextMatch.p1, p2: vs.nextMatch.p2 };
+    const tbLive = st.scorebarMode === 'team-battle' ? (st.teamBattleLive?.vs || st.teamBattleLive?.scorebar) : null;
+    if (vs.source === 'next') {
+      // Logical Team Battle priority: when a Team Battle is active, "Queue / Next" seamlessly shows the Team Battle's Next Match (unless manually overridden in Players & Characters)!
+      if (tbLive?.nextMatch?.playerA?.name && tbLive?.nextMatch?.playerB?.name && !vs.nextMatch?.manualOverride) {
+        const nm = tbLive.nextMatch;
+        return {
+          round: nm.roundLabel || `MATCH ${nm.matchNumber || 2}`,
+          format: nm.format || tbLive.rules?.matchFormat || st.format || 'FT3',
+          p1: {
+            name: nm.playerA.name,
+            sponsor: nm.playerA.sponsor || '',
+            flag: nm.playerA.flag || tbLive.teamA?.flag || '',
+            region: nm.playerA.region || tbLive.teamA?.region || '',
+            character: nm.playerA.character || '',
+            avatar: nm.playerA.avatar || '',
+            bracket: '',
+            seed: nm.orderA ? String(nm.orderA) : '',
+            score: 0
+          },
+          p2: {
+            name: nm.playerB.name,
+            sponsor: nm.playerB.sponsor || '',
+            flag: nm.playerB.flag || tbLive.teamB?.flag || '',
+            region: nm.playerB.region || tbLive.teamB?.region || '',
+            character: nm.playerB.character || '',
+            avatar: nm.playerB.avatar || '',
+            bracket: '',
+            seed: nm.orderB ? String(nm.orderB) : '',
+            score: 0
+          },
+          fromTeamBattleNext: true
+        };
+      }
+      if (vs.nextMatch?.p1?.name || vs.nextMatch?.p2?.name) {
+        return { round: vs.nextMatch.roundText || vs.nextMatch.round || st.round || 'UP NEXT', format: vs.nextMatch.format ?? st.format ?? 'FT3', p1: vs.nextMatch.p1 || {}, p2: vs.nextMatch.p2 || {} };
+      }
     }
     if (vs.source === 'custom' && vs.customMatch) {
       return { round: vs.customMatch.round || 'GRAND FINALS', format: vs.customMatch.format ?? st.format ?? 'FT3', p1: vs.customMatch.p1 || st.p1, p2: vs.customMatch.p2 || st.p2 };
@@ -2852,6 +3023,81 @@
       logoSlot.classList.remove('active');
     }
     $('vs-subtitle').textContent = vs.subtitle || st.tournament || '';
+
+    // Team Battle -> 1v1 VS Next Match & Collective Score Ribbon
+    const tbRib = $('vs-tb-next-ribbon');
+    if (tbRib) {
+      const tbLive = st.scorebarMode === 'team-battle' ? (st.teamBattleLive?.vs || st.teamBattleLive?.scorebar) : null;
+      const showScore = vs.tbShowScoreOn1v1 !== false;
+      const showNext = vs.tbShowNextOn1v1 !== false;
+      if (effViewMode === '1v1' && tbLive && tbLive.teamA && tbLive.teamB && (showScore || showNext)) {
+        const escT = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const miniFlag = (code) => {
+          const c = String(code || '').toUpperCase().trim();
+          const f = c && FLAGS_MAP[c];
+          return f?.svg ? `<span class="vs-tb-nr-flag">${f.svg}</span>` : '';
+        };
+        const tA = tbLive.teamA, tB = tbLive.teamB;
+        const fA = miniFlag((tA.type === 'regional' && tA.region) ? tA.region : (tA.flag || tA.region));
+        const fB = miniFlag((tB.type === 'regional' && tB.region) ? tB.region : (tB.flag || tB.region));
+        const nm = tbLive.nextMatch || null;
+        const pCurA = tbLive.activePlayerA || {};
+        const pCurB = tbLive.activePlayerB || {};
+
+        let nextHtml = '';
+        if (showNext) {
+          if (match.fromTeamBattleNext && pCurA.name && pCurB.name) {
+            nextHtml = `
+              <div class="vs-tb-nr-next">
+                <span class="vs-tb-nr-badge is-previewing">👁 NEXT UP PREVIEW</span>
+                <span class="vs-tb-nr-fighter">LIVE NOW: ${escT(pCurA.name)} <span class="vs-tb-nr-vs">VS</span> ${escT(pCurB.name)}</span>
+              </div>`;
+          } else if (nm && nm.playerA?.name && nm.playerB?.name) {
+            const nfA = miniFlag((tA.type === 'regional' && (nm.playerA.region || tA.region)) ? (nm.playerA.region || tA.region) : (nm.playerA.flag || tA.flag));
+            const nfB = miniFlag((tB.type === 'regional' && (nm.playerB.region || tB.region)) ? (nm.playerB.region || tB.region) : (nm.playerB.flag || tB.flag));
+            nextHtml = `
+              <div class="vs-tb-nr-next">
+                <span class="vs-tb-nr-badge">⏭ NEXT · ${escT(nm.roundLabel || `MATCH ${nm.matchNumber}`)}</span>
+                <span class="vs-tb-nr-fighter">${nfA}<small>#${nm.orderA}</small>${nm.playerA.sponsor ? `<em>${escT(nm.playerA.sponsor)}</em>` : ''}${escT(nm.playerA.name)}${nm.playerA.character ? `<span class="vs-tb-nr-char">(${escT(nm.playerA.character)})</span>` : ''}</span>
+                <span class="vs-tb-nr-vs">VS</span>
+                <span class="vs-tb-nr-fighter">${nfB}<small>#${nm.orderB}</small>${nm.playerB.sponsor ? `<em>${escT(nm.playerB.sponsor)}</em>` : ''}${escT(nm.playerB.name)}${nm.playerB.character ? `<span class="vs-tb-nr-char">(${escT(nm.playerB.character)})</span>` : ''}</span>
+              </div>`;
+          } else if (tbLive.status === 'completed' && tbLive.score?.winningTeam) {
+            const winName = tbLive.score.winningTeam === 'teamA' ? tA.name : tB.name;
+            nextHtml = `<div class="vs-tb-nr-next"><span class="vs-tb-nr-badge">🏆 WINNER · ${escT(winName)}</span></div>`;
+          } else if (!showScore) {
+            nextHtml = '';
+          } else {
+            nextHtml = `<div class="vs-tb-nr-next"><span class="vs-tb-nr-badge">🔥 FINAL MATCH</span></div>`;
+          }
+        }
+
+        const scoreHtml = showScore ? `
+          <div class="vs-tb-nr-score ${nextHtml ? '' : 'only-score'}">
+            ${fA}
+            <span class="vs-tb-nr-tname">${escT(tA.abbr || tA.name || 'TEAM A')}</span>
+            <span class="vs-tb-nr-num side-a">${Number(tbLive.score?.teamA ?? 0)}</span>
+            <span class="vs-tb-nr-dash">—</span>
+            <span class="vs-tb-nr-num side-b">${Number(tbLive.score?.teamB ?? 0)}</span>
+            <span class="vs-tb-nr-tname">${escT(tB.abbr || tB.name || 'TEAM B')}</span>
+            ${fB}
+          </div>` : '';
+
+        if (scoreHtml || nextHtml) {
+          root.style.setProperty('--tb-1v1-a', tA.color1 || '#dc2626');
+          root.style.setProperty('--tb-1v1-b', tB.color1 || '#2563eb');
+          root.style.setProperty('--tb1v1-x', `${Math.round(Number(vs.tb1v1BarOffsetX || 0))}px`);
+          root.style.setProperty('--tb1v1-y', `${Math.round(Number(vs.tb1v1BarOffsetY || 0))}px`);
+          tbRib.innerHTML = `${scoreHtml}${nextHtml}`;
+          tbRib.classList.add('active');
+        } else {
+          tbRib.classList.remove('active');
+        }
+      } else {
+        tbRib.classList.remove('active');
+      }
+    }
+
     rescalePreview();
 
     const wasBooting = stage.classList.contains('is-booting');
@@ -2888,24 +3134,36 @@
     let dragState = null;
     let muDragState = null;
     let tbDragState = null;
+    let tbAmArtDrag = null;
+    let tbAmWheelTimer = null;
     let muWheelTimer = null;
     window.__isMuInteracting = () => Boolean(muDragState || muWheelTimer);
-    window.__isTbDragging = () => Boolean(tbDragState?.moved);
+    window.__isTbDragging = () => Boolean(tbDragState?.moved || tbAmArtDrag?.moved || tbAmWheelTimer);
 
     const TB_DRAG_MAP = {
-      'tb-header':    { key: 'header', xVar: '--tb-pos-header-x', yVar: '--tb-pos-header-y', minX: -500, maxX: 500, minY: -80,  maxY: 450 },
-      'tb-team-a':    { key: 'teamA',  xVar: '--tb-pos-teama-x',  yVar: '--tb-pos-teama-y',  minX: -450, maxX: 450, minY: -220, maxY: 450 },
-      'tb-team-b':    { key: 'teamB',  xVar: '--tb-pos-teamb-x',  yVar: '--tb-pos-teamb-y',  minX: -450, maxX: 450, minY: -220, maxY: 450 },
-      'tb-score':     { key: 'score',  xVar: '--tb-pos-score-x',  yVar: '--tb-pos-score-y',  minX: -520, maxX: 520, minY: -220, maxY: 520 },
-      'tb-vs-emblem': { key: 'score',  xVar: '--tb-pos-score-x',  yVar: '--tb-pos-score-y',  minX: -520, maxX: 520, minY: -260, maxY: 360 },
-      'tb-cards-a':   { key: 'cardsA', xVar: '--tb-pos-cardsa-x', yVar: '--tb-pos-cardsa-y', minX: -420, maxX: 420, minY: -260, maxY: 320 },
-      'tb-cards-b':   { key: 'cardsB', xVar: '--tb-pos-cardsb-x', yVar: '--tb-pos-cardsb-y', minX: -420, maxX: 420, minY: -260, maxY: 320 },
-      'tb-footer':    { key: 'footer', xVar: '--tb-pos-footer-x', yVar: '--tb-pos-footer-y', minX: -500, maxX: 500, minY: -420, maxY: 120 }
+      'tb-header':     { key: 'header',   xVar: '--tb-pos-header-x',   yVar: '--tb-pos-header-y',   minX: -500, maxX: 500, minY: -80,  maxY: 450 },
+      'tb-team-a':     { key: 'teamA',    xVar: '--tb-pos-teama-x',    yVar: '--tb-pos-teama-y',    minX: -450, maxX: 450, minY: -220, maxY: 450 },
+      'tb-team-b':     { key: 'teamB',    xVar: '--tb-pos-teamb-x',    yVar: '--tb-pos-teamb-y',    minX: -450, maxX: 450, minY: -220, maxY: 450 },
+      'tb-score':      { key: 'score',    xVar: '--tb-pos-score-x',    yVar: '--tb-pos-score-y',    minX: -520, maxX: 520, minY: -220, maxY: 520 },
+      'tb-cards-a':    { key: 'cardsA',   xVar: '--tb-pos-cardsa-x',   yVar: '--tb-pos-cardsa-y',   minX: -420, maxX: 420, minY: -260, maxY: 320 },
+      'tb-cards-b':    { key: 'cardsB',   xVar: '--tb-pos-cardsb-x',   yVar: '--tb-pos-cardsb-y',   minX: -420, maxX: 420, minY: -260, maxY: 320 },
+      'tb-footer':     { key: 'footer',   xVar: '--tb-pos-footer-x',   yVar: '--tb-pos-footer-y',   minX: -500, maxX: 500, minY: -420, maxY: 120 },
+      'tb-am-plate-a': { key: 'amPlateA', xVar: '--tb-pos-amplatea-x', yVar: '--tb-pos-amplatea-y', minX: -420, maxX: 420, minY: -420, maxY: 220 },
+      'tb-am-plate-b': { key: 'amPlateB', xVar: '--tb-pos-amplateb-x', yVar: '--tb-pos-amplateb-y', minX: -420, maxX: 420, minY: -420, maxY: 220 },
+      'tb-am-vs':      { key: 'amVs',     xVar: '--tb-pos-amvs-x',     yVar: '--tb-pos-amvs-y',     minX: -520, maxX: 520, minY: -320, maxY: 320 },
+      'tb-vs-emblem':  { key: 'amVs',     xVar: '--tb-pos-amvs-x',     yVar: '--tb-pos-amvs-y',     minX: -520, maxX: 520, minY: -320, maxY: 320 }
     };
     const getTbElemPos = (key) => {
       const tb = currentState?.teamBattleLive?.vs || currentState?.teamBattleLive?.scorebar;
       const cur = tb?.style?.vsElemPos?.[key] || {};
       return { x: Number(cur.x || 0), y: Number(cur.y || 0), scale: Number(cur.scale ?? 100) };
+    };
+    const getTbAmArt = (side) => {
+      const tb = currentState?.teamBattleLive?.vs || currentState?.teamBattleLive?.scorebar;
+      const st = tb?.style || {};
+      return side === 'B'
+        ? { x: Number(st.amP2X || 0), y: Number(st.amP2Y || 0), zoom: Math.max(40, Math.min(260, Number(st.amP2Zoom ?? 100))) }
+        : { x: Number(st.amP1X || 0), y: Number(st.amP1Y || 0), zoom: Math.max(40, Math.min(260, Number(st.amP1Zoom ?? 100))) };
     };
 
     const getMuPos = (key, side) => {
@@ -3002,6 +3260,9 @@
             patch.plateEdgeX = clamp(dragState.base.plateX + dx * sign, 0, 240);
           } else if (dragState.el === 'h2h') {
             patch.h2hOffsetY = clamp(dragState.base.h2hB - dy, 20, 240);
+          } else if (dragState.el === 'tb-1v1-bar') {
+            patch.tb1v1BarOffsetX = clamp(dragState.base.tb1v1X + dx, -600, 600);
+            patch.tb1v1BarOffsetY = clamp(dragState.base.tb1v1Y + dy, -920, 40);
           }
           if (Object.keys(patch).length) {
             dragState.lastPatch = patch;
@@ -3012,6 +3273,30 @@
       }
 
       if ($('vs-stage')?.dataset.viewMode === 'team-battle') {
+        if (tbAmArtDrag && dragEnabled) {
+          const dx = Math.round((e.clientX - tbAmArtDrag.startX) / (currentScale || 1));
+          const dy = Math.round((e.clientY - tbAmArtDrag.startY) / (currentScale || 1));
+          if (!tbAmArtDrag.moved && Math.hypot(dx, dy) > 4) tbAmArtDrag.moved = true;
+          if (tbAmArtDrag.moved) {
+            const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+            const nx = clamp(tbAmArtDrag.base.x + dx, -450, 450);
+            const ny = clamp(tbAmArtDrag.base.y + dy, -360, 360);
+            const isB = tbAmArtDrag.side === 'B';
+            const patch = isB ? { amP2X: nx, amP2Y: ny } : { amP1X: nx, amP1Y: ny };
+            tbAmArtDrag.lastPatch = patch;
+            const tbView = $('vs-tb-view');
+            if (tbView) {
+              tbView.style.setProperty(isB ? '--am-p2-x' : '--am-p1-x', `${nx}px`);
+              tbView.style.setProperty(isB ? '--am-p2-y' : '--am-p1-y', `${ny}px`);
+            }
+            hoverPill.textContent = `✋ ${tbAmArtDrag.label} · X:${nx >= 0 ? '+' : ''}${nx}px  Y:${ny >= 0 ? '+' : ''}${ny}px · ${tbAmArtDrag.base.zoom}%`;
+            hoverPill.style.display = 'block';
+            hoverPill.style.left = `${Math.min(window.innerWidth - 340, e.clientX + 12)}px`;
+            hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
+            window.parent?.postMessage({ type: 'tb-am-art-patch', side: tbAmArtDrag.side, patch, commit: false }, '*');
+          }
+          return;
+        }
         if (tbDragState && dragEnabled) {
           const dx = Math.round((e.clientX - tbDragState.startX) / (currentScale || 1));
           const dy = Math.round((e.clientY - tbDragState.startY) / (currentScale || 1));
@@ -3038,10 +3323,10 @@
         const tbHit = e.target.closest('#vs-tb-view .tb-hit');
         if (tbHit && tbHit.dataset.tbLabel) {
           const dragKey = tbHit.dataset.tbDrag || tbHit.dataset.tbEl || '';
-          const canDrag = dragEnabled && Boolean(TB_DRAG_MAP[dragKey]);
-          hoverPill.textContent = `${canDrag ? '✋ ' : '🎯 '}${tbHit.dataset.tbLabel}${canDrag ? ' (Arrastra · Doble clic reset)' : ''}`;
+          const canDrag = dragEnabled && (Boolean(TB_DRAG_MAP[dragKey]) || dragKey === 'tb-am-p1' || dragKey === 'tb-am-p2');
+          hoverPill.textContent = `${canDrag ? '✋ ' : '🎯 '}${tbHit.dataset.tbLabel}`;
           hoverPill.style.display = 'block';
-          hoverPill.style.left = `${Math.min(window.innerWidth - 340, e.clientX + 12)}px`;
+          hoverPill.style.left = `${Math.min(window.innerWidth - 360, e.clientX + 12)}px`;
           hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
         } else {
           hoverPill.style.display = 'none';
@@ -3085,12 +3370,18 @@
         const dragKey = tbHit?.dataset.tbDrag || elKey;
         const label = tbHit?.dataset.tbLabel || '🖼️ Fondo y Patrón Team Battle';
         highlightTbEl(elKey);
-        const spec = TB_DRAG_MAP[dragKey] || null;
-        if (spec && dragEnabled) {
-          const base = getTbElemPos(spec.key);
-          tbDragState = { elKey, dragKey, label, spec, startX: e.clientX, startY: e.clientY, moved: false, base, lastPos: base };
+        if ((dragKey === 'tb-am-p1' || dragKey === 'tb-am-p2') && dragEnabled) {
+          const side = dragKey === 'tb-am-p2' ? 'B' : 'A';
+          const base = getTbAmArt(side);
+          tbAmArtDrag = { elKey, side, label, startX: e.clientX, startY: e.clientY, moved: false, base, lastPatch: null };
         } else {
-          window.parent?.postMessage({ type: 'tb-select-element', element: elKey, label }, '*');
+          const spec = TB_DRAG_MAP[dragKey] || null;
+          if (spec && dragEnabled) {
+            const base = getTbElemPos(spec.key);
+            tbDragState = { elKey, dragKey, label, spec, startX: e.clientX, startY: e.clientY, moved: false, base, lastPos: base };
+          } else {
+            window.parent?.postMessage({ type: 'tb-select-element', element: elKey, label }, '*');
+          }
         }
         e.preventDefault();
         return;
@@ -3129,13 +3420,46 @@
           hdrX: Number(vs.headerOffsetX ?? 0), hdrY: Number(vs.headerOffsetY ?? 0),
           plateB: (typeof vs.plateBottom === 'number' && vs.plateBottom >= 0) ? vs.plateBottom : (d.plateBottom ?? 168),
           plateX: (typeof vs.plateEdgeX === 'number' && vs.plateEdgeX >= 0) ? vs.plateEdgeX : 62,
-          h2hB: Number(vs.h2hOffsetY ?? 84)
+          h2hB: Number(vs.h2hOffsetY ?? 84),
+          tb1v1X: Number(vs.tb1v1BarOffsetX ?? 0),
+          tb1v1Y: Number(vs.tb1v1BarOffsetY ?? 0)
         }
       };
       e.preventDefault();
     });
 
     document.addEventListener('wheel', (e) => {
+      if ($('vs-stage')?.dataset.viewMode === 'team-battle') {
+        if (!interactiveEdit || !dragEnabled) return;
+        const amHit = e.target.closest('#vs-tb-view .tbvs-am-art.tb-hit');
+        if (!amHit) return;
+        e.preventDefault();
+        const side = amHit.dataset.tbDrag === 'tb-am-p2' ? 'B' : 'A';
+        const cur = getTbAmArt(side);
+        const delta = e.deltaY < 0 ? 6 : -6;
+        const nextZoom = Math.max(40, Math.min(260, Math.round(cur.zoom + delta)));
+        const tb = currentState?.teamBattleLive?.vs || currentState?.teamBattleLive?.scorebar;
+        if (tb?.style) {
+          if (side === 'B') tb.style.amP2Zoom = nextZoom;
+          else tb.style.amP1Zoom = nextZoom;
+        }
+        const tbView = $('vs-tb-view');
+        if (tbView) tbView.style.setProperty(side === 'B' ? '--am-p2-zoom' : '--am-p1-zoom', (nextZoom / 100).toFixed(3));
+        const patch = side === 'B' ? { amP2Zoom: nextZoom } : { amP1Zoom: nextZoom };
+        highlightTbEl(side === 'B' ? 'tb-am-p2' : 'tb-am-p1');
+        hoverPill.textContent = `🔍 ${side === 'B' ? 'Luchador B' : 'Luchador A'} · Zoom ${nextZoom}%`;
+        hoverPill.style.display = 'block';
+        hoverPill.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 12)}px`;
+        hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
+        window.parent?.postMessage({ type: 'tb-am-art-patch', side, patch, commit: false }, '*');
+        clearTimeout(tbAmWheelTimer);
+        tbAmWheelTimer = setTimeout(() => {
+          tbAmWheelTimer = null;
+          hoverPill.style.display = 'none';
+          window.parent?.postMessage({ type: 'tb-am-art-patch', side, patch, commit: true }, '*');
+        }, 180);
+        return;
+      }
       if ($('vs-stage')?.dataset.viewMode !== 'matchup-2x2') return;
       const muHit = e.target.closest('.mu-char-hit');
       if (!muHit) return;
@@ -3165,6 +3489,18 @@
         if (!interactiveEdit || !dragEnabled) return;
         const tbHit = e.target.closest('#vs-tb-view .tb-hit');
         const dragKey = tbHit?.dataset.tbDrag || tbHit?.dataset.tbEl || '';
+        if (dragKey === 'tb-am-p1' || dragKey === 'tb-am-p2') {
+          const side = dragKey === 'tb-am-p2' ? 'B' : 'A';
+          const patch = side === 'B' ? { amP2X: 0, amP2Y: 0, amP2Zoom: 100 } : { amP1X: 0, amP1Y: 0, amP1Zoom: 100 };
+          const tbView = $('vs-tb-view');
+          if (tbView) {
+            tbView.style.setProperty(side === 'B' ? '--am-p2-x' : '--am-p1-x', '0px');
+            tbView.style.setProperty(side === 'B' ? '--am-p2-y' : '--am-p1-y', '0px');
+            tbView.style.setProperty(side === 'B' ? '--am-p2-zoom' : '--am-p1-zoom', '1');
+          }
+          window.parent?.postMessage({ type: 'tb-am-art-patch', side, patch, commit: true }, '*');
+          return;
+        }
         const spec = TB_DRAG_MAP[dragKey];
         if (!spec) return;
         const tbView = $('vs-tb-view');
@@ -3174,6 +3510,15 @@
         }
         window.parent?.postMessage({ type: 'tb-drag-patch', elemKey: spec.key, pos: { x: 0, y: 0, scale: 100 }, commit: true }, '*');
         return;
+      }
+      if ($('vs-stage')?.dataset.viewMode === '1v1') {
+        const ribHit = e.target.closest('#vs-tb-next-ribbon');
+        if (ribHit && interactiveEdit && dragEnabled) {
+          root.style.setProperty('--tb1v1-x', '0px');
+          root.style.setProperty('--tb1v1-y', '0px');
+          window.parent?.postMessage({ type: 'vs-drag-patch', patch: { tb1v1BarOffsetX: 0, tb1v1BarOffsetY: 0 }, commit: true }, '*');
+          return;
+        }
       }
       if ($('vs-stage')?.dataset.viewMode !== 'matchup-2x2') return;
       const muHit = e.target.closest('.mu-char-hit');
@@ -3189,6 +3534,16 @@
     });
 
     window.addEventListener('mouseup', () => {
+      if (tbAmArtDrag) {
+        const ad = tbAmArtDrag;
+        tbAmArtDrag = null;
+        hoverPill.style.display = 'none';
+        if (ad.moved && ad.lastPatch) {
+          window.parent?.postMessage({ type: 'tb-am-art-patch', side: ad.side, patch: ad.lastPatch, commit: true }, '*');
+        }
+        window.parent?.postMessage({ type: 'tb-select-element', element: ad.elKey, label: ad.label, moved: ad.moved }, '*');
+        return;
+      }
       if (tbDragState) {
         const ts = tbDragState;
         tbDragState = null;

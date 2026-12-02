@@ -102,6 +102,26 @@
     return '';
   }
 
+  function resolveActiveMatchArtSrc(player, side, st, tbStyle, deps) {
+    const customUrl = side === 'A' ? tbStyle.amP1CustomArt : tbStyle.amP2CustomArt;
+    if (customUrl && String(customUrl).trim()) {
+      return deps.resolveMediaSrc ? deps.resolveMediaSrc(customUrl) : String(customUrl).trim();
+    }
+    const mode = tbStyle.amPortraitMode || 'char';
+    const game = st?.vs?.game || 'tekken8';
+    const pack = st?.vs?.pack || 'full';
+    const charUrl = (player?.character && deps.buildCharRenderUrl)
+      ? deps.buildCharRenderUrl(game, pack, player.character)
+      : '';
+    const avUrl = (player?.avatar && deps.resolveMediaSrc)
+      ? deps.resolveMediaSrc(player.avatar)
+      : '';
+    if (mode === 'avatar') return avUrl || charUrl;
+    if (mode === 'avatar-fallback') return charUrl || avUrl;
+    if (mode === 'custom') return charUrl || avUrl;
+    return charUrl || avUrl;
+  }
+
   function buildPlayerCardHtml(player, idx, team, st, tbStyle, deps) {
     const flagsMap = deps.FLAGS_MAP || {};
     const status = player.status || 'ready';
@@ -300,7 +320,10 @@
       ['score', 'score'],
       ['cardsA', 'cardsa'],
       ['cardsB', 'cardsb'],
-      ['footer', 'footer']
+      ['footer', 'footer'],
+      ['amPlateA', 'amplatea'],
+      ['amPlateB', 'amplateb'],
+      ['amVs', 'amvs']
     ];
     for (const [k, cssKey] of pairs) {
       const p = ep[k] || {};
@@ -508,6 +531,64 @@
     applyElemPosVars(hostEl, tbStyle);
     applyTextCfgVars(hostEl, tbStyle, deps);
 
+    // Active Match Studio CSS Variables & Architecture Data Attributes
+    hostEl.dataset.amLayout = tbStyle.amStageLayout || 'arena-card';
+    hostEl.dataset.amPlateStyle = tbStyle.amPlateStyle || 'broadcast';
+    hostEl.dataset.amPlateFlagBg = tbStyle.amPlateFlagBg || 'off';
+    hostEl.dataset.amVsStyle = tbStyle.amVsStyle || 'column';
+    hostEl.dataset.amCharIdle = tbStyle.amCharIdle || 'none';
+    const p1Zoom = Math.max(40, Math.min(260, Number(tbStyle.amP1Zoom ?? 100)));
+    const p2Zoom = Math.max(40, Math.min(260, Number(tbStyle.amP2Zoom ?? 100)));
+    hostEl.style.setProperty('--am-p1-zoom', (p1Zoom / 100).toFixed(3));
+    hostEl.style.setProperty('--am-p2-zoom', (p2Zoom / 100).toFixed(3));
+    hostEl.style.setProperty('--am-p1-x', `${Math.round(Number(tbStyle.amP1X || 0))}px`);
+    hostEl.style.setProperty('--am-p1-y', `${Math.round(Number(tbStyle.amP1Y || 0))}px`);
+    hostEl.style.setProperty('--am-p2-x', `${Math.round(Number(tbStyle.amP2X || 0))}px`);
+    hostEl.style.setProperty('--am-p2-y', `${Math.round(Number(tbStyle.amP2Y || 0))}px`);
+    hostEl.style.setProperty('--am-p1-flip', tbStyle.amP1Flip ? '-1' : '1');
+    hostEl.style.setProperty('--am-p2-flip', tbStyle.amP2Flip === false ? '1' : '-1');
+    hostEl.style.setProperty('--am-char-shadow-a', ((Math.max(0, Math.min(100, Number(tbStyle.amCharShadow ?? 70))) / 100) * 0.92).toFixed(2));
+    hostEl.style.setProperty('--am-center-w', `${Math.max(140, Math.min(380, Number(tbStyle.amCenterWidth ?? 250)))}px`);
+    hostEl.style.setProperty('--am-wm-op', (Math.max(0, Math.min(40, Number(tbStyle.amWatermarkOpacity ?? 8))) / 100).toFixed(2));
+    hostEl.style.setProperty('--am-plate-w', `${Math.max(360, Math.min(820, Number(tbStyle.amPlateWidth ?? 660)))}px`);
+    hostEl.style.setProperty('--am-plate-scale', (Math.max(65, Math.min(145, Number(tbStyle.amPlateScale ?? 100))) / 100).toFixed(3));
+    hostEl.style.setProperty('--am-plate-op', (Math.max(20, Math.min(100, Number(tbStyle.amPlateOpacity ?? 92))) / 100).toFixed(2));
+    hostEl.style.setProperty('--am-plate-rad', `${Math.max(0, Math.min(32, Number(tbStyle.amPlateRadius ?? 16)))}px`);
+    hostEl.style.setProperty('--am-plate-bottom', `${Math.max(0, Math.min(340, Number(tbStyle.amPlateBottom ?? 28)))}px`);
+    hostEl.style.setProperty('--am-vs-scale', (Math.max(60, Math.min(165, Number(tbStyle.amVsScale ?? 100))) / 100).toFixed(3));
+    if (tbStyle.amPlateBg && String(tbStyle.amPlateBg).trim()) {
+      hostEl.style.setProperty('--am-plate-bg', applySurfaceOpacity(tbStyle.amPlateBg, tbStyle.amPlateOpacity ?? 92));
+      hostEl.dataset.amCustomPlateBg = '1';
+    } else {
+      hostEl.style.removeProperty('--am-plate-bg');
+      delete hostEl.dataset.amCustomPlateBg;
+    }
+    if (tbStyle.amPlateText && String(tbStyle.amPlateText).trim()) {
+      hostEl.style.setProperty('--am-plate-text', String(tbStyle.amPlateText).trim());
+    } else {
+      hostEl.style.removeProperty('--am-plate-text');
+    }
+    if (tbStyle.amPlateBorder && String(tbStyle.amPlateBorder).trim()) {
+      hostEl.style.setProperty('--am-plate-border', String(tbStyle.amPlateBorder).trim());
+    } else {
+      hostEl.style.removeProperty('--am-plate-border');
+    }
+    if (tbStyle.amPlateAccent && String(tbStyle.amPlateAccent).trim()) {
+      hostEl.style.setProperty('--am-plate-accent', String(tbStyle.amPlateAccent).trim());
+    } else {
+      hostEl.style.removeProperty('--am-plate-accent');
+    }
+    if (tbStyle.amVsBg && String(tbStyle.amVsBg).trim()) {
+      hostEl.style.setProperty('--am-vs-bg', String(tbStyle.amVsBg).trim());
+    } else {
+      hostEl.style.removeProperty('--am-vs-bg');
+    }
+    if (tbStyle.amVsColor && String(tbStyle.amVsColor).trim()) {
+      hostEl.style.setProperty('--am-vs-color', String(tbStyle.amVsColor).trim());
+    } else {
+      hostEl.style.removeProperty('--am-vs-color');
+    }
+
     const cm = tb.currentMatch || {};
     const pA = tb.activePlayerA || (tb.teamA.roster || []).find(p => p.id === cm.playerAId) || (tb.teamA.roster || [])[0] || { name: 'PLAYER A', sponsor: '', character: '', flag: tb.teamA.flag, region: tb.teamA.region };
     const pB = tb.activePlayerB || (tb.teamB.roster || []).find(p => p.id === cm.playerBId) || (tb.teamB.roster || [])[0] || { name: 'PLAYER B', sponsor: '', character: '', flag: tb.teamB.flag, region: tb.teamB.region };
@@ -583,16 +664,16 @@
         </div>
       `;
     } else {
-      // ACTIVE MATCH SUB-MODE: Persistent Collective Team Score Header + Dramatic 1v1 Character Showdown
-      const artA = resolvePlayerPortraitSrc(pA, st, tbStyle, deps);
-      const artB = resolvePlayerPortraitSrc(pB, st, tbStyle, deps);
+      // ACTIVE MATCH SUB-MODE: Full 1v1-VS-Grade Customizable Team Battle Match Showcase
+      const artA = resolveActiveMatchArtSrc(pA, 'A', st, tbStyle, deps);
+      const artB = resolveActiveMatchArtSrc(pB, 'B', st, tbStyle, deps);
       const flagsMap = deps.FLAGS_MAP || {};
-      const flagA = tbStyle.vsShowFlags !== false
-        ? buildFlagHtml((tb.teamA.type === 'regional' && (pA.region || tb.teamA.region)) ? (pA.region || tb.teamA.region) : (pA.flag || tb.teamA.flag), flagsMap, 'tbvs-p-flag')
-        : '';
-      const flagB = tbStyle.vsShowFlags !== false
-        ? buildFlagHtml((tb.teamB.type === 'regional' && (pB.region || tb.teamB.region)) ? (pB.region || tb.teamB.region) : (pB.flag || tb.teamB.flag), flagsMap, 'tbvs-p-flag')
-        : '';
+      const fCodeA = (tb.teamA.type === 'regional' && (pA.region || tb.teamA.region)) ? (pA.region || tb.teamA.region) : (pA.flag || tb.teamA.flag);
+      const fCodeB = (tb.teamB.type === 'regional' && (pB.region || tb.teamB.region)) ? (pB.region || tb.teamB.region) : (pB.flag || tb.teamB.flag);
+      const flagA = tbStyle.vsShowFlags !== false ? buildFlagHtml(fCodeA, flagsMap, 'tbvs-p-flag') : '';
+      const flagB = tbStyle.vsShowFlags !== false ? buildFlagHtml(fCodeB, flagsMap, 'tbvs-p-flag') : '';
+      const plateBgFlagA = (tbStyle.amPlateFlagBg && tbStyle.amPlateFlagBg !== 'off') ? buildFlagHtml(fCodeA, flagsMap, 'tbvs-am-plate-fbg-svg') : '';
+      const plateBgFlagB = (tbStyle.amPlateFlagBg && tbStyle.amPlateFlagBg !== 'off') ? buildFlagHtml(fCodeB, flagsMap, 'tbvs-am-plate-fbg-svg') : '';
 
       const buildFallbackCrest = (team, player) => {
         const logoSrc = team.logoUrl ? deps.resolveMediaSrc(team.logoUrl) : '';
@@ -605,57 +686,101 @@
           </div>`;
       };
 
+      const showTop = tbStyle.amShowTopBar !== false;
+      const showHero = tbStyle.amShowHeroStrip !== false;
+      const showWm = tbStyle.amShowWatermark !== false;
+      const showPlates = tbStyle.amPlateStyle !== 'none';
+      const showVs = tbStyle.amVsStyle !== 'none';
+      const nm = tb.nextMatch || null;
+      const showNextBar = tbStyle.amShowNextBar !== false && Boolean(nm && nm.playerA && nm.playerB);
+
+      const nextBarHtml = showNextBar ? `
+        <div class="tbvs-footer tbvs-am-next-bar tb-hit" data-tb-el="tb-footer" data-tb-drag="tb-footer" data-tb-label="⏭ Siguiente Combate (Arrastra X/Y · Clic para editar)">
+          <div class="tbvs-am-next-left">
+            <span class="tbvs-am-next-pill">⏭ NEXT MATCH · ${esc(nm.roundLabel || `MATCH ${nm.matchNumber}`)}</span>
+            <span class="tbvs-am-next-fighter side-a">
+              <small>#${nm.orderA}</small>
+              ${nm.playerA.sponsor ? `<em>${esc(nm.playerA.sponsor)}</em> ` : ''}${esc(nm.playerA.name)}
+              ${nm.playerA.character ? `<span class="tbvs-am-next-ch">(${esc(nm.playerA.character)})</span>` : ''}
+            </span>
+            <span class="tbvs-am-next-vs">VS</span>
+            <span class="tbvs-am-next-fighter side-b">
+              <small>#${nm.orderB}</small>
+              ${nm.playerB.sponsor ? `<em>${esc(nm.playerB.sponsor)}</em> ` : ''}${esc(nm.playerB.name)}
+              ${nm.playerB.character ? `<span class="tbvs-am-next-ch">(${esc(nm.playerB.character)})</span>` : ''}
+            </span>
+          </div>
+          <div class="tbvs-am-next-right">
+            <span>${esc(nm.format || cm.format || 'FT3')}</span>
+          </div>
+        </div>` : '';
+
       bodyHtml = `
-        ${renderHeroStripHtml(tb, tbStyle, deps, true)}
+        ${showHero ? renderHeroStripHtml(tb, tbStyle, deps, true) : ''}
         <div class="tbvs-am-stage">
           <div class="tbvs-am-side side-a">
-            <div class="tbvs-am-watermark">${esc(tb.teamA.abbr || tb.teamA.name)}</div>
-            <div class="tbvs-am-art">
+            ${showWm ? `<div class="tbvs-am-watermark">${esc(tb.teamA.abbr || tb.teamA.name)}</div>` : ''}
+            <div class="tbvs-am-art side-a tb-hit" data-tb-el="tb-am-p1" data-tb-drag="tb-am-p1" data-tb-label="🧑 Luchador A (Arrastra X/Y · Rueda Zoom · Doble clic reset)">
               ${buildFallbackCrest(tb.teamA, pA)}
-              ${artA ? `<img src="${esc(artA)}" alt="" crossorigin="anonymous" style="position:relative;z-index:2;" onload="if(this.previousElementSibling)this.previousElementSibling.style.display='none';" onerror="this.style.display='none'" />` : ''}
+              ${artA ? `<div class="tbvs-am-char-idle"><img class="tbvs-am-char-img side-a" src="${esc(artA)}" alt="" crossorigin="anonymous" onload="const c=this.closest('.tbvs-am-art')?.querySelector('.tbvs-am-fallback-crest');if(c)c.style.display='none';" onerror="this.style.display='none'" /></div>` : ''}
             </div>
-            <div class="tbvs-am-plate">
-              <div class="tbvs-am-player-text">
-                <div class="tbvs-am-team-tag">${flagA}<span>${esc(tb.teamA.name || 'TEAM A')}</span>${pA.sponsor ? `<span>· ${esc(pA.sponsor)}</span>` : ''}</div>
-                <div class="tbvs-am-pname">${esc(pA.name || 'PLAYER A')}</div>
-                <div class="tbvs-am-char">${esc(pA.character || 'FIGHTER')}</div>
-              </div>
-              <div class="tbvs-am-ft-score">
-                <div class="tbvs-am-ft-num">${Number(cm.scoreA ?? 0)}</div>
-                <div class="tbvs-am-ft-lbl">FT PTS</div>
-              </div>
-            </div>
+            ${showPlates ? `
+              <div class="tbvs-am-plate side-a tb-hit" data-tb-el="tb-am-plates" data-tb-drag="tb-am-plate-a" data-tb-label="🏷️ Placa Luchador A (Arrastra X/Y · Clic para editar)">
+                ${plateBgFlagA ? `<div class="tbvs-am-plate-fbg">${plateBgFlagA}</div>` : ''}
+                <div class="tbvs-am-player-text">
+                  ${tbStyle.amShowTeamTag !== false ? `<div class="tbvs-am-team-tag">${flagA}<span>${esc(tb.teamA.name || 'TEAM A')}</span>${pA.sponsor ? `<span>· ${esc(pA.sponsor)}</span>` : ''}</div>` : ''}
+                  <div class="tbvs-am-pname">${esc(pA.name || 'PLAYER A')}</div>
+                  ${tbStyle.amShowCharName !== false ? `<div class="tbvs-am-char">${esc(pA.character || 'FIGHTER')}</div>` : ''}
+                </div>
+                ${tbStyle.amShowFtScore !== false ? `
+                  <div class="tbvs-am-ft-score">
+                    <div class="tbvs-am-ft-num">${Number(cm.scoreA ?? 0)}</div>
+                    <div class="tbvs-am-ft-lbl">FT PTS</div>
+                  </div>` : ''}
+              </div>` : ''}
           </div>
 
-          <div class="tbvs-am-center tb-hit" data-tb-el="tb-vs-emblem" data-tb-label="⚔️ Centro VS y Formato del Combate">
-            <div class="tbvs-am-round-pill">${esc(cm.roundLabel || `MATCH ${cm.matchNumber || 1}`)}</div>
-            <div class="tbvs-am-vs-giant">${esc(tbStyle.vsEmblemText || 'VS')}</div>
-            <div class="tbvs-am-ft-badge">INDIVIDUAL · ${esc(cm.format || tb.rules?.matchFormat || 'FT3')}</div>
-            <div style="font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:800;letter-spacing:0.12em;color:var(--tb-muted);text-transform:uppercase;">
-              WORTH +${Number(cm.pointsValue ?? tb.rules?.pointsPerWin ?? 1)} TEAM PT
-            </div>
-          </div>
+          ${showVs ? `
+            <div class="tbvs-am-center tb-hit" data-tb-el="tb-am-vs" data-tb-drag="tb-am-vs" data-tb-label="⚔️ Centro VS (Arrastra X/Y · Clic para editar)">
+              ${tbStyle.amShowRoundPill !== false ? `<div class="tbvs-am-round-pill">${esc(cm.roundLabel || `MATCH ${cm.matchNumber || 1}`)}</div>` : ''}
+              <div class="tbvs-am-vs-giant">${esc(tbStyle.vsEmblemText || 'VS')}</div>
+              ${tbStyle.amShowFormatMeta !== false ? `
+                <div class="tbvs-am-ft-badge">INDIVIDUAL · ${esc(cm.format || tb.rules?.matchFormat || 'FT3')}</div>
+                <div class="tbvs-am-pts-meta">WORTH +${Number(cm.pointsValue ?? tb.rules?.pointsPerWin ?? 1)} TEAM PT</div>` : ''}
+            </div>` : ''}
 
           <div class="tbvs-am-side side-b">
-            <div class="tbvs-am-watermark">${esc(tb.teamB.abbr || tb.teamB.name)}</div>
-            <div class="tbvs-am-art">
+            ${showWm ? `<div class="tbvs-am-watermark">${esc(tb.teamB.abbr || tb.teamB.name)}</div>` : ''}
+            <div class="tbvs-am-art side-b tb-hit" data-tb-el="tb-am-p2" data-tb-drag="tb-am-p2" data-tb-label="🧑 Luchador B (Arrastra X/Y · Rueda Zoom · Doble clic reset)">
               ${buildFallbackCrest(tb.teamB, pB)}
-              ${artB ? `<img class="tbvs-flip-r" src="${esc(artB)}" alt="" crossorigin="anonymous" style="position:relative;z-index:2;" onload="if(this.previousElementSibling)this.previousElementSibling.style.display='none';" onerror="this.style.display='none'" />` : ''}
+              ${artB ? `<div class="tbvs-am-char-idle"><img class="tbvs-am-char-img side-b" src="${esc(artB)}" alt="" crossorigin="anonymous" onload="const c=this.closest('.tbvs-am-art')?.querySelector('.tbvs-am-fallback-crest');if(c)c.style.display='none';" onerror="this.style.display='none'" /></div>` : ''}
             </div>
-            <div class="tbvs-am-plate">
-              <div class="tbvs-am-player-text">
-                <div class="tbvs-am-team-tag">${flagB}<span>${esc(tb.teamB.name || 'TEAM B')}</span>${pB.sponsor ? `<span>· ${esc(pB.sponsor)}</span>` : ''}</div>
-                <div class="tbvs-am-pname">${esc(pB.name || 'PLAYER B')}</div>
-                <div class="tbvs-am-char">${esc(pB.character || 'FIGHTER')}</div>
-              </div>
-              <div class="tbvs-am-ft-score">
-                <div class="tbvs-am-ft-num">${Number(cm.scoreB ?? 0)}</div>
-                <div class="tbvs-am-ft-lbl">FT PTS</div>
-              </div>
-            </div>
+            ${showPlates ? `
+              <div class="tbvs-am-plate side-b tb-hit" data-tb-el="tb-am-plates" data-tb-drag="tb-am-plate-b" data-tb-label="🏷️ Placa Luchador B (Arrastra X/Y · Clic para editar)">
+                ${plateBgFlagB ? `<div class="tbvs-am-plate-fbg">${plateBgFlagB}</div>` : ''}
+                <div class="tbvs-am-player-text">
+                  ${tbStyle.amShowTeamTag !== false ? `<div class="tbvs-am-team-tag">${flagB}<span>${esc(tb.teamB.name || 'TEAM B')}</span>${pB.sponsor ? `<span>· ${esc(pB.sponsor)}</span>` : ''}</div>` : ''}
+                  <div class="tbvs-am-pname">${esc(pB.name || 'PLAYER B')}</div>
+                  ${tbStyle.amShowCharName !== false ? `<div class="tbvs-am-char">${esc(pB.character || 'FIGHTER')}</div>` : ''}
+                </div>
+                ${tbStyle.amShowFtScore !== false ? `
+                  <div class="tbvs-am-ft-score">
+                    <div class="tbvs-am-ft-num">${Number(cm.scoreB ?? 0)}</div>
+                    <div class="tbvs-am-ft-lbl">FT PTS</div>
+                  </div>` : ''}
+              </div>` : ''}
           </div>
         </div>
+        ${nextBarHtml}
       `;
+      if (!showTop) {
+        const innerEl = syncPersistentBackdrop(hostEl, tb, tbStyle, deps);
+        innerEl.innerHTML = bodyHtml;
+        if (deps.selectedTbEl) {
+          hostEl.querySelectorAll(`.tb-hit[data-tb-el="${deps.selectedTbEl}"]`).forEach(n => n.classList.add('tb-selected'));
+        }
+        return;
+      }
     }
 
     const innerEl = syncPersistentBackdrop(hostEl, tb, tbStyle, deps);

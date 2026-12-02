@@ -54,23 +54,15 @@
   const dbSearchByTeam = { teamA: '', teamB: '' };
   const dbFilterByTeam = { teamA: 'all', teamB: 'all' };           // 'all' | 'region' | 'flag'
   const selectedDbDraftByTeam = { teamA: null, teamB: null };
+  let editSelectedDbDraft = null;
   let subSelectedDbDraft = null;
+  let floatPopCtx = null; // { kind: 'player'|'char', mode: 'add'|'edit'|'sub'|'am', teamKey, pid, side, inputEl }
+  let floatPopOpenedAt = 0;
+  const amArtUiPref = { A: 'character', B: 'character' };
 
   const normKey = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const getPlayersDbList = () => Array.isArray(P.getPlayersDb?.()) ? P.getPlayersDb() : [];
-
-  function syncCharsDatalist() {
-    let dl = document.getElementById('tb-chars-datalist');
-    if (!dl) {
-      dl = document.createElement('datalist');
-      dl.id = 'tb-chars-datalist';
-      document.body.appendChild(dl);
-    }
-    const chars = P.getActiveCharacters?.() || [];
-    if (chars.length) {
-      dl.innerHTML = chars.map(c => `<option value="${esc(c)}"></option>`).join('');
-    }
-  }
+  const getActiveCharList = () => Array.isArray(P.getActiveCharacters?.()) ? P.getActiveCharacters() : [];
 
   function formatAvatarSrc(raw) {
     const u = String(raw || '').trim();
@@ -102,6 +94,7 @@
     if (!list.length) {
       return `<div style="font-size:10.5px;color:var(--muted);padding:8px;text-align:center;">${L('No matching players in database.', 'No hay jugadores coincidentes en la base de datos.')}</div>`;
     }
+    const isFloat = mode === 'add' || mode === 'edit' || mode === 'sub' || mode === 'am';
     return list.slice(0, 60).map(p => {
       const inRoster = rosterNames.has(normKey(p.name));
       const f1 = p.flag && flags[String(p.flag).toUpperCase()]?.svg ? flags[String(p.flag).toUpperCase()].svg : '';
@@ -110,38 +103,265 @@
       const avSrc = formatAvatarSrc(p.avatar);
       const avHtml = avSrc ? `<img class="tb-db-av" src="${esc(avSrc)}" alt="" loading="lazy" />` : '';
       const subParts = [p.character, [p.flag, p.region].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
-      const infoAct = mode === 'popover' ? `data-tb-pop-fill="${esc(p.name)}" data-team="${teamKey}"` : `data-tb-act="add-db-player" data-team="${teamKey}" data-db-name="${esc(p.name)}"`;
+      const infoAct = isFloat
+        ? `data-tb-fp-player="${esc(p.name)}"`
+        : `data-tb-act="add-db-player" data-team="${teamKey}" data-db-name="${esc(p.name)}"`;
+      let rightHtml = '';
+      if (mode === 'db' || mode === 'add') {
+        rightHtml = inRoster
+          ? `<span class="tb-db-added-pill">✓ ${L('In team', 'En equipo')}</span>`
+          : `<button type="button" class="primary" ${mode === 'add' ? `data-tb-fp-add="${esc(p.name)}"` : `data-tb-act="add-db-player" data-team="${teamKey}" data-db-name="${esc(p.name)}"`} style="font-size:10px;padding:3px 8px;flex-shrink:0;">+ ${mode === 'add' ? '' : L('Add', 'Añadir')}</button>`;
+      } else {
+        rightHtml = `<span style="font-size:10px;color:#93c5fd;font-weight:800;flex-shrink:0;">${L('Select', 'Elegir')}</span>`;
+      }
       return `
         <div class="tb-db-row">
-          <div class="tb-db-row-info" ${infoAct} title="${mode === 'popover' ? L('Click to fill inputs', 'Clic para rellenar los campos') : L('Click to add to team', 'Clic para añadir al equipo')}">
+          <div class="tb-db-row-info" ${infoAct} title="${isFloat ? L('Click to fill fields', 'Clic para rellenar los campos') : L('Click to add to team', 'Clic para añadir al equipo')}">
             ${avHtml}${flagsHtml}
             <div class="tb-db-meta">
               <div class="tb-db-name">${p.sponsor ? `<span style="color:#fde047;">${esc(p.sponsor)}</span> ` : ''}${esc(p.name)}</div>
               ${subParts ? `<div class="tb-db-sub">${esc(subParts)}</div>` : ''}
             </div>
           </div>
-          ${inRoster
-            ? `<span class="tb-db-added-pill">✓ ${L('In team', 'En equipo')}</span>`
-            : `<button type="button" class="primary" data-tb-act="add-db-player" data-team="${teamKey}" data-db-name="${esc(p.name)}" style="font-size:10px;padding:3px 8px;flex-shrink:0;">+ ${mode === 'popover' ? '' : L('Add', 'Añadir')}</button>`}
+          ${rightHtml}
         </div>
       `;
     }).join('');
   }
 
+  function ensureFloatPopover() {
+    let pop = document.getElementById('tb-float-popover');
+    if (pop) return pop;
+    pop = document.createElement('div');
+    pop.id = 'tb-float-popover';
+    pop.className = 'tb-float-popover';
+    pop.addEventListener('mousedown', (ev) => {
+      // Keep focus / prevent premature blur before click fires
+      ev.preventDefault();
+    });
+    pop.addEventListener('click', async (ev) => {
+      if (!floatPopCtx) return;
+      const ctx = floatPopCtx;
+
+      // 1. Instant-add DB player from Add-Player popover
+      const addBtn = ev.target.closest('[data-tb-fp-add]');
+      if (addBtn) {
+        const name = addBtn.dataset.tbFpAdd;
+        const found = getPlayersDbList().find(p => p.name === name);
+        if (found) {
+          closeAllAddPopovers();
+          try {
+            await apiPost('/api/team-battle/roster/add', {
+              teamKey: ctx.teamKey,
+              player: {
+                name: found.name,
+                sponsor: found.sponsor || '',
+                character: found.character || '',
+                flag: found.flag || tbState?.[ctx.teamKey]?.flag || '',
+                region: found.region || tbState?.[ctx.teamKey]?.region || '',
+                avatar: found.avatar || ''
+              }
+            });
+            P.toast?.(`➕ ${found.name} (${L('from DB', 'de BD')})`);
+          } catch (err) {
+            P.toast?.(`⚠️ ${err.message}`, true);
+          }
+        }
+        return;
+      }
+
+      // 2. Fill DB player into Add / Edit / Substitute form
+      const pickP = ev.target.closest('[data-tb-fp-player]');
+      if (pickP) {
+        const found = getPlayersDbList().find(p => p.name === pickP.dataset.tbFpPlayer);
+        if (found && ctx.inputEl) {
+          if (ctx.mode === 'add') {
+            const card = ctx.inputEl.closest('.tb-team-editor');
+            selectedDbDraftByTeam[ctx.teamKey] = found;
+            const nInp = card?.querySelector(`[data-tb-add-name="${ctx.teamKey}"]`);
+            const sInp = card?.querySelector(`[data-tb-add-sponsor="${ctx.teamKey}"]`);
+            const cInp = card?.querySelector(`[data-tb-add-char="${ctx.teamKey}"]`);
+            if (nInp) nInp.value = found.name || '';
+            if (sInp) sInp.value = found.sponsor || '';
+            if (cInp) cInp.value = found.character || '';
+          } else if (ctx.mode === 'edit') {
+            const row = ctx.inputEl.closest('.tb-roster-row');
+            editSelectedDbDraft = found;
+            const nInp = row?.querySelector('[data-tb-ep-name]');
+            const sInp = row?.querySelector('[data-tb-ep-sponsor]');
+            const cInp = row?.querySelector('[data-tb-ep-char]');
+            const fBtn = row?.querySelector('[data-tb-act="pick-player-flag"]');
+            if (nInp) nInp.value = found.name || '';
+            if (sInp) sInp.value = found.sponsor || '';
+            if (cInp) cInp.value = found.character || '';
+            const flagLbl = [found.flag, found.region].filter(Boolean).join(' / ');
+            if (fBtn && flagLbl) fBtn.textContent = `🏳️ ${L('Flag', 'Bandera')} (${flagLbl})`;
+          } else if (ctx.mode === 'sub') {
+            const row = ctx.inputEl.closest('.tb-roster-row');
+            subSelectedDbDraft = found;
+            const nInp = row?.querySelector('[data-tb-sub-name]');
+            const cInp = row?.querySelector('[data-tb-sub-char]');
+            if (nInp) nInp.value = found.name || '';
+            if (cInp) cInp.value = found.character || '';
+          } else if (ctx.mode === 'am' && ctx.pid) {
+            closeAllAddPopovers();
+            try {
+              await apiPost('/api/team-battle/roster/update', {
+                teamKey: ctx.teamKey,
+                playerId: ctx.pid,
+                patch: {
+                  name: found.name || 'PLAYER',
+                  sponsor: found.sponsor || '',
+                  character: found.character || '',
+                  flag: found.flag || tbState?.[ctx.teamKey]?.flag || '',
+                  region: found.region || tbState?.[ctx.teamKey]?.region || '',
+                  avatar: found.avatar || ''
+                }
+              });
+              P.toast?.(`⚡ ${found.sponsor ? `[${found.sponsor}] ` : ''}${found.name}`);
+            } catch (err) {
+              P.toast?.(`⚠️ ${err.message}`, true);
+            }
+            return;
+          }
+        }
+        closeAllAddPopovers();
+        return;
+      }
+
+      // 3. Pick character (or clear) from Styled Dark Character Popover
+      const pickC = ev.target.closest('[data-tb-fp-char]');
+      if (pickC) {
+        const pickedChar = pickC.dataset.tbFpChar || '';
+        if (ctx.inputEl) {
+          ctx.inputEl.value = pickedChar;
+        }
+        closeAllAddPopovers();
+        if (ctx.mode === 'am' && ctx.pid) {
+          const isB = ctx.side === 'B';
+          amArtUiPref[isB ? 'B' : 'A'] = 'character';
+          try {
+            if (tbState?.style?.[isB ? 'amP2CustomArt' : 'amP1CustomArt']) {
+              await apiPost('/api/team-battle/update', { style: { [isB ? 'amP2CustomArt' : 'amP1CustomArt']: '' } });
+            }
+            await apiPost('/api/team-battle/roster/update', {
+              teamKey: ctx.teamKey,
+              playerId: ctx.pid,
+              patch: { character: pickedChar }
+            });
+          } catch (err) {
+            P.toast?.(`⚠️ ${err.message}`, true);
+          }
+        }
+        return;
+      }
+
+      // 4. Clear input & show full list
+      const clearInpBtn = ev.target.closest('[data-tb-fp-clear-input]');
+      if (clearInpBtn) {
+        if (ctx.inputEl) {
+          ctx.inputEl.value = '';
+          if (ctx.kind === 'player') {
+            openPlayerFloatPopover(ctx.inputEl, { mode: ctx.mode, teamKey: ctx.teamKey, pid: ctx.pid, side: ctx.side, showAll: true });
+          } else {
+            openCharFloatPopover(ctx.inputEl, ctx.teamKey, { mode: ctx.mode, pid: ctx.pid, side: ctx.side, showAll: true });
+          }
+        }
+        return;
+      }
+    });
+    document.body.appendChild(pop);
+    return pop;
+  }
+
+  function positionFloatPopover(anchorEl, minWidth = 250, maxWidth = 440) {
+    const pop = ensureFloatPopover();
+    const r = anchorEl.getBoundingClientRect();
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const w = Math.min(vw - 20, Math.max(minWidth, Math.min(maxWidth, Math.round(r.width))));
+    const left = Math.max(10, Math.min(vw - w - 10, Math.round(r.left)));
+    const spaceBelow = vh - r.bottom - 12;
+    const spaceAbove = r.top - 12;
+    const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const maxH = Math.max(150, Math.min(300, openUp ? spaceAbove - 6 : spaceBelow - 6));
+
+    pop.style.width = `${w}px`;
+    pop.style.left = `${left}px`;
+    pop.style.maxHeight = `${maxH}px`;
+    if (openUp) {
+      pop.style.top = 'auto';
+      pop.style.bottom = `${Math.round(vh - r.top + 5)}px`;
+    } else {
+      pop.style.bottom = 'auto';
+      pop.style.top = `${Math.round(r.bottom + 5)}px`;
+    }
+    pop.classList.add('open');
+    floatPopOpenedAt = Date.now();
+  }
+
   function closeAllAddPopovers() {
+    floatPopCtx = null;
+    const pop = document.getElementById('tb-float-popover');
+    if (pop) pop.classList.remove('open');
     document.querySelectorAll('.tb-add-popover.open').forEach(p => p.classList.remove('open'));
   }
 
-  function openAddPopover(card, teamKey, query = '') {
-    const pop = card?.querySelector(`[data-tb-add-pop="${teamKey}"]`);
-    if (!pop) return;
+  function openPlayerFloatPopover(inputEl, { mode = 'add', teamKey = 'teamA', pid = '', side = '', showAll = false } = {}) {
+    if (!inputEl) return;
+    const pop = ensureFloatPopover();
+    const curVal = String(inputEl.value || '').trim();
+    const query = showAll ? '' : curVal;
     const list = filterDbPlayers(teamKey, query, 'all');
-    const hdr = `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 6px 5px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:4px;font-size:10px;color:#93c5fd;font-weight:800;">
-      <span>📋 ${L(`Saved Players DB (${list.length})`, `Base de Datos (${list.length})`)}</span>
-      <span style="color:var(--muted);font-weight:600;">${L('Click name = fill · + = instant add', 'Clic = rellenar · + = añadir')}</span>
+    floatPopCtx = { kind: 'player', mode, teamKey, pid, side, inputEl };
+    const hint = mode === 'add'
+      ? L('Click = fill · + = instant add', 'Clic = rellenar · + = añadir')
+      : L('Click to fill profile + flags', 'Clic para rellenar perfil y banderas');
+    const clearBtn = (mode !== 'add' && curVal)
+      ? `<button type="button" class="tb-fp-clear" data-tb-fp-clear-input="1" title="${L('Clear name to search', 'Limpiar para buscar')}">✕ ${L('Clear', 'Limpiar')}</button>`
+      : '';
+    const hdr = `<div class="tb-fp-head">
+      <span>📋 ${L(`Players DB (${list.length})`, `Base de Datos (${list.length})`)}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="tb-fp-hint">${hint}</span>
+        ${clearBtn}
+      </div>
     </div>`;
-    pop.innerHTML = hdr + buildDbPlayerRowsHtml(teamKey, list, 'popover');
-    pop.classList.add('open');
+    pop.innerHTML = hdr + `<div class="tb-fp-body">${buildDbPlayerRowsHtml(teamKey, list, mode)}</div>`;
+    positionFloatPopover(inputEl, 320, 440);
+  }
+
+  function openCharFloatPopover(inputEl, teamKey = 'teamA', { mode = 'char', pid = '', side = '', showAll = false } = {}) {
+    if (!inputEl) return;
+    const pop = ensureFloatPopover();
+    const chars = getActiveCharList();
+    const curVal = String(inputEl.value || '').trim();
+    const curNorm = normKey(curVal);
+    const q = showAll ? '' : curNorm;
+    const filtered = q ? chars.filter(c => normKey(c).includes(q)) : chars;
+    floatPopCtx = { kind: 'char', mode, teamKey, pid, side, inputEl };
+
+    const clearBtn = curVal
+      ? `<button type="button" class="tb-fp-clear" data-tb-fp-char="">✕ ${L('Clear', 'Limpiar')}</button>`
+      : '';
+    const hdr = `<div class="tb-fp-head">
+      <span>🥊 ${L(`Characters (${filtered.length})`, `Personajes (${filtered.length})`)}</span>
+      ${clearBtn}
+    </div>`;
+    const bodyHtml = filtered.length
+      ? filtered.map(c => {
+          const active = curNorm.length > 0 && normKey(c) === curNorm;
+          return `<button type="button" class="tb-char-row ${active ? 'is-active' : ''}" data-tb-fp-char="${esc(c)}">
+            <span>${esc(c)}</span>
+            ${active ? '<span class="tb-char-chk">✓</span>' : ''}
+          </button>`;
+        }).join('')
+      : `<div style="font-size:10.5px;color:var(--muted);padding:10px;text-align:center;">${L('No matching characters. You can still type any custom name.', 'Sin coincidencias. Puedes escribir cualquier nombre manualmente.')}</div>`;
+
+    pop.innerHTML = hdr + `<div class="tb-fp-body tb-fp-chars">${bodyHtml}</div>`;
+    positionFloatPopover(inputEl, 250, 340);
+    const activeBtn = pop.querySelector('.tb-char-row.is-active');
+    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
   }
 
   function armConfirm(key) {
@@ -182,6 +402,52 @@
     return data;
   }
 
+  function computeLocalNextMatch(tb) {
+    if (!tb || tb.status === 'completed') return null;
+    const poolA = (tb.teamA?.roster || []).filter(p => p.status !== 'subbed');
+    const poolB = (tb.teamB?.roster || []).filter(p => p.status !== 'subbed');
+    if (!poolA.length || !poolB.length) return null;
+    const curAId = tb.currentMatch?.playerAId || poolA[0]?.id || '';
+    const curBId = tb.currentMatch?.playerBId || poolB[0]?.id || '';
+    const ov = tb.nextMatchOverride || {};
+    const pickNext = (pool, curId, ovId) => {
+      if (ovId) {
+        const hit = pool.find(p => p.id === ovId);
+        if (hit) return { player: hit, index: pool.indexOf(hit), isOverride: true, isNew: hit.id !== curId };
+      }
+      const curIdx = pool.findIndex(p => p.id === curId);
+      for (let i = Math.max(0, curIdx + 1); i < pool.length; i++) {
+        if (pool[i].status === 'ready') return { player: pool[i], index: i, isOverride: false, isNew: true };
+      }
+      const anyReady = pool.findIndex(p => p.id !== curId && p.status === 'ready');
+      if (anyReady >= 0) return { player: pool[anyReady], index: anyReady, isOverride: false, isNew: true };
+      if (curIdx >= 0 && curIdx + 1 < pool.length) return { player: pool[curIdx + 1], index: curIdx + 1, isOverride: false, isNew: true };
+      return null;
+    };
+    const nextA = pickNext(poolA, curAId, ov.playerAId);
+    const nextB = pickNext(poolB, curBId, ov.playerBId);
+    if (!nextA && !nextB) return null;
+    const curAIdx = Math.max(0, poolA.findIndex(p => p.id === curAId));
+    const curBIdx = Math.max(0, poolB.findIndex(p => p.id === curBId));
+    const effA = nextA || { player: poolA[curAIdx], index: curAIdx, isOverride: false, isNew: false };
+    const effB = nextB || { player: poolB[curBIdx], index: curBIdx, isOverride: false, isNew: false };
+    const nextNum = Math.max(2, Number(tb.currentMatch?.matchNumber || 1) + 1);
+    return {
+      matchNumber: nextNum,
+      roundLabel: `MATCH ${nextNum}`,
+      format: tb.currentMatch?.format || tb.rules?.matchFormat || 'FT3',
+      playerA: structuredClone(effA.player),
+      playerB: structuredClone(effB.player),
+      orderA: effA.index + 1,
+      orderB: effB.index + 1,
+      isNewA: effA.isNew,
+      isNewB: effB.isNew,
+      isOverride: Boolean(effA.isOverride || effB.isOverride),
+      remainingA: poolA.filter(p => p.status === 'ready').length,
+      remainingB: poolB.filter(p => p.status === 'ready').length
+    };
+  }
+
   function buildLocalSnapshot() {
     if (!tbState) return null;
     const cm = tbState.currentMatch || {};
@@ -194,7 +460,8 @@
     return {
       ...structuredClone(tbState),
       activePlayerA: structuredClone(pA),
-      activePlayerB: structuredClone(pB)
+      activePlayerB: structuredClone(pB),
+      nextMatch: computeLocalNextMatch(tbState)
     };
   }
 
@@ -225,8 +492,20 @@
   }
 
   function transformVsPreviewState(baseState) {
-    if (!vsPreviewTb || !tbState) return baseState;
+    if (!tbState) return baseState;
     const snap = buildLocalSnapshot();
+    if (!vsPreviewTb) {
+      if (baseState?.scorebarMode === 'team-battle') {
+        return {
+          ...baseState,
+          teamBattleLive: {
+            ...(baseState.teamBattleLive || {}),
+            vs: snap
+          }
+        };
+      }
+      return baseState;
+    }
     return {
       ...baseState,
       vs: {
@@ -371,12 +650,44 @@
 
   function syncVsSubModeBar() {
     const subBar = $('seg-vs-tb-submode');
-    if (!subBar) return;
-    subBar.style.display = vsPreviewTb ? 'inline-flex' : 'none';
-    const sub = tbState?.style?.vsSubMode || 'overview';
-    subBar.querySelectorAll('button[data-tb-sub]').forEach(b => {
-      b.classList.toggle('active-chip', b.dataset.tbSub === sub);
-    });
+    const sub = tbState?.style?.vsSubMode === 'active-match' ? 'active-match' : 'overview';
+    if (subBar) {
+      subBar.style.display = vsPreviewTb ? 'inline-flex' : 'none';
+      subBar.querySelectorAll('button[data-tb-sub]').forEach(b => {
+        b.classList.toggle('active-chip', b.dataset.tbSub === sub);
+      });
+    }
+    const jumps = $('vs-tb-sel-jumps');
+    if (jumps) {
+      const wantMode = sub;
+      if (jumps.dataset.amMode !== wantMode) {
+        jumps.dataset.amMode = wantMode;
+        if (sub === 'active-match') {
+          jumps.innerHTML = `
+            <button type="button" data-tb-jump="tb-backdrop">🖼️ ${L('Backdrop & 48 VS', 'Fondo y 48 VS')}</button>
+            <button type="button" data-tb-jump="tb-header">🏆 ${L('Header', 'Cabecera')}</button>
+            <button type="button" data-tb-jump="tb-score">📊 ${L('Team Score', 'Marcador')}</button>
+            <button type="button" data-tb-jump="tb-am-p1">🧑 ${L('Fighter A', 'Luchador A')}</button>
+            <button type="button" data-tb-jump="tb-am-p2">🧑 ${L('Fighter B', 'Luchador B')}</button>
+            <button type="button" data-tb-jump="tb-am-plates">🏷️ ${L('Plates', 'Placas')}</button>
+            <button type="button" data-tb-jump="tb-am-vs">⚔️ ${L('VS Center', 'Centro VS')}</button>
+          `;
+        } else {
+          jumps.innerHTML = `
+            <button type="button" data-tb-jump="tb-backdrop">🖼️ ${L('Backdrop & 48 VS', 'Fondo y 48 VS')}</button>
+            <button type="button" data-tb-jump="tb-header">🏆 ${L('Header', 'Cabecera')}</button>
+            <button type="button" data-tb-jump="tb-team-a">🛡️ ${L('Team A', 'Equipo A')}</button>
+            <button type="button" data-tb-jump="tb-team-b">🛡️ ${L('Team B', 'Equipo B')}</button>
+            <button type="button" data-tb-jump="tb-score">📊 ${L('Team Score', 'Marcador')}</button>
+            <button type="button" data-tb-jump="tb-cards">🃏 ${L('Cards & Shapes', 'Tarjetas')}</button>
+            <button type="button" data-tb-jump="tb-footer">📝 ${L('Footer', 'Pie')}</button>
+          `;
+        }
+      }
+      jumps.querySelectorAll('button[data-tb-jump]').forEach(b => {
+        b.classList.toggle('active-chip', b.dataset.tbJump === selectedCanvasEl);
+      });
+    }
   }
 
   function setScorebarPreviewMode(isTb) {
@@ -400,7 +711,11 @@
   }
 
   function openStyleSub(subKey) {
-    if (!['theme', 'flagbg', 'geometry', 'typography', 'mp-presets'].includes(subKey)) return;
+    if (!['active-match', 'theme', 'flagbg', 'geometry', 'typography', 'mp-presets'].includes(subKey)) return;
+    if ($('ws-vs')?.classList.contains('active')) {
+      const tbPaneBtn = $('vs-insp-tabs')?.querySelector('button[data-vspane="teambattle"]');
+      if (tbPaneBtn && !tbPaneBtn.classList.contains('active-chip')) tbPaneBtn.click();
+    }
     activeSubTab = 'style';
     activeStyleSub = subKey;
     renderAllMounts();
@@ -492,6 +807,31 @@
     }
   }
 
+  async function handleAmArtPatch(side, patch, commit) {
+    if (!tbState || !patch || typeof patch !== 'object') return;
+    if (!tbState.style) tbState.style = {};
+    Object.assign(tbState.style, patch);
+    // Sync any currently visible Active Match sliders & readouts in real time without tearing down DOM
+    const vsMount = $('tb-vs-mount');
+    if (vsMount) {
+      for (const [k, v] of Object.entries(patch)) {
+        const inp = vsMount.querySelector(`[data-tb-style-num="${k}"]`);
+        if (inp) {
+          inp.value = String(v);
+          const lbl = inp.closest('.slider-box')?.querySelector('.slider-head b');
+          if (lbl) lbl.textContent = k.endsWith('Zoom') ? `${Math.round(Number(v))}%` : `${Math.round(Number(v))}px`;
+        }
+      }
+    }
+    if (commit) {
+      try {
+        await apiPost('/api/team-battle/update', { style: patch });
+      } catch (err) {
+        P.toast?.(`⚠️ ${err.message}`, true);
+      }
+    }
+  }
+
   async function handleSbDragPatch(offsetX, offsetY, commit) {
     if (!tbState) return;
     if (!tbState.style) tbState.style = {};
@@ -534,17 +874,31 @@
     let targetTab = 'style';
     let targetStyleSub = activeStyleSub;
     let sectionKey = 'tb-colors';
+    const isAm = tbState?.style?.vsSubMode === 'active-match';
     if (selectedCanvasEl === 'tb-team-a') { targetTab = 'teams'; sectionKey = 'tb-team-a'; }
     else if (selectedCanvasEl === 'tb-team-b') { targetTab = 'teams'; sectionKey = 'tb-team-b'; }
     else if (selectedCanvasEl === 'tb-backdrop') { targetTab = 'style'; targetStyleSub = 'flagbg'; sectionKey = 'tb-flagbg'; }
     else if (selectedCanvasEl === 'tb-cards') { targetTab = 'style'; targetStyleSub = 'geometry'; sectionKey = 'tb-shapes'; }
-    else if (selectedCanvasEl === 'tb-header' || selectedCanvasEl === 'tb-score' || selectedCanvasEl === 'tb-vs-emblem') {
+    else if (selectedCanvasEl === 'tb-am-p1') { targetTab = 'style'; targetStyleSub = 'active-match'; sectionKey = 'tb-am-p1'; }
+    else if (selectedCanvasEl === 'tb-am-p2') { targetTab = 'style'; targetStyleSub = 'active-match'; sectionKey = 'tb-am-p2'; }
+    else if (selectedCanvasEl === 'tb-am-plates' || selectedCanvasEl === 'tb-am-plate-a' || selectedCanvasEl === 'tb-am-plate-b') {
+      targetTab = 'style'; targetStyleSub = 'active-match'; sectionKey = 'tb-am-plates';
+    } else if (selectedCanvasEl === 'tb-am-vs' || (isAm && selectedCanvasEl === 'tb-vs-emblem')) {
+      targetTab = 'style'; targetStyleSub = 'active-match'; sectionKey = 'tb-am-vs';
+    } else if (selectedCanvasEl === 'tb-header' || selectedCanvasEl === 'tb-score' || selectedCanvasEl === 'tb-vs-emblem') {
       targetTab = 'style'; targetStyleSub = 'theme'; sectionKey = 'tb-colors';
-    } else if (selectedCanvasEl === 'tb-footer') { targetTab = 'match'; sectionKey = 'tb-match-cockpit'; }
+    } else if (selectedCanvasEl === 'tb-footer') {
+      if (isAm) { targetTab = 'style'; targetStyleSub = 'active-match'; sectionKey = 'tb-am-global'; }
+      else { targetTab = 'match'; sectionKey = 'tb-match-cockpit'; }
+    }
 
     const needsRender = activeSubTab !== targetTab || (targetTab === 'style' && activeStyleSub !== targetStyleSub);
     activeSubTab = targetTab;
     if (targetTab === 'style') activeStyleSub = targetStyleSub;
+    if ($('ws-vs')?.classList.contains('active')) {
+      const tbPaneBtn = $('vs-insp-tabs')?.querySelector('button[data-vspane="teambattle"]');
+      if (tbPaneBtn && !tbPaneBtn.classList.contains('active-chip')) tbPaneBtn.click();
+    }
     if (needsRender) renderAllMounts();
 
     setTimeout(() => {
@@ -1139,7 +1493,6 @@
   }
 
   function buildTeamEditorCardHtml(teamKey, team) {
-    syncCharsDatalist();
     const roster = team.roster || [];
     const secKey = teamKey === 'teamA' ? 'tb-team-a' : 'tb-team-b';
     const dbList = getPlayersDbList();
@@ -1178,42 +1531,6 @@
             <div style="font-size:10px;color:var(--muted);">
               ${esc(stLabels[p.status] || stLabels.ready)}${wlTxt}${p.role === 'sub' ? ` · ${L('Sub', 'Suplente')}` : ''}
             </div>
-            ${isEditing ? `
-              <div style="display:grid;grid-template-columns:1fr 70px;gap:4px;margin-top:6px;">
-                <input type="text" data-tb-ep-name value="${esc(p.name)}" placeholder="${L('Name', 'Nombre')}" />
-                <input type="text" data-tb-ep-sponsor value="${esc(p.sponsor || '')}" placeholder="Tag" />
-                <input type="text" data-tb-ep-char list="tb-chars-datalist" value="${esc(p.character || '')}" placeholder="${L('Character', 'Personaje')}" />
-                <select data-tb-ep-role>
-                  <option value="starter" ${p.role !== 'sub' ? 'selected' : ''}>${L('Starter', 'Titular')}</option>
-                  <option value="sub" ${p.role === 'sub' ? 'selected' : ''}>${L('Sub', 'Suplente')}</option>
-                </select>
-              </div>
-              <div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;">
-                <button type="button" class="primary" data-tb-act="save-edit-player" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;">💾 ${L('Save', 'Guardar')}</button>
-                <button type="button" data-tb-act="pick-player-flag" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;">🏳️ ${L('Flag', 'Bandera')} (${esc(p.flag || team.flag || '—')})</button>
-                <button type="button" data-tb-act="save-player-db" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;" title="${L('Save to global Players Database', 'Guardar en la Base de Datos de jugadores')}">📋 ${L('Save to DB', 'Guardar en BD')}</button>
-                <button type="button" data-tb-act="sub-player" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;">🔄 ${L('Substitute', 'Sustituir')}</button>
-                <button type="button" data-tb-act="cancel-edit-player" style="font-size:10.5px;padding:3px 8px;">${L('Cancel', 'Cancelar')}</button>
-              </div>
-            ` : ''}
-            ${isSubbing ? `
-              ${dbList.length ? `
-                <div style="margin-top:6px;">
-                  <select data-tb-act="sub-pick-db" style="font-size:10.5px;padding:3px 6px;">
-                    <option value="">📋 ${L('Pick substitute from Players DB (optional)...', 'Elegir suplente de la Base de Datos (opcional)...')}</option>
-                    ${dbList.slice(0, 120).map(dp => `<option value="${esc(dp.name)}">${dp.sponsor ? `[${esc(dp.sponsor)}] ` : ''}${esc(dp.name)}${dp.character ? ` · ${esc(dp.character)}` : ''}</option>`).join('')}
-                  </select>
-                </div>
-              ` : ''}
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px;">
-                <input type="text" data-tb-sub-name placeholder="${L('Substitute player name', 'Nombre del suplente')}" />
-                <input type="text" data-tb-sub-char list="tb-chars-datalist" placeholder="${L('Character (optional)', 'Personaje (opcional)')}" />
-              </div>
-              <div style="display:flex;gap:4px;margin-top:5px;">
-                <button type="button" class="primary" data-tb-act="confirm-sub-player" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;">🔄 ${L('Confirm Substitute', 'Confirmar Sustitución')}</button>
-                <button type="button" data-tb-act="cancel-sub-player" style="font-size:10.5px;padding:3px 8px;">${L('Cancel', 'Cancelar')}</button>
-              </div>
-            ` : ''}
           </div>
           <div class="tb-roster-actions">
             ${isActive
@@ -1224,6 +1541,50 @@
             <button type="button" data-tb-act="edit-player" data-team="${teamKey}" data-pid="${esc(p.id)}" title="${L('Edit, save to DB or substitute', 'Editar, guardar en BD o sustituir')}">✏️</button>
             <button type="button" data-tb-act="remove-player" data-team="${teamKey}" data-pid="${esc(p.id)}" class="${isArmed ? 'danger' : ''}" title="${isArmed ? L('Click again to remove', 'Pulsa otra vez para borrar') : L('Remove player', 'Eliminar jugador')}">${isArmed ? '✓?' : '🗑'}</button>
           </div>
+          ${isEditing ? `
+            <div class="tb-roster-drawer">
+              <div class="tb-drawer-grid">
+                <div class="tb-combo-wrap">
+                  <input type="text" data-tb-ep-name data-team="${teamKey}" autocomplete="off" value="${esc(p.name)}" placeholder="${L('Name (type or pick DB ▾)...', 'Nombre (escribe o elige BD ▾)...')}" />
+                  <button type="button" class="tb-add-caret" data-tb-pop-btn="edit-name" data-team="${teamKey}" title="${L('Pick from Players DB', 'Elegir de Base de Datos')}">▾</button>
+                </div>
+                <input type="text" data-tb-ep-sponsor value="${esc(p.sponsor || '')}" placeholder="Tag" />
+                <div class="tb-combo-wrap">
+                  <input type="text" data-tb-ep-char data-team="${teamKey}" autocomplete="off" value="${esc(p.character || '')}" placeholder="${L('Character (pick ▾)...', 'Personaje (elige ▾)...')}" />
+                  <button type="button" class="tb-add-caret" data-tb-pop-btn="edit-char" data-team="${teamKey}" title="${L('Pick character', 'Elegir personaje')}">▾</button>
+                </div>
+                <select data-tb-ep-role>
+                  <option value="starter" ${p.role !== 'sub' ? 'selected' : ''}>${L('Starter', 'Titular')}</option>
+                  <option value="sub" ${p.role === 'sub' ? 'selected' : ''}>${L('Sub', 'Suplente')}</option>
+                </select>
+              </div>
+              <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;">
+                <button type="button" class="primary" data-tb-act="save-edit-player" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 9px;">💾 ${L('Save', 'Guardar')}</button>
+                <button type="button" data-tb-act="pick-player-flag" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;">🏳️ ${L('Flag', 'Bandera')} (${esc([p.flag || team.flag, p.region].filter(Boolean).join(' / ') || '—')})</button>
+                <button type="button" data-tb-act="save-player-db" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;" title="${L('Save to global Players Database', 'Guardar en la Base de Datos de jugadores')}">📋 ${L('Save to DB', 'Guardar en BD')}</button>
+                <button type="button" data-tb-act="sub-player" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 8px;">🔄 ${L('Substitute', 'Sustituir')}</button>
+                <button type="button" data-tb-act="cancel-edit-player" style="font-size:10.5px;padding:3px 8px;">${L('Cancel', 'Cancelar')}</button>
+              </div>
+            </div>
+          ` : ''}
+          ${isSubbing ? `
+            <div class="tb-roster-drawer">
+              <div class="tb-drawer-grid tb-drawer-grid-sub">
+                <div class="tb-combo-wrap">
+                  <input type="text" data-tb-sub-name data-team="${teamKey}" autocomplete="off" placeholder="${L('Substitute (type or DB ▾)...', 'Suplente (escribe o BD ▾)...')}" />
+                  <button type="button" class="tb-add-caret" data-tb-pop-btn="sub-name" data-team="${teamKey}" title="${L('Pick substitute from Players DB', 'Elegir suplente de Base de Datos')}">▾</button>
+                </div>
+                <div class="tb-combo-wrap">
+                  <input type="text" data-tb-sub-char data-team="${teamKey}" autocomplete="off" placeholder="${L('Character (pick ▾)...', 'Personaje (elige ▾)...')}" />
+                  <button type="button" class="tb-add-caret" data-tb-pop-btn="sub-char" data-team="${teamKey}" title="${L('Pick character', 'Elegir personaje')}">▾</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:4px;margin-top:6px;">
+                <button type="button" class="primary" data-tb-act="confirm-sub-player" data-team="${teamKey}" data-pid="${esc(p.id)}" style="font-size:10.5px;padding:3px 9px;">🔄 ${L('Confirm Substitute', 'Confirmar Sustitución')}</button>
+                <button type="button" data-tb-act="cancel-sub-player" style="font-size:10.5px;padding:3px 8px;">${L('Cancel', 'Cancelar')}</button>
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }).join('') || `<div style="font-size:11px;color:var(--muted);padding:8px;">${L('No players yet — add players below.', 'Sin jugadores todavía — añade abajo.')}</div>`;
@@ -1293,13 +1654,15 @@
 
           ${addMode === 'manual' ? `
             <div class="tb-add-manual-row">
-              <div class="tb-add-name-wrap">
+              <div class="tb-combo-wrap tb-add-name-wrap">
                 <input type="text" data-tb-add-name="${teamKey}" autocomplete="off" placeholder="${L('Name (type or pick DB ▾)...', 'Nombre (escribe o elige BD ▾)...')}" />
-                <button type="button" class="tb-add-caret" data-tb-act="toggle-add-pop" data-team="${teamKey}" title="${L('Search saved Players DB', 'Buscar en Base de Datos')}">▾</button>
-                <div class="tb-add-popover" data-tb-add-pop="${teamKey}"></div>
+                <button type="button" class="tb-add-caret" data-tb-pop-btn="add-name" data-team="${teamKey}" title="${L('Search saved Players DB', 'Buscar en Base de Datos')}">▾</button>
               </div>
               <input type="text" data-tb-add-sponsor="${teamKey}" placeholder="Tag" />
-              <input type="text" data-tb-add-char="${teamKey}" list="tb-chars-datalist" placeholder="${L('Character', 'Personaje')}" />
+              <div class="tb-combo-wrap">
+                <input type="text" data-tb-add-char="${teamKey}" autocomplete="off" placeholder="${L('Character ▾', 'Personaje ▾')}" />
+                <button type="button" class="tb-add-caret" data-tb-pop-btn="add-char" data-team="${teamKey}" title="${L('Pick character', 'Elegir personaje')}">▾</button>
+              </div>
               <button type="button" class="primary" data-tb-act="add-player" data-team="${teamKey}" style="padding:4px 10px;font-size:11px;">+ ${L('Add', 'Añadir')}</button>
             </div>
           ` : `
@@ -1678,13 +2041,16 @@
   function buildStyleSubGeometryHtml(tb, st) {
     const ep = (st.vsElemPos && st.vsElemPos[activeElemPosKey]) || { x: 0, y: 0, scale: 100 };
     const elemLabels = [
-      ['header', L('🏆 Top Header', '🏆 Cabecera')],
-      ['teamA',  L('🛡️ Team A Header', '🛡️ Cabecera Eq. A')],
-      ['teamB',  L('🛡️ Team B Header', '🛡️ Cabecera Eq. B')],
-      ['score',  L('📊 Collective Score', '📊 Marcador')],
-      ['cardsA', L('🃏 Team A Cards', '🃏 Tarjetas Eq. A')],
-      ['cardsB', L('🃏 Team B Cards', '🃏 Tarjetas Eq. B')],
-      ['footer', L('📝 Footer Bar', '📝 Barra Inferior')]
+      ['header',   L('🏆 Top Header', '🏆 Cabecera')],
+      ['teamA',    L('🛡️ Team A Header', '🛡️ Cabecera Eq. A')],
+      ['teamB',    L('🛡️ Team B Header', '🛡️ Cabecera Eq. B')],
+      ['score',    L('📊 Collective Score', '📊 Marcador')],
+      ['cardsA',   L('🃏 Team A Cards', '🃏 Tarjetas Eq. A')],
+      ['cardsB',   L('🃏 Team B Cards', '🃏 Tarjetas Eq. B')],
+      ['amPlateA', L('🏷️ Active Match Plate A', '🏷️ Placa Luchador A')],
+      ['amPlateB', L('🏷️ Active Match Plate B', '🏷️ Placa Luchador B')],
+      ['amVs',     L('⚔️ Active Match VS Center', '⚔️ Centro VS Activo')],
+      ['footer',   L('📝 Footer / Next Match Bar', '📝 Pie / Siguiente Combate')]
     ];
 
     return `
@@ -1986,19 +2352,412 @@
     `;
   }
 
+  function buildStyleSubActiveMatchHtml(tb, st) {
+    const isAmView = st.vsSubMode === 'active-match';
+    const p1Z = Math.round(Number(st.amP1Zoom ?? 100));
+    const p2Z = Math.round(Number(st.amP2Zoom ?? 100));
+    const gZoom = Math.round(Number(st.amGlobalZoom ?? Math.round((p1Z + p2Z) / 2)));
+    const rosterA = Array.isArray(tb.teamA?.roster) ? tb.teamA.roster : [];
+    const rosterB = Array.isArray(tb.teamB?.roster) ? tb.teamB.roster : [];
+    const pA = tb.activePlayerA || rosterA.find(p => p.id === tb.currentMatch?.playerAId) || rosterA[0] || { id: '', name: 'FIGHTER A', character: '' };
+    const pB = tb.activePlayerB || rosterB.find(p => p.id === tb.currentMatch?.playerBId) || rosterB[0] || { id: '', name: 'FIGHTER B', character: '' };
+
+    // Read active Game / Render Art Pack selects directly from VS Splash so they stay 100% in sync!
+    const gSelDom = $('vs-game-select');
+    const pSelDom = $('vs-pack-select');
+    const gameOptsHtml = gSelDom?.innerHTML || `<option value="tekken8">★ Tekken 8</option>`;
+    const curGameVal = gSelDom?.value || P.getState?.()?.vs?.game || 'tekken8';
+    const packOptsHtml = pSelDom?.innerHTML || `<option value="full">Full Renders</option>`;
+    const curPackVal = pSelDom?.value || P.getState?.()?.vs?.pack || 'full';
+    const isCustomGame = /^custom_/i.test(String(curGameVal || ''));
+    const assetRev = Number(P.getState?.()?.vs?.assetVersion || 0);
+    const curFmt = String(tb.currentMatch?.format || tb.rules?.matchFormat || 'FT3');
+    const fmtChoices = ['FT2', 'FT3', 'FT5', 'FT7', 'FT10', 'BO3', 'BO5'];
+    if (curFmt && !fmtChoices.includes(curFmt)) fmtChoices.push(curFmt);
+    const flagsMap = window.FGC_FLAGS || {};
+    const miniFlagHtml = (code) => {
+      const it = code ? flagsMap[String(code).toUpperCase()] : null;
+      return it?.svg ? `<span class="tb-mini-flag">${it.svg}</span>` : '🏳️';
+    };
+
+    const buildFighterCard = (side, player, team, roster, colTitle) => {
+      const isB = side === 'B';
+      const teamKey = isB ? 'teamB' : 'teamA';
+      const zKey = isB ? 'amP2Zoom' : 'amP1Zoom';
+      const xKey = isB ? 'amP2X' : 'amP1X';
+      const yKey = isB ? 'amP2Y' : 'amP1Y';
+      const fKey = isB ? 'amP2Flip' : 'amP1Flip';
+      const cKey = isB ? 'amP2CustomArt' : 'amP1CustomArt';
+      const zVal = Math.round(Number(st[zKey] ?? 100));
+      const xVal = Math.round(Number(st[xKey] ?? 0));
+      const yVal = Math.round(Number(st[yKey] ?? 0));
+      const flipped = isB ? (st[fKey] !== false) : Boolean(st[fKey]);
+      const customUrl = String(st[cKey] || '').trim();
+      const effArtMode = customUrl ? 'custom' : (amArtUiPref[side] === 'custom' ? 'custom' : 'character');
+      const charRenderUrl = (player.character && P.isHttp)
+        ? `/api/assets/render?game=${encodeURIComponent(curGameVal)}&pack=${encodeURIComponent(isCustomGame ? 'custom' : curPackVal)}&char=${encodeURIComponent(player.character)}${assetRev > 0 ? `&rev=${assetRev}` : ''}`
+        : '';
+      const pFlagCode = player.flag || team?.flag || '';
+      const pRegCode = player.region || '';
+      const flagBadgeTxt = [pFlagCode, pRegCode].filter(Boolean).join(' / ') || L('Flag', 'Bandera');
+      const pid = player.id || '';
+
+      return `
+        <div class="studio-box" data-tb-section="${isB ? 'tb-am-p2' : 'tb-am-p1'}" style="border-top:3px solid ${esc(team?.color1 || (isB ? '#2563eb' : '#dc2626'))};">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;flex-wrap:wrap;">
+            <h3 style="margin:0;color:${colTitle};">🧑 ${isB ? L('Fighter B (Right)', 'Luchador B (Derecha)') : L('Fighter A (Left)', 'Luchador A (Izquierda)')} · <span style="color:#fff;">${esc(player.name || '')}</span></h3>
+            <div style="display:flex;gap:4px;align-items:center;">
+              ${pid ? `<button type="button" class="mini-tool-btn" data-tb-act="save-player-db" data-team="${teamKey}" data-pid="${esc(pid)}" title="${L('Save fighter to Players DB', 'Guardar luchador en BD de Jugadores')}">💾</button>` : ''}
+              <button type="button" data-tb-act="toggle-am-flip" data-side="${side}" class="${flipped ? 'active-chip' : ''}" style="font-size:10.5px;padding:3px 8px;">⇄ ${L('Flip', 'Voltear')}</button>
+              <button type="button" class="mini-tool-btn" data-tb-act="reset-am-side" data-side="${side}" title="${L('Reset Zoom & Position', 'Restablecer Zoom y Posición')}">↺</button>
+            </div>
+          </div>
+
+          <!-- Active Roster Switcher -->
+          ${roster.length ? `
+            <div style="margin-bottom:7px;">
+              <label style="font-size:10px;">${L('Active Roster Fighter', 'Luchador Activo en Plantilla')} (${esc(team?.abbr || team?.name || side)})</label>
+              <select data-tb-act="${isB ? 'select-pB' : 'select-pA'}" style="font-size:11.5px;">
+                ${roster.map((rp, rIdx) => `<option value="${esc(rp.id)}" ${rp.id === pid ? 'selected' : ''}>#${rIdx + 1} ${rp.sponsor ? `[${esc(rp.sponsor)}] ` : ''}${esc(rp.name)}${rp.character ? ` (${esc(rp.character)})` : ''}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+
+          <!-- Inline Active Fighter Identity (Live-updates roster player!) -->
+          ${pid ? `
+            <div class="tb-am-edit-grid">
+              <div style="width:70px;flex-shrink:0;">
+                <label style="font-size:10px;">${L('Tag', 'Sigla')}</label>
+                <input type="text" value="${esc(player.sponsor || '')}" placeholder="TAG" maxlength="14" data-tb-am-pfield="sponsor" data-team="${teamKey}" data-pid="${esc(pid)}" data-side="${side}" />
+              </div>
+              <div style="flex:1;min-width:0;">
+                <label style="font-size:10px;">${L('Player Name (DB / Manual)', 'Nombre Jugador (BD / Manual)')}</label>
+                <input type="text" value="${esc(player.name || '')}" placeholder="${L('Fighter name...', 'Nombre...')}" maxlength="32" autocomplete="off" data-tb-am-pfield="name" data-team="${teamKey}" data-pid="${esc(pid)}" data-side="${side}" />
+              </div>
+              <div style="flex-shrink:0;align-self:end;">
+                <button type="button" class="mini-tool-btn tb-am-flag-btn" data-tb-act="pick-am-player-flag" data-team="${teamKey}" data-pid="${esc(pid)}" title="${L('Change fighter Country / Region flag', 'Cambiar bandera de País / Región del luchador')}">${miniFlagHtml(pFlagCode)} <span>${esc(flagBadgeTxt)}</span></button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Visual Render Source Choice: Character Render vs Optional Custom Image -->
+          <div class="tb-am-art-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+              <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#94a3b8;">${L('Visual Render Source', 'Origen del Render')}</span>
+              <div class="seg-bar" style="gap:2px;">
+                <button type="button" data-tb-act="set-am-artmode" data-side="${side}" data-mode="character" class="${effArtMode === 'character' ? 'active-chip' : ''}" style="padding:2px 7px;font-size:10px;">🎮 ${L('Character', 'Personaje')}</button>
+                <button type="button" data-tb-act="set-am-artmode" data-side="${side}" data-mode="custom" class="${effArtMode === 'custom' ? 'active-chip' : ''}" style="padding:2px 7px;font-size:10px;">🖼 ${L('Custom Image', 'Imagen Propia')}</button>
+              </div>
+            </div>
+
+            ${effArtMode === 'character' ? `
+              <div class="tb-am-art-row" style="margin-bottom:0;">
+                <div class="tb-am-art-thumb">
+                  ${charRenderUrl ? `<img src="${esc(charRenderUrl)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';" /><span style="font-size:16px;display:none;">🎮</span>` : '<span style="font-size:16px;">🎮</span>'}
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <input type="text" value="${esc(player.character || '')}" placeholder="${L('Pick or type character...', 'Elige o escribe personaje...')}" autocomplete="off" data-tb-am-pfield="character" data-team="${teamKey}" data-pid="${esc(pid)}" data-side="${side}" />
+                </div>
+                ${player.character && pid ? `<button type="button" class="mini-tool-btn" data-tb-act="clear-am-char" data-team="${teamKey}" data-pid="${esc(pid)}" title="${L('Clear character', 'Quitar personaje')}">✕</button>` : ''}
+              </div>
+            ` : `
+              <div class="tb-am-art-row" style="margin-bottom:0;">
+                <div class="tb-am-art-thumb">
+                  ${customUrl ? `<img src="${esc(customUrl)}" alt="" />` : '<span style="font-size:16px;">🖼</span>'}
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:11px;font-weight:800;color:#f8fafc;">${customUrl ? L('Custom Fighter Image', 'Imagen Propia Activa') : L('Upload Custom Image', 'Subir Imagen Propia')}</div>
+                  <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(customUrl ? customUrl.split('/').pop() : L('PNG / WebP transparent recommended', 'Recomendado PNG / WebP sin fondo'))}</div>
+                </div>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button type="button" class="mini-tool-btn" data-tb-act="upload-am-art" data-side="${side}">⬆ ${L('Image', 'Imagen')}</button>
+                  ${customUrl ? `<button type="button" class="mini-tool-btn" data-tb-act="clear-am-art" data-side="${side}" title="${L('Revert to character render', 'Volver al render del personaje')}">✕</button>` : ''}
+                </div>
+              </div>
+            `}
+          </div>
+
+          <div class="sliders-grid" style="grid-template-columns:1fr;gap:6px;">
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Zoom (or Mouse Wheel)', 'Zoom (o Rueda Ratón)')}</span><b>${zVal}%</b></div>
+              <input type="range" min="40" max="260" step="2" value="${zVal}" data-tb-style-num="${zKey}" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Horizontal X (or Drag)', 'Horizontal X (o Arrastrar)')}</span><b>${xVal}px</b></div>
+              <input type="range" min="-450" max="450" step="2" value="${xVal}" data-tb-style-num="${xKey}" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Vertical Y (or Drag)', 'Vertical Y (o Arrastrar)')}</span><b>${yVal}px</b></div>
+              <input type="range" min="-360" max="360" step="2" value="${yVal}" data-tb-style-num="${yKey}" />
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    return `
+      ${!isAmView ? `
+        <div class="studio-box" style="margin-bottom:8px;border-color:rgba(250,204,21,0.5);background:rgba(250,204,21,0.08);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:11.5px;color:#fef08a;">💡 ${L('You are currently previewing <b>Overview</b>. Switch to <b>Active Match</b> to see these changes live on the canvas!', 'Ahora estás viendo <b>Overview</b>. Cambia a <b>Active Match</b> para ver y arrastrar estos cambios en directo.')}</span>
+          <button type="button" class="primary" data-tb-act="switch-vs-submode" data-sub="active-match" style="font-size:11px;padding:5px 11px;">⚔️ ${L('Switch Preview to Active Match', 'Ver Active Match arriba')}</button>
+        </div>
+      ` : ''}
+
+      <!-- 0. QUICK MATCH, TEAMS & GAME/RENDER PACK BAR (All live-synced!) -->
+      <div class="studio-box" style="margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
+          <h3 style="margin:0;">🎮 ${L('Active Match — Teams, Match & Render Pack', 'Active Match — Equipos, Combate y Tipo de Render')}</h3>
+          <button type="button" class="mini-tool-btn" data-tb-act="reset-am-all">↺ ${L('Reset Active Match', 'Reiniciar Active Match')}</button>
+        </div>
+        <div class="tb-am-meta-row">
+          <div style="flex:1;min-width:120px;">
+            <label style="font-size:10px;">${L('Match Label', 'Etiqueta Combate')}</label>
+            <input type="text" value="${esc(tb.currentMatch?.roundLabel || 'MATCH 1')}" data-tb-cm-field="roundLabel" />
+          </div>
+          <div style="width:90px;">
+            <label style="font-size:10px;">${L('Format', 'Formato')}</label>
+            <select data-tb-cm-field="format">
+              ${fmtChoices.map(f => `<option value="${esc(f)}" ${curFmt === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}
+            </select>
+          </div>
+          <div style="flex:1.25;min-width:145px;">
+            <label style="font-size:10px;">🎮 ${L('Active Game / Pack', 'Juego Activo / Pack')}</label>
+            <select data-tb-am-game="1">${gameOptsHtml}</select>
+          </div>
+          ${!isCustomGame ? `
+            <div style="flex:1.15;min-width:140px;">
+              <label style="font-size:10px;">🎨 ${L('Render Art Type', 'Tipo de Render')}</label>
+              <select data-tb-am-pack="1">${packOptsHtml}</select>
+            </div>
+          ` : `
+            <div style="align-self:end;font-size:10.5px;color:#ddd6fe;padding:6px 9px;border-radius:7px;background:rgba(139,92,246,0.16);border:1px solid rgba(167,139,250,0.4);">✨ ${L('Custom Pack', 'Pack Propio')}</div>
+          `}
+        </div>
+        <div class="tb-am-teams-quick">
+          ${(() => {
+            const slotA = (tb.teamA?.emblemMode === 'region' && tb.teamA?.region) ? 'region' : 'flag';
+            const codeA = slotA === 'region' ? tb.teamA?.region : (tb.teamA?.flag || tb.teamA?.region);
+            const slotB = (tb.teamB?.emblemMode === 'region' && tb.teamB?.region) ? 'region' : 'flag';
+            const codeB = slotB === 'region' ? tb.teamB?.region : (tb.teamB?.flag || tb.teamB?.region);
+            return `
+          <div class="tb-am-tq-side" style="border-left:3px solid ${esc(tb.teamA?.color1 || '#dc2626')};">
+            <input type="text" value="${esc(tb.teamA?.name || 'TEAM A')}" placeholder="TEAM A" data-tb-team="teamA" data-tb-tfield="name" style="flex:1;min-width:0;" />
+            <input type="text" value="${esc(tb.teamA?.abbr || '')}" placeholder="TAG" maxlength="10" data-tb-team="teamA" data-tb-tfield="abbr" style="width:62px;text-transform:uppercase;" />
+            <button type="button" class="mini-tool-btn" data-tb-act="pick-team-flag" data-team="teamA" data-slot="${slotA}" title="${slotA === 'region' ? L('Team A Regional Flag', 'Bandera Regional Equipo A') : L('Team A Flag', 'Bandera Equipo A')}">${miniFlagHtml(codeA)}</button>
+          </div>
+          <div class="tb-am-tq-side" style="border-left:3px solid ${esc(tb.teamB?.color1 || '#2563eb')};">
+            <input type="text" value="${esc(tb.teamB?.name || 'TEAM B')}" placeholder="TEAM B" data-tb-team="teamB" data-tb-tfield="name" style="flex:1;min-width:0;" />
+            <input type="text" value="${esc(tb.teamB?.abbr || '')}" placeholder="TAG" maxlength="10" data-tb-team="teamB" data-tb-tfield="abbr" style="width:62px;text-transform:uppercase;" />
+            <button type="button" class="mini-tool-btn" data-tb-act="pick-team-flag" data-team="teamB" data-slot="${slotB}" title="${slotB === 'region' ? L('Team B Regional Flag', 'Bandera Regional Equipo B') : L('Team B Flag', 'Bandera Equipo B')}">${miniFlagHtml(codeB)}</button>
+          </div>`;
+          })()}
+        </div>
+      </div>
+
+      <!-- 1. INDEPENDENT FIGHTER A & FIGHTER B CARDS (Players, Characters, Custom Art & Framing!) -->
+      <div class="tb-teams-grid" style="margin-bottom:8px;">
+        ${buildFighterCard('A', pA, tb.teamA, rosterA, '#fdba74')}
+        ${buildFighterCard('B', pB, tb.teamB, rosterB, '#a5b4fc')}
+      </div>
+
+      <!-- 2. GLOBAL CHARACTER ZOOM, FRAMING & STAGE ARCHITECTURE -->
+      <div class="studio-box" data-tb-section="tb-am-global" style="margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;">⚔️ ${L('Global Framing & Stage Layout', 'Encuadre Global y Escenario')}</h3>
+        </div>
+
+        <div class="tb-am-zoom-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+            <span style="font-size:11.5px;font-weight:800;color:#e2e8f0;">🔍 ${L('Global Character Zoom (Fighter A + Fighter B)', 'Zoom Global Personajes (Luchador A + Luchador B)')}</span>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <div class="seg-bar" style="gap:2px;">
+                ${[85, 100, 125, 150, 175, 200].map(z => `<button type="button" data-tb-act="set-am-global-zoom" data-zoom="${z}" class="${Math.abs(gZoom - z) <= 2 ? 'active-chip' : ''}" style="padding:2px 6px;font-size:10px;">${z}%</button>`).join('')}
+              </div>
+              <b data-tb-am-gzoom-val style="font-size:11.5px;min-width:42px;text-align:right;color:#7dd3fc;">${gZoom}%</b>
+            </div>
+          </div>
+          <input type="range" min="40" max="260" step="2" value="${gZoom}" data-tb-am-global-zoom="1" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:8px;">
+          <div>
+            <label style="font-size:10px;">${L('Stage Layout', 'Estilo Escenario')}</label>
+            <select data-tb-style="amStageLayout">
+              <option value="arena-card" ${st.amStageLayout === 'arena-card' ? 'selected' : ''}>🏟️ ${L('Framed Broadcast Arena', 'Arena Enmarcada')}</option>
+              <option value="full-bleed" ${st.amStageLayout === 'full-bleed' ? 'selected' : ''}>🎬 ${L('Full-Bleed Edge-to-Edge', 'Pantalla Completa (Sin Marco)')}</option>
+              <option value="diagonal-clash" ${st.amStageLayout === 'diagonal-clash' ? 'selected' : ''}>⚡ ${L('Diagonal Slash Split', 'Corte Diagonal')}</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:10px;">${L('Portrait Source', 'Fuente de Imagen')}</label>
+            <select data-tb-style="amPortraitMode">
+              <option value="char" ${st.amPortraitMode === 'char' ? 'selected' : ''}>🎮 ${L('Game Character Render', 'Render del Personaje')}</option>
+              <option value="avatar-fallback" ${st.amPortraitMode === 'avatar-fallback' ? 'selected' : ''}>🔄 ${L('Char + Photo Fallback', 'Personaje + Foto Fallback')}</option>
+              <option value="avatar" ${st.amPortraitMode === 'avatar' ? 'selected' : ''}>📸 ${L('Player Photo Spotlight', 'Foto del Jugador')}</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:10px;">${L('Character Idle Motion', 'Animación Personajes')}</label>
+            <select data-tb-style="amCharIdle">
+              <option value="none" ${st.amCharIdle === 'none' ? 'selected' : ''}>⏸ ${L('Static', 'Estático')}</option>
+              <option value="breathe" ${st.amCharIdle === 'breathe' ? 'selected' : ''}>🫁 ${L('Breathe', 'Respiración')}</option>
+              <option value="float" ${st.amCharIdle === 'float' ? 'selected' : ''}>✨ ${L('Float', 'Flotar')}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sliders-grid" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+          <div class="slider-box">
+            <div class="slider-head"><span>${L('Character Drop Shadow', 'Sombra Personajes')}</span><b>${Number(st.amCharShadow ?? 70)}%</b></div>
+            <input type="range" min="0" max="100" step="5" value="${Number(st.amCharShadow ?? 70)}" data-tb-style-num="amCharShadow" />
+          </div>
+          <div class="slider-box">
+            <div class="slider-head"><span>${L('Watermark Opacity', 'Opacidad Marca de Agua')}</span><b>${Number(st.amWatermarkOpacity ?? 8)}%</b></div>
+            <input type="range" min="0" max="40" step="1" value="${Number(st.amWatermarkOpacity ?? 8)}" data-tb-style-num="amWatermarkOpacity" />
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowTopBar" ${st.amShowTopBar !== false ? 'checked' : ''} /> ${L('Top Event Header', 'Cabecera Evento')}</label>
+          <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowHeroStrip" ${st.amShowHeroStrip !== false ? 'checked' : ''} /> ${L('Team Score Strip', 'Barra Marcador Equipos')}</label>
+          <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowWatermark" ${st.amShowWatermark !== false ? 'checked' : ''} /> ${L('Team Watermarks', 'Marcas de Agua')}</label>
+          <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowNextBar" ${st.amShowNextBar !== false ? 'checked' : ''} /> ${L('Next Match Footer Bar', 'Barra Siguiente Combate')}</label>
+        </div>
+        <div style="font-size:10px;color:#93c5fd;margin-top:6px;">
+          ✋ ${L('Mouse shortcuts on preview: Click any element to jump here · Drag Fighter / Plate / VS directly · Mouse Wheel over Fighter = Zoom · Double-Click = Reset.', 'Atajos con ratón en la preview: Clic en cualquier elemento para editarlo · Arrastra Luchador / Placa / VS · Rueda sobre Luchador = Zoom · Doble clic = Reset.')}
+        </div>
+      </div>
+
+      <!-- 3. NAMEPLATES & CENTER VS EMBLEM -->
+      <div class="studio-grid">
+        <div class="studio-box" data-tb-section="tb-am-plates">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;flex-wrap:wrap;">
+            <h3 style="margin:0;">🏷️ ${L('Fighter Nameplates & FT Score', 'Placas de Luchadores y FT')}</h3>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="mini-tool-btn" data-tb-act="reset-am-plates-col">↺ ${L('Auto Colors', 'Colores Auto')}</button>
+              <button type="button" class="mini-tool-btn" data-tb-act="reset-am-plates-pos">↺ ${L('Reset Drag', 'Reset Pos')}</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;">
+            <div>
+              <label style="font-size:10px;">${L('Plate Architecture', 'Estilo de Placa')}</label>
+              <select data-tb-style="amPlateStyle">
+                <option value="broadcast" ${st.amPlateStyle === 'broadcast' ? 'selected' : ''}>📺 ${L('Broadcast Card', 'Tarjeta Broadcast')}</option>
+                <option value="blade" ${st.amPlateStyle === 'blade' ? 'selected' : ''}>⚡ ${L('Angled Blade', 'Hoja Inclinada')}</option>
+                <option value="glass" ${st.amPlateStyle === 'glass' ? 'selected' : ''}>🪟 ${L('Frosted Glass', 'Cristal Ahumado')}</option>
+                <option value="minimal" ${st.amPlateStyle === 'minimal' ? 'selected' : ''}>✨ ${L('Minimal Underline', 'Minimalista')}</option>
+                <option value="arcade" ${st.amPlateStyle === 'arcade' ? 'selected' : ''}>🕹️ ${L('Arcade Heavy Box', 'Caja Arcade')}</option>
+                <option value="none" ${st.amPlateStyle === 'none' ? 'selected' : ''}>🚫 ${L('Hidden', 'Ocultas')}</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:10px;">${L('Plate Flag Background', 'Bandera Fondo Placa')}</label>
+              <select data-tb-style="amPlateFlagBg">
+                <option value="off" ${st.amPlateFlagBg === 'off' ? 'selected' : ''}>🚫 Off</option>
+                <option value="fade" ${st.amPlateFlagBg === 'fade' ? 'selected' : ''}>🌗 ${L('Smooth Fade', 'Difuminada')}</option>
+                <option value="full" ${st.amPlateFlagBg === 'full' ? 'selected' : ''}>🏳️ ${L('Full Blend', 'Completa')}</option>
+              </select>
+            </div>
+          </div>
+          <div class="tb-color-grid" style="margin-bottom:7px;">
+            <div class="color-pick">${L('BG', 'Fondo')} <input type="color" data-tb-style="amPlateBg" value="${esc(st.amPlateBg || '#070a14')}" /></div>
+            <div class="color-pick">${L('Text', 'Texto')} <input type="color" data-tb-style="amPlateText" value="${esc(st.amPlateText || '#ffffff')}" /></div>
+            <div class="color-pick">${L('Border', 'Borde')} <input type="color" data-tb-style="amPlateBorder" value="${esc(st.amPlateBorder || '#334155')}" /></div>
+            <div class="color-pick">${L('Accent', 'Acento')} <input type="color" data-tb-style="amPlateAccent" value="${esc(st.amPlateAccent || '#facc15')}" /></div>
+          </div>
+          <div class="sliders-grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:7px;">
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Scale', 'Escala')}</span><b>${Number(st.amPlateScale ?? 100)}%</b></div>
+              <input type="range" min="65" max="145" step="2" value="${Number(st.amPlateScale ?? 100)}" data-tb-style-num="amPlateScale" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Width', 'Ancho')}</span><b>${Number(st.amPlateWidth ?? 660)}px</b></div>
+              <input type="range" min="360" max="820" step="10" value="${Number(st.amPlateWidth ?? 660)}" data-tb-style-num="amPlateWidth" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Opacity', 'Opacidad')}</span><b>${Number(st.amPlateOpacity ?? 92)}%</b></div>
+              <input type="range" min="20" max="100" step="2" value="${Number(st.amPlateOpacity ?? 92)}" data-tb-style-num="amPlateOpacity" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Radius', 'Esquinas')}</span><b>${Number(st.amPlateRadius ?? 16)}px</b></div>
+              <input type="range" min="0" max="32" step="1" value="${Number(st.amPlateRadius ?? 16)}" data-tb-style-num="amPlateRadius" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Bottom Y', 'Altura Inf.')}</span><b>${Number(st.amPlateBottom ?? 28)}px</b></div>
+              <input type="range" min="0" max="340" step="2" value="${Number(st.amPlateBottom ?? 28)}" data-tb-style-num="amPlateBottom" />
+            </div>
+          </div>
+          <div class="toggles-row">
+            <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowFtScore" ${st.amShowFtScore !== false ? 'checked' : ''} /> ${L('FT Score Box', 'Caja FT')}</label>
+            <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowTeamTag" ${st.amShowTeamTag !== false ? 'checked' : ''} /> ${L('Team Tag', 'Etiqueta Equipo')}</label>
+            <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowCharName" ${st.amShowCharName !== false ? 'checked' : ''} /> ${L('Char Name', 'Nombre PJ')}</label>
+            <label class="toggle-item"><input type="checkbox" data-tb-style-chk="vsShowFlags" ${st.vsShowFlags !== false ? 'checked' : ''} /> ${L('Flags', 'Banderas')}</label>
+          </div>
+        </div>
+
+        <div class="studio-box" data-tb-section="tb-am-vs">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;flex-wrap:wrap;">
+            <h3 style="margin:0;">⚔️ ${L('Center VS Emblem & Divider', 'Centro VS y Divisor')}</h3>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="mini-tool-btn" data-tb-act="reset-am-vs-col">↺ ${L('Auto Colors', 'Colores Auto')}</button>
+              <button type="button" class="mini-tool-btn" data-tb-act="reset-am-vs-pos">↺ ${L('Reset Drag', 'Reset Pos')}</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:6px;margin-bottom:7px;">
+            <div>
+              <label style="font-size:10px;">${L('VS Architecture', 'Diseño Centro VS')}</label>
+              <select data-tb-style="amVsStyle">
+                <option value="column" ${st.amVsStyle === 'column' ? 'selected' : ''}>🏛️ ${L('Broadcast Column', 'Columna Central')}</option>
+                <option value="floating" ${st.amVsStyle === 'floating' ? 'selected' : ''}>🛡️ ${L('Floating Emblem (1v1 Feel)', 'Emblema Flotante (Estilo 1v1)')}</option>
+                <option value="slash" ${st.amVsStyle === 'slash' ? 'selected' : ''}>⚡ ${L('Diagonal Slash Badge', 'Placa Diagonal')}</option>
+                <option value="minimal" ${st.amVsStyle === 'minimal' ? 'selected' : ''}>✨ ${L('Minimal Text Only', 'Solo Texto Minimal')}</option>
+                <option value="none" ${st.amVsStyle === 'none' ? 'selected' : ''}>🚫 ${L('Hidden', 'Oculto')}</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:10px;">${L('VS Emblem Text', 'Texto VS')}</label>
+              <input type="text" data-tb-style="vsEmblemText" value="${esc(st.vsEmblemText || 'VS')}" maxlength="8" />
+            </div>
+          </div>
+          <div class="tb-color-grid" style="margin-bottom:7px;">
+            <div class="color-pick">${L('VS BG', 'Fondo VS')} <input type="color" data-tb-style="amVsBg" value="${esc(st.amVsBg || '#060912')}" /></div>
+            <div class="color-pick">${L('VS Text', 'Texto VS')} <input type="color" data-tb-style="amVsColor" value="${esc(st.amVsColor || '#ffffff')}" /></div>
+          </div>
+          <div class="sliders-grid" style="grid-template-columns:1fr 1fr;margin-bottom:7px;">
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('VS Scale', 'Escala VS')}</span><b>${Number(st.amVsScale ?? 100)}%</b></div>
+              <input type="range" min="60" max="165" step="2" value="${Number(st.amVsScale ?? 100)}" data-tb-style-num="amVsScale" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>${L('Column Width', 'Ancho Columna')}</span><b>${Number(st.amCenterWidth ?? 250)}px</b></div>
+              <input type="range" min="140" max="380" step="4" value="${Number(st.amCenterWidth ?? 250)}" data-tb-style-num="amCenterWidth" />
+            </div>
+          </div>
+          <div class="toggles-row">
+            <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowRoundPill" ${st.amShowRoundPill !== false ? 'checked' : ''} /> ${L('Match Label Pill', 'Etiqueta Combate')}</label>
+            <label class="toggle-item"><input type="checkbox" data-tb-style-chk="amShowFormatMeta" ${st.amShowFormatMeta !== false ? 'checked' : ''} /> ${L('Format & Points Info', 'Formato y Puntos')}</label>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function buildStyleTabHtml(tb) {
     const st = { ...(window.FGC_TB_DEFAULT_STYLE || {}), ...(tb.style || {}) };
+    const isAm = st.vsSubMode === 'active-match';
     const subNav = `
       <div class="tb-style-subnav">
+        <button type="button" data-tb-stylesub="active-match" class="${activeStyleSub === 'active-match' ? 'active-chip' : ''} ${isAm ? 'is-am-highlight' : ''}">⚔️ ${L('Active Match', 'Active Match')}${isAm ? ' ●' : ''}</button>
         <button type="button" data-tb-stylesub="theme" class="${activeStyleSub === 'theme' ? 'active-chip' : ''}">🎨 ${L('Themes & Colors', 'Temas y Colores')}</button>
         <button type="button" data-tb-stylesub="flagbg" class="${activeStyleSub === 'flagbg' ? 'active-chip' : ''}">🏳️ ${L('Team Flag Backdrop', 'Banderas de Fondo')}${st.flagBgEnabled ? ' ●' : ''}</button>
-        <button type="button" data-tb-stylesub="geometry" class="${activeStyleSub === 'geometry' ? 'active-chip' : ''}">📐 ${L('Card Scale & Drag', 'Card Scale y Posición')}</button>
+        <button type="button" data-tb-stylesub="geometry" class="${activeStyleSub === 'geometry' ? 'active-chip' : ''}">📐 ${L('Overview & Drag', 'Overview y Posición')}</button>
         <button type="button" data-tb-stylesub="typography" class="${activeStyleSub === 'typography' ? 'active-chip' : ''}">🔤 ${L('Typography & PC Fonts', 'Tipografía y Fuentes PC')}</button>
         <button type="button" data-tb-stylesub="mp-presets" class="${activeStyleSub === 'mp-presets' ? 'active-chip' : ''}">🔥 ${L('Match Point & Presets', 'Match Point y Presets')}</button>
       </div>
     `;
     let content = '';
-    if (activeStyleSub === 'flagbg') content = buildStyleSubFlagBgHtml(tb, st);
+    if (activeStyleSub === 'active-match') content = buildStyleSubActiveMatchHtml(tb, st);
+    else if (activeStyleSub === 'flagbg') content = buildStyleSubFlagBgHtml(tb, st);
     else if (activeStyleSub === 'geometry') content = buildStyleSubGeometryHtml(tb, st);
     else if (activeStyleSub === 'typography') content = buildStyleSubTypographyHtml(tb, st);
     else if (activeStyleSub === 'mp-presets') content = buildStyleSubMpPresetsHtml(tb, st);
@@ -2069,11 +2828,148 @@
     `;
   }
 
+  function renderVs1v1BridgeBar() {
+    const host = $('vs-tb-1v1-bridge');
+    if (!host) return;
+    const st = P.getState?.() || {};
+    const vs = st.vs || {};
+    const effMode = vs.viewMode || '1v1';
+    const tb = st.teamBattleLive?.vs || st.teamBattleLive?.scorebar || tbState;
+    const isActive = st.scorebarMode === 'team-battle' && effMode === '1v1' && Boolean(tb && tb.teamA && tb.teamB);
+    if (!isActive) {
+      host.style.display = 'none';
+      return;
+    }
+    host.style.display = 'block';
+    const tA = tb.teamA, tB = tb.teamB;
+    const scA = Number(tb.score?.teamA ?? 0);
+    const scB = Number(tb.score?.teamB ?? 0);
+    const pCurA = tb.activePlayerA || (tA.roster || [])[0] || {};
+    const pCurB = tb.activePlayerB || (tB.roster || [])[0] || {};
+    const nm = tb.nextMatch || null;
+    const ov = tb.nextMatchOverride || {};
+    const poolA = (tA.roster || []).filter(p => p.status !== 'subbed');
+    const poolB = (tB.roster || []).filter(p => p.status !== 'subbed');
+    const isPreviewingNext = vs.source === 'next';
+
+    const buildNextOpts = (pool, chosenId) => {
+      return `<option value="">${L('Auto (next ready)', 'Auto (siguiente listo)')}</option>` +
+        pool.map((p, i) => `<option value="${esc(p.id)}" ${chosenId === p.id ? 'selected' : ''}>#${i + 1} ${esc(p.name)}${p.character ? ` (${esc(p.character)})` : ''}</option>`).join('');
+    };
+
+    host.innerHTML = `
+      <div class="tb-1v1-bridge-card">
+        <div class="tb-1v1-bridge-top">
+          <div class="tb-1v1-bridge-title">
+            <span style="padding:2px 8px;border-radius:5px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.5);color:#fde047;font-size:10.5px;font-weight:900;">🛡️ TEAM BATTLE ACTIVO</span>
+            <span class="tb-1v1-score-chip">
+              <span style="color:${esc(tA.color1 || '#ef4444')};">●</span> ${esc(tA.abbr || tA.name)} <b>${scA} — ${scB}</b> ${esc(tB.abbr || tB.name)} <span style="color:${esc(tB.color1 || '#3b82f6')};">●</span>
+            </span>
+            <span style="font-size:11px;color:var(--muted);">
+              ${L('Live now:', 'En pista:')} <b style="color:#fff;">${esc(pCurA.name || '—')}</b> vs <b style="color:#fff;">${esc(pCurB.name || '—')}</b>
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <label class="toggle-item" style="font-size:10.5px;padding:3px 7px;">
+              <input type="checkbox" data-tb1v1-chk="tbShowNextOn1v1" ${vs.tbShowNextOn1v1 !== false ? 'checked' : ''} />
+              ${L('Show Next Match on 1v1', 'Mostrar Siguiente en 1v1')}
+            </label>
+            <label class="toggle-item" style="font-size:10.5px;padding:3px 7px;">
+              <input type="checkbox" data-tb1v1-chk="tbShowScoreOn1v1" ${vs.tbShowScoreOn1v1 !== false ? 'checked' : ''} />
+              ${L('Show Team Score', 'Mostrar Marcador Equipos')}
+            </label>
+            <button type="button" class="mini-tool-btn" data-tb1v1-act="center-bar" title="${L('Reset Team Battle bar position on 1v1 VS', 'Centrar barra en 1v1 VS')}">↺ ${L('Center', 'Centrar')}</button>
+          </div>
+        </div>
+        <div class="tb-1v1-bridge-row">
+          <div class="tb-1v1-next-pickers">
+            <span style="font-size:11px;font-weight:900;color:#7dd3fc;">
+              ⏭ ${nm ? `${esc(nm.roundLabel || `MATCH ${nm.matchNumber}`)}:` : L('Next Match:', 'Siguiente Combate:')}
+            </span>
+            ${nm ? `
+              <span style="font-size:11.5px;font-weight:800;color:#fff;">
+                #${nm.orderA} ${esc(nm.playerA?.name || '')} <span style="color:#fde047;">vs</span> #${nm.orderB} ${esc(nm.playerB?.name || '')}
+              </span>
+            ` : `<span style="font-size:11px;color:var(--muted);">${L('Final match of lineup (pick custom below if needed)', 'Último combate de la plantilla (puedes elegir uno manual)')}</span>`}
+            <select data-tb1v1-next="A" title="${L('Override Next Team A player', 'Elegir siguiente jugador Equipo A')}">${buildNextOpts(poolA, ov.playerAId || '')}</select>
+            <select data-tb1v1-next="B" title="${L('Override Next Team B player', 'Elegir siguiente jugador Equipo B')}">${buildNextOpts(poolB, ov.playerBId || '')}</select>
+            ${(ov.playerAId || ov.playerBId) ? `<button type="button" class="mini-tool-btn" data-tb1v1-act="clear-next-ov">↺ Auto</button>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            ${nm ? `
+              <button type="button" data-tb1v1-act="toggle-preview-next" class="${isPreviewingNext ? 'active-chip' : ''}" style="font-size:11px;padding:4px 9px;">
+                ${isPreviewingNext ? `← ${L('Back to Live Match', 'Volver a En Pista')}` : `👁️ ${L('Show Next Full-Screen', 'Ver Siguiente en 1v1')}`}
+              </button>
+              <button type="button" class="primary" data-tb1v1-act="advance-next" style="font-size:11px;padding:4px 10px;">
+                ⏭ ${L('Promote Next to Live', 'Pasar Siguiente a En Pista')}
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function advanceToNextMatch({ switchVsToLive = true } = {}) {
+    try {
+      const res = await apiPost('/api/team-battle/match/advance-next', { switchVsToLive });
+      P.toast?.(L(
+        `⏭ Advanced to ${res.teamBattle?.currentMatch?.roundLabel || 'Next Match'}!`,
+        `⏭ Siguiente combate cargado en directo (${res.teamBattle?.currentMatch?.roundLabel || ''})`
+      ));
+      return res;
+    } catch (err) {
+      P.toast?.(`⚠️ ${err.message}`, true);
+    }
+  }
+
+  function bindVs1v1BridgeEvents() {
+    const host = $('vs-tb-1v1-bridge');
+    if (!host || host.dataset.b1v1Bound === '1') return;
+    host.dataset.b1v1Bound = '1';
+
+    host.addEventListener('change', async (ev) => {
+      const el = ev.target;
+      if (el.dataset.tb1v1Chk) {
+        P.commitState?.({ vs: { [el.dataset.tb1v1Chk]: Boolean(el.checked) } }, true);
+      } else if (el.dataset.tb1v1Next) {
+        const side = el.dataset.tb1v1Next === 'B' ? 'playerBId' : 'playerAId';
+        try {
+          await apiPost('/api/team-battle/update', { nextMatchOverride: { [side]: el.value || '' } });
+        } catch (err) {
+          P.toast?.(`⚠️ ${err.message}`, true);
+        }
+      }
+    });
+
+    host.addEventListener('click', async (ev) => {
+      const btn = ev.target.closest('[data-tb1v1-act]');
+      if (!btn) return;
+      const act = btn.dataset.tb1v1Act;
+      if (act === 'center-bar') {
+        P.commitState?.({ vs: { tb1v1BarOffsetX: 0, tb1v1BarOffsetY: 0 } }, true);
+      } else if (act === 'clear-next-ov') {
+        await apiPost('/api/team-battle/update', { nextMatchOverride: null });
+      } else if (act === 'toggle-preview-next') {
+        const curSrc = P.getState?.()?.vs?.source || 'current';
+        P.commitState?.({ vs: { source: curSrc === 'next' ? 'current' : 'next' } }, true);
+      } else if (act === 'advance-next') {
+        await advanceToNextMatch({ switchVsToLive: true });
+      }
+    });
+  }
+
   function renderAllMounts() {
+    closeAllAddPopovers();
     renderMountInto($('tb-sb-mount'), 'scorebar');
     renderMountInto($('tb-vs-mount'), 'vs');
+    const gVal = $('vs-game-select')?.value || P.getState?.()?.vs?.game || 'tekken8';
+    const pVal = $('vs-pack-select')?.value || P.getState?.()?.vs?.pack || 'full';
+    document.querySelectorAll('[data-tb-am-game]').forEach(sel => { if (gVal) sel.value = gVal; });
+    document.querySelectorAll('[data-tb-am-pack]').forEach(sel => { if (pVal) sel.value = pVal; });
     renderScoreboardStudio();
     renderRoundControlBox();
+    renderVs1v1BridgeBar();
     syncScorebarModeButtons();
     syncVsSubModeBar();
   }
@@ -2112,6 +3008,18 @@
     rootEl.dataset.tbBound = '1';
 
     rootEl.addEventListener('click', async (ev) => {
+      const amInp = ev.target.closest('input[data-tb-am-pfield]');
+      if (amInp && amInp.dataset.pid) {
+        const teamKey = amInp.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+        if (amInp.dataset.tbAmPfield === 'name' && getPlayersDbList().length) {
+          openPlayerFloatPopover(amInp, { mode: 'am', teamKey, pid: amInp.dataset.pid, side: amInp.dataset.side, showAll: true });
+          return;
+        }
+        if (amInp.dataset.tbAmPfield === 'character' && getActiveCharList().length) {
+          openCharFloatPopover(amInp, teamKey, { mode: 'am', pid: amInp.dataset.pid, side: amInp.dataset.side, showAll: true });
+          return;
+        }
+      }
       const tabBtn = ev.target.closest('button[data-tb-tab]');
       if (tabBtn) {
         activeSubTab = tabBtn.dataset.tbTab;
@@ -2125,21 +3033,22 @@
         return;
       }
 
-      const fillEl = ev.target.closest('[data-tb-pop-fill]');
-      if (fillEl) {
-        const teamKey = fillEl.dataset.team === 'teamB' ? 'teamB' : 'teamA';
-        const found = getPlayersDbList().find(p => p.name === fillEl.dataset.tbPopFill);
-        const card = fillEl.closest('.tb-team-editor');
-        if (found && card) {
-          selectedDbDraftByTeam[teamKey] = found;
-          const nInp = card.querySelector(`[data-tb-add-name="${teamKey}"]`);
-          const sInp = card.querySelector(`[data-tb-add-sponsor="${teamKey}"]`);
-          const cInp = card.querySelector(`[data-tb-add-char="${teamKey}"]`);
-          if (nInp) nInp.value = found.name || '';
-          if (sInp) sInp.value = found.sponsor || '';
-          if (cInp) cInp.value = found.character || '';
+      const popBtn = ev.target.closest('[data-tb-pop-btn]');
+      if (popBtn) {
+        ev.stopPropagation();
+        const kind = popBtn.dataset.tbPopBtn;
+        const teamKey = popBtn.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+        const wrap = popBtn.closest('.tb-combo-wrap');
+        const inp = wrap?.querySelector('input');
+        const isSameOpen = floatPopCtx && floatPopCtx.inputEl === inp && document.getElementById('tb-float-popover')?.classList.contains('open');
+        if (isSameOpen) {
           closeAllAddPopovers();
-          nInp?.focus();
+        } else if (inp) {
+          inp.focus();
+          if (kind === 'add-name') openPlayerFloatPopover(inp, { mode: 'add', teamKey, showAll: true });
+          else if (kind === 'edit-name') openPlayerFloatPopover(inp, { mode: 'edit', teamKey, showAll: true });
+          else if (kind === 'sub-name') openPlayerFloatPopover(inp, { mode: 'sub', teamKey, showAll: true });
+          else openCharFloatPopover(inp, teamKey, { showAll: true });
         }
         return;
       }
@@ -2234,10 +3143,96 @@
             style: { vsCardSize: 100, vsCardWidth: 100, vsCardHeight: 0, vsCardPad: 10, vsCardGap: 10, vsCardAlign: 'left', vsCardRotate: 0 }
           });
           P.toast?.(L('↺ Card geometry reset', '↺ Geometría de tarjetas restablecida'));
+        } else if (act === 'switch-vs-submode') {
+          const nextSub = btn.dataset.sub === 'active-match' ? 'active-match' : 'overview';
+          await apiPost('/api/team-battle/update', { style: { vsSubMode: nextSub } });
+        } else if (act === 'set-am-global-zoom') {
+          const z = Math.max(40, Math.min(260, Number(btn.dataset.zoom || 100)));
+          await apiPost('/api/team-battle/update', { style: { amGlobalZoom: z, amP1Zoom: z, amP2Zoom: z } });
+        } else if (act === 'toggle-am-flip') {
+          const isB = btn.dataset.side === 'B';
+          const cur = isB ? (tbState?.style?.amP2Flip !== false) : Boolean(tbState?.style?.amP1Flip);
+          await apiPost('/api/team-battle/update', { style: { [isB ? 'amP2Flip' : 'amP1Flip']: !cur } });
+        } else if (act === 'reset-am-side') {
+          const isB = btn.dataset.side === 'B';
+          const patch = isB
+            ? { amP2Zoom: 100, amP2X: 0, amP2Y: 0, amP2Flip: true }
+            : { amP1Zoom: 100, amP1X: 0, amP1Y: 0, amP1Flip: false };
+          await apiPost('/api/team-battle/update', { style: patch });
+        } else if (act === 'set-am-artmode') {
+          const side = btn.dataset.side === 'B' ? 'B' : 'A';
+          const mode = btn.dataset.mode === 'custom' ? 'custom' : 'character';
+          amArtUiPref[side] = mode;
+          const artKey = side === 'B' ? 'amP2CustomArt' : 'amP1CustomArt';
+          if (mode === 'character' && tbState?.style?.[artKey]) {
+            await apiPost('/api/team-battle/update', { style: { [artKey]: '' } });
+          } else {
+            renderAllMounts();
+          }
+        } else if (act === 'clear-am-char') {
+          const teamKey = btn.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+          const pid = btn.dataset.pid;
+          if (pid) await apiPost('/api/team-battle/roster/update', { teamKey, playerId: pid, patch: { character: '' } });
+        } else if (act === 'pick-am-player-flag') {
+          const teamKey = btn.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+          const pid = btn.dataset.pid;
+          const pl = (tbState?.[teamKey]?.roster || []).find(p => p.id === pid);
+          if (pl && P.openCustomFlagPicker) {
+            P.openCustomFlagPicker({
+              name: pl.name || 'Fighter',
+              flag: pl.flag || tbState?.[teamKey]?.flag || '',
+              region: pl.region || '',
+              slot: 'flag',
+              onCommit: async (slotName, code) => {
+                await apiPost('/api/team-battle/roster/update', {
+                  teamKey,
+                  playerId: pid,
+                  patch: { [slotName]: code }
+                });
+              }
+            });
+          }
+        } else if (act === 'upload-am-art') {
+          const isB = btn.dataset.side === 'B';
+          await handleImageUpload(async (url) => {
+            amArtUiPref[isB ? 'B' : 'A'] = 'custom';
+            await apiPost('/api/team-battle/update', { style: { [isB ? 'amP2CustomArt' : 'amP1CustomArt']: url } });
+            P.toast?.(L(`🖼️ Custom Fighter ${isB ? 'B' : 'A'} image applied`, `🖼️ Imagen personalizada aplicada a Luchador ${isB ? 'B' : 'A'}`));
+          });
+        } else if (act === 'clear-am-art') {
+          const isB = btn.dataset.side === 'B';
+          amArtUiPref[isB ? 'B' : 'A'] = 'character';
+          await apiPost('/api/team-battle/update', { style: { [isB ? 'amP2CustomArt' : 'amP1CustomArt']: '' } });
+        } else if (act === 'reset-am-plates-col') {
+          await apiPost('/api/team-battle/update', { style: { amPlateBg: '', amPlateText: '', amPlateBorder: '', amPlateAccent: '' } });
+        } else if (act === 'reset-am-plates-pos') {
+          const zero = { x: 0, y: 0, scale: 100 };
+          await apiPost('/api/team-battle/update', { style: { amPlateBottom: 28, vsElemPos: { amPlateA: zero, amPlateB: zero } } });
+        } else if (act === 'reset-am-vs-col') {
+          await apiPost('/api/team-battle/update', { style: { amVsBg: '', amVsColor: '' } });
+        } else if (act === 'reset-am-vs-pos') {
+          await apiPost('/api/team-battle/update', { style: { vsElemPos: { amVs: { x: 0, y: 0, scale: 100 } } } });
+        } else if (act === 'reset-am-all') {
+          const zero = { x: 0, y: 0, scale: 100 };
+          await apiPost('/api/team-battle/update', {
+            style: {
+              amStageLayout: 'arena-card', amShowTopBar: true, amShowHeroStrip: true, amShowNextBar: true,
+              amShowWatermark: true, amWatermarkOpacity: 8, amCenterWidth: 250,
+              amGlobalZoom: 100, amCharIdle: 'none', amCharShadow: 70, amPortraitMode: 'char',
+              amP1Zoom: 100, amP1X: 0, amP1Y: 0, amP1Flip: false, amP1CustomArt: '',
+              amP2Zoom: 100, amP2X: 0, amP2Y: 0, amP2Flip: true, amP2CustomArt: '',
+              amPlateStyle: 'broadcast', amPlateScale: 100, amPlateWidth: 660, amPlateOpacity: 92, amPlateRadius: 16, amPlateBottom: 28,
+              amPlateBg: '', amPlateText: '', amPlateBorder: '', amPlateAccent: '', amPlateFlagBg: 'off',
+              amShowFtScore: true, amShowTeamTag: true, amShowCharName: true,
+              amVsStyle: 'column', amVsScale: 100, amVsBg: '', amVsColor: '', amShowRoundPill: true, amShowFormatMeta: true,
+              vsElemPos: { amPlateA: zero, amPlateB: zero, amVs: zero }
+            }
+          });
+          P.toast?.(L('↺ Active Match framing & style reset', '↺ Active Match restablecido por defecto'));
         } else if (act === 'reset-tb-elempos') {
           const zero = { x: 0, y: 0, scale: 100 };
           await apiPost('/api/team-battle/update', {
-            style: { vsElemPos: { header: zero, teamA: zero, teamB: zero, score: zero, cardsA: zero, cardsB: zero, footer: zero } }
+            style: { vsElemPos: { header: zero, teamA: zero, teamB: zero, score: zero, cardsA: zero, cardsB: zero, amPlateA: zero, amPlateB: zero, amVs: zero, footer: zero } }
           });
           P.toast?.(L('↺ All dragged element positions reset', '↺ Posiciones arrastradas restablecidas'));
         } else if (act === 'reset-tb-textcfg') {
@@ -2294,17 +3289,6 @@
           const teamKey = btn.dataset.team === 'teamB' ? 'teamB' : 'teamA';
           dbFilterByTeam[teamKey] = btn.dataset.filter || 'all';
           renderAllMounts();
-        } else if (act === 'toggle-add-pop') {
-          const teamKey = btn.dataset.team === 'teamB' ? 'teamB' : 'teamA';
-          const card = btn.closest('.tb-team-editor');
-          const pop = card?.querySelector(`[data-tb-add-pop="${teamKey}"]`);
-          if (pop?.classList.contains('open')) {
-            pop.classList.remove('open');
-          } else {
-            closeAllAddPopovers();
-            const q = card?.querySelector(`[data-tb-add-name="${teamKey}"]`)?.value || '';
-            openAddPopover(card, teamKey, q);
-          }
         } else if (act === 'add-db-player') {
           const teamKey = btn.dataset.team === 'teamB' ? 'teamB' : 'teamA';
           const nm = btn.dataset.dbName || '';
@@ -2375,19 +3359,28 @@
         } else if (act === 'edit-player') {
           const key = `${btn.dataset.team}:${btn.dataset.pid}`;
           editingPlayerKey = editingPlayerKey === key ? '' : key;
+          editSelectedDbDraft = null;
           subbingPlayerKey = '';
           renderAllMounts();
         } else if (act === 'cancel-edit-player') {
           editingPlayerKey = '';
+          editSelectedDbDraft = null;
           renderAllMounts();
         } else if (act === 'save-edit-player') {
           const row = btn.closest('.tb-roster-row');
+          const nextName = row?.querySelector('[data-tb-ep-name]')?.value?.trim() || 'PLAYER';
           const patch = {
-            name: row?.querySelector('[data-tb-ep-name]')?.value?.trim() || 'PLAYER',
+            name: nextName,
             sponsor: row?.querySelector('[data-tb-ep-sponsor]')?.value?.trim() || '',
             character: row?.querySelector('[data-tb-ep-char]')?.value?.trim() || '',
             role: row?.querySelector('[data-tb-ep-role]')?.value || 'starter'
           };
+          if (editSelectedDbDraft && normKey(editSelectedDbDraft.name) === normKey(nextName)) {
+            if (editSelectedDbDraft.flag) patch.flag = editSelectedDbDraft.flag;
+            if (editSelectedDbDraft.region !== undefined) patch.region = editSelectedDbDraft.region || '';
+            if (editSelectedDbDraft.avatar) patch.avatar = editSelectedDbDraft.avatar;
+          }
+          editSelectedDbDraft = null;
           editingPlayerKey = '';
           await apiPost('/api/team-battle/roster/update', { teamKey: btn.dataset.team, playerId: btn.dataset.pid, patch });
           P.toast?.(L('💾 Player updated', '💾 Jugador actualizado'));
@@ -2557,16 +3550,6 @@
       try {
         if (el.dataset.tbAct === 'toggle-sb-plaque' || el.dataset.tbAct === 'toggle-sb-mode') {
           await toggleScorebarTeamBattle(Boolean(el.checked));
-        } else if (el.dataset.tbAct === 'sub-pick-db' && el.value) {
-          const found = getPlayersDbList().find(p => p.name === el.value);
-          const row = el.closest('.tb-roster-row');
-          if (found && row) {
-            subSelectedDbDraft = found;
-            const nInp = row.querySelector('[data-tb-sub-name]');
-            const cInp = row.querySelector('[data-tb-sub-char]');
-            if (nInp) nInp.value = found.name || '';
-            if (cInp) cInp.value = found.character || '';
-          }
         } else if (el.dataset.tbAct === 'load-demo' && el.value) {
           const preset = el.value;
           el.value = '';
@@ -2587,6 +3570,35 @@
           await apiPost('/api/team-battle/match/select', { playerBId: el.value });
         } else if (el.dataset.tbAct === 'set-advance-mode') {
           advanceMode = el.value;
+        } else if (el.dataset.tbAmGame) {
+          const gSel = $('vs-game-select');
+          if (gSel) {
+            gSel.value = el.value;
+            gSel.dispatchEvent(new Event('change', { bubbles: true }));
+            setTimeout(() => renderAllMounts(), 450);
+          }
+        } else if (el.dataset.tbAmPack) {
+          const pSel = $('vs-pack-select');
+          if (pSel) {
+            pSel.value = el.value;
+            pSel.dispatchEvent(new Event('change', { bubbles: true }));
+            setTimeout(() => renderAllMounts(), 450);
+          }
+        } else if (el.dataset.tbAmPfield && el.dataset.pid) {
+          const teamKey = el.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+          const pid = el.dataset.pid;
+          const field = el.dataset.tbAmPfield;
+          const val = String(el.value || '').trim();
+          if (field === 'name' && !val) return;
+          if (field === 'character') {
+            const side = el.dataset.side === 'B' ? 'B' : 'A';
+            amArtUiPref[side] = 'character';
+            const artKey = side === 'B' ? 'amP2CustomArt' : 'amP1CustomArt';
+            if (tbState?.style?.[artKey]) {
+              await apiPost('/api/team-battle/update', { style: { [artKey]: '' } });
+            }
+          }
+          await apiPost('/api/team-battle/roster/update', { teamKey, playerId: pid, patch: { [field]: val } });
         } else if (el.dataset.tbCmField) {
           const f = el.dataset.tbCmField;
           const val = f === 'pointsValue' ? Number(el.value || 1) : el.value;
@@ -2603,6 +3615,9 @@
           await apiPost('/api/team-battle/update', { style: { [el.dataset.tbStyle]: el.value } });
         } else if (el.dataset.tbStyleNum) {
           await apiPost('/api/team-battle/update', { style: { [el.dataset.tbStyleNum]: Number(el.value) } });
+        } else if (el.dataset.tbAmGlobalZoom) {
+          const z = Math.max(40, Math.min(260, Number(el.value || 100)));
+          await apiPost('/api/team-battle/update', { style: { amGlobalZoom: z, amP1Zoom: z, amP2Zoom: z } });
         } else if (el.dataset.tbStyleChk) {
           await apiPost('/api/team-battle/update', { style: { [el.dataset.tbStyleChk]: Boolean(el.checked) } });
         } else if (el.dataset.tbEposField) {
@@ -2623,9 +3638,45 @@
       }
     });
 
-    // Live search inside Players DB picker & Manual Name autocomplete (zero focus loss!)
+    // Live search inside Players DB picker, Name DB autocomplete, Styled Character autocomplete & 60fps range sliders!
     rootEl.addEventListener('input', (ev) => {
       const el = ev.target;
+      if (el.dataset.tbAmGlobalZoom && tbState) {
+        const z = Math.max(40, Math.min(260, Number(el.value || 100)));
+        if (!tbState.style) tbState.style = {};
+        tbState.style.amGlobalZoom = z;
+        tbState.style.amP1Zoom = z;
+        tbState.style.amP2Zoom = z;
+        const gLbl = rootEl.querySelector('[data-tb-am-gzoom-val]');
+        if (gLbl) gLbl.textContent = `${z}%`;
+        for (const k of ['amP1Zoom', 'amP2Zoom']) {
+          const sInp = rootEl.querySelector(`[data-tb-style-num="${k}"]`);
+          if (sInp) {
+            sInp.value = String(z);
+            const b = sInp.closest('.slider-box')?.querySelector('.slider-head b');
+            if (b) b.textContent = `${z}%`;
+          }
+        }
+        pushLocalPreviews();
+        return;
+      }
+      if (el.dataset.tbStyleNum && el.type === 'range' && tbState) {
+        const key = el.dataset.tbStyleNum;
+        const val = Number(el.value);
+        if (!tbState.style) tbState.style = {};
+        tbState.style[key] = val;
+        const b = el.closest('.slider-box')?.querySelector('.slider-head b');
+        if (b) {
+          const curTxt = b.textContent || '';
+          if (curTxt.endsWith('%')) b.textContent = `${val}%`;
+          else if (curTxt.endsWith('px')) b.textContent = `${val}px`;
+          else if (curTxt.endsWith('°')) b.textContent = `${val}°`;
+          else if (curTxt.endsWith('×')) b.textContent = `${val.toFixed(1)}×`;
+          else if (curTxt.endsWith('s')) b.textContent = `${val.toFixed(1)}s`;
+        }
+        pushLocalPreviews();
+        return;
+      }
       if (el.dataset.tbDbSearch) {
         const teamKey = el.dataset.tbDbSearch === 'teamB' ? 'teamB' : 'teamA';
         dbSearchByTeam[teamKey] = el.value;
@@ -2637,16 +3688,44 @@
         }
       } else if (el.dataset.tbAddName) {
         const teamKey = el.dataset.tbAddName === 'teamB' ? 'teamB' : 'teamA';
-        const card = el.closest('.tb-team-editor');
-        if (getPlayersDbList().length) openAddPopover(card, teamKey, el.value);
+        if (getPlayersDbList().length) openPlayerFloatPopover(el, { mode: 'add', teamKey });
+      } else if (el.hasAttribute('data-tb-ep-name')) {
+        const teamKey = el.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+        if (getPlayersDbList().length) openPlayerFloatPopover(el, { mode: 'edit', teamKey });
+      } else if (el.hasAttribute('data-tb-sub-name')) {
+        const teamKey = el.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+        if (getPlayersDbList().length) openPlayerFloatPopover(el, { mode: 'sub', teamKey });
+      } else if (el.dataset.tbAmPfield === 'name' && el.dataset.pid) {
+        const teamKey = el.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+        if (getPlayersDbList().length) {
+          openPlayerFloatPopover(el, { mode: 'am', teamKey, pid: el.dataset.pid, side: el.dataset.side });
+        }
+      } else if (el.dataset.tbAmPfield === 'character' && el.dataset.pid) {
+        const teamKey = el.dataset.team === 'teamB' ? 'teamB' : 'teamA';
+        if (getActiveCharList().length) {
+          openCharFloatPopover(el, teamKey, { mode: 'am', pid: el.dataset.pid, side: el.dataset.side });
+        }
+      } else if (el.dataset.tbAddChar || el.hasAttribute('data-tb-ep-char') || el.hasAttribute('data-tb-sub-char')) {
+        const teamKey = (el.dataset.tbAddChar || el.dataset.team) === 'teamB' ? 'teamB' : 'teamA';
+        if (getActiveCharList().length) openCharFloatPopover(el, teamKey);
       }
     });
 
     rootEl.addEventListener('focusin', (ev) => {
       const el = ev.target;
       if (el.dataset.tbAddName && getPlayersDbList().length) {
-        const teamKey = el.dataset.tbAddName === 'teamB' ? 'teamB' : 'teamA';
-        openAddPopover(el.closest('.tb-team-editor'), teamKey, el.value);
+        openPlayerFloatPopover(el, { mode: 'add', teamKey: el.dataset.tbAddName === 'teamB' ? 'teamB' : 'teamA', showAll: false });
+      } else if (el.hasAttribute('data-tb-ep-name') && getPlayersDbList().length) {
+        openPlayerFloatPopover(el, { mode: 'edit', teamKey: el.dataset.team === 'teamB' ? 'teamB' : 'teamA', showAll: true });
+      } else if (el.hasAttribute('data-tb-sub-name') && getPlayersDbList().length) {
+        openPlayerFloatPopover(el, { mode: 'sub', teamKey: el.dataset.team === 'teamB' ? 'teamB' : 'teamA', showAll: true });
+      } else if (el.dataset.tbAmPfield === 'name' && el.dataset.pid && getPlayersDbList().length) {
+        openPlayerFloatPopover(el, { mode: 'am', teamKey: el.dataset.team === 'teamB' ? 'teamB' : 'teamA', pid: el.dataset.pid, side: el.dataset.side, showAll: true });
+      } else if (el.dataset.tbAmPfield === 'character' && el.dataset.pid && getActiveCharList().length) {
+        openCharFloatPopover(el, el.dataset.team === 'teamB' ? 'teamB' : 'teamA', { mode: 'am', pid: el.dataset.pid, side: el.dataset.side, showAll: true });
+      } else if ((el.dataset.tbAddChar || el.hasAttribute('data-tb-ep-char') || el.hasAttribute('data-tb-sub-char')) && getActiveCharList().length) {
+        const teamKey = (el.dataset.tbAddChar || el.dataset.team) === 'teamB' ? 'teamB' : 'teamA';
+        openCharFloatPopover(el, teamKey, { showAll: true });
       }
     });
 
@@ -2658,8 +3737,13 @@
       }
       if (ev.key === 'Enter' && (el.dataset.tbAddName || el.dataset.tbAddSponsor || el.dataset.tbAddChar)) {
         ev.preventDefault();
+        closeAllAddPopovers();
         const card = el.closest('.tb-team-editor');
         card?.querySelector('[data-tb-act="add-player"]')?.click();
+      } else if (ev.key === 'Enter' && (el.hasAttribute('data-tb-ep-name') || el.hasAttribute('data-tb-ep-sponsor') || el.hasAttribute('data-tb-ep-char'))) {
+        ev.preventDefault();
+        closeAllAddPopovers();
+        el.closest('.tb-roster-row')?.querySelector('[data-tb-act="save-edit-player"]')?.click();
       }
     });
   }
@@ -2684,8 +3768,15 @@
     $('seg-vs-tb-submode')?.addEventListener('click', async (ev) => {
       const btn = ev.target.closest('button[data-tb-sub]');
       if (!btn) return;
+      const nextSub = btn.dataset.tbSub === 'active-match' ? 'active-match' : 'overview';
+      if (nextSub === 'active-match') {
+        activeSubTab = 'style';
+        activeStyleSub = 'active-match';
+      } else if (activeSubTab === 'style' && activeStyleSub === 'active-match') {
+        activeStyleSub = 'theme';
+      }
       try {
-        await apiPost('/api/team-battle/update', { style: { vsSubMode: btn.dataset.tbSub } });
+        await apiPost('/api/team-battle/update', { style: { vsSubMode: nextSub } });
       } catch (err) {
         P.toast?.(`⚠️ ${err.message}`, true);
       }
@@ -2698,9 +3789,21 @@
     bindDelegatedEvents($('tb-vs-mount'));
     bindDelegatedEvents($('tb-sb-studio-mount'));
     bindRoundControlEvents();
+    bindVs1v1BridgeEvents();
     document.addEventListener('mousedown', (ev) => {
-      if (!ev.target.closest('.tb-add-name-wrap')) closeAllAddPopovers();
+      if (!ev.target.closest('.tb-combo-wrap') && !ev.target.closest('[data-tb-am-pfield]') && !ev.target.closest('#tb-float-popover')) {
+        closeAllAddPopovers();
+      }
     });
+    window.addEventListener('scroll', (ev) => {
+      if (floatPopCtx && !(ev.target && typeof ev.target.closest === 'function' && ev.target.closest('#tb-float-popover'))) {
+        if (Date.now() - floatPopOpenedAt < 260 && floatPopCtx.inputEl?.isConnected) {
+          positionFloatPopover(floatPopCtx.inputEl, floatPopCtx.kind === 'player' ? 320 : 250, floatPopCtx.kind === 'player' ? 440 : 340);
+          return;
+        }
+        closeAllAddPopovers();
+      }
+    }, true);
   }
 
   async function init() {
@@ -2794,7 +3897,10 @@
     selectElement,
     applyVsDesignToTeamBattle,
     handleVsDragPatch,
+    handleAmArtPatch,
     handleSbDragPatch,
+    renderVs1v1BridgeBar,
+    advanceToNextMatch,
     checkSystemFontAvailable,
     transformScorebarPreviewState,
     transformVsPreviewState,

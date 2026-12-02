@@ -547,9 +547,20 @@
 
   function normalizeBracketCut(v) {
     const n = Number(v || 8);
+    if (n >= 64) return 64;
     if (n >= 32) return 32;
     if (n >= 16) return 16;
     return 8;
+  }
+
+  function resolveDisplayCutNum(bk) {
+    const cut = normalizeBracketCut(bk?.bracketCut || 8);
+    if (cut >= 64) {
+      const fullN = Number(bk?.bracketFullCount || 0);
+      if (fullN > 8 && fullN < 64) return fullN;
+      return 64;
+    }
+    return cut;
   }
 
   function normTxt(s) {
@@ -611,6 +622,7 @@
     const bk = state.brackets || {};
     const top8 = state.top8 || {};
     const cut = normalizeBracketCut(bk.bracketCut || 8);
+    const dispCut = resolveDisplayCutNum(bk);
     const side = bk.bracketSide || 'both';
     const tree = bk.bracketTree;
 
@@ -635,11 +647,11 @@
         applyTop8Overrides: !isQualCutPhase,
         isPool: false,
         winTitle: tree.advancesToPhaseName
-          ? `▲ ${(tree.phaseName || `TOP ${cut}`).toUpperCase()} · WINNERS${advTxt}`
-          : `▲ TOP ${cut} · WINNERS BRACKET${tree.phaseName ? ` (${tree.phaseName.toUpperCase()})` : ''}`,
+          ? `▲ ${(tree.phaseName || `TOP ${dispCut}`).toUpperCase()} · WINNERS${advTxt}`
+          : `▲ TOP ${dispCut} · WINNERS BRACKET${tree.phaseName ? ` (${tree.phaseName.toUpperCase()})` : ''}`,
         losTitle: tree.advancesToPhaseName
-          ? `▼ ${(tree.phaseName || `TOP ${cut}`).toUpperCase()} · LOSERS${advTxt}`
-          : `▼ TOP ${cut} · LOSERS BRACKET`
+          ? `▼ ${(tree.phaseName || `TOP ${dispCut}`).toUpperCase()} · LOSERS${advTxt}`
+          : `▼ TOP ${dispCut} · LOSERS BRACKET`
       });
       if (banner) hostEl.insertAdjacentHTML('afterbegin', banner);
       return;
@@ -960,7 +972,8 @@
     const renderRow = (p, globalIdx, animIdx) => {
       const rankNum = p.place || (globalIdx + 1);
       const rankTxt = formatOrdinal(rankNum);
-      const st = String(p.status || (rankNum <= 4 ? 'winners' : rankNum <= 8 ? 'losers' : 'out')).toLowerCase();
+      let st = String(p.status || (rankNum <= 4 ? 'winners' : rankNum <= 8 ? 'losers' : 'out')).toLowerCase();
+      if (isFinalStandings && rankNum === 1) st = 'winners';
       const stTxt = st === 'winners' ? (rankNum === 1 ? '👑 1ST' : 'WINNERS') : st === 'losers' ? 'LOSERS' : (st === 'alive' || st === 'in') ? 'ACTIVE' : 'OUT';
       const sd = showSeeds ? cleanSeed(p.seed) : null;
       const hasWl = (p.record && String(p.record).trim()) || (p.wins != null && p.losses != null);
@@ -1242,6 +1255,7 @@
   global.FGC_BRACKETS_ENGINE = {
     POOL_TREE_SLOTS,
     normalizeBracketCut,
+    resolveDisplayCutNum,
     filterAndSortEntrants,
     renderBracketsStage,
     renderDynamicBracketTree,

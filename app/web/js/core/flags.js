@@ -239,6 +239,10 @@
       svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10.2" r="5.2" fill="#111"/><rect x="10" y="6.8" width="10" height="1.8" fill="#fff"/><rect x="14" y="14.5" width="3.5" height="3.2" fill="#111"/></svg>`
     },
     {
+      code: 'FR-MRS', name: 'Marseille (FR)', cat: 'europe', aliases: 'marseille marsella provence paca bouches-du-rhone om francia',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#ffffff"/><rect x="12" width="6" height="20" fill="#009ee0"/><rect y="7" width="30" height="6" fill="#009ee0"/></svg>`
+    },
+    {
       code: 'IT-82', name: 'Sicily (IT)', cat: 'europe', aliases: 'sicily sicilia palermo italia',
       svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><polygon points="0,0 30,0 30,20" fill="#da121a"/><polygon points="0,0 0,20 30,20" fill="#fcdd09"/><circle cx="15" cy="10" r="2.8" fill="#f5c518" stroke="#7c2d12" stroke-width="0.9"/></svg>`
     },
@@ -495,7 +499,7 @@ const ISO3_OVERRIDES = {
     'GR': 'GRE', 'HU': 'HUN', 'RO': 'ROU', 'UA': 'UKR', 'HR': 'CRO', 'RS': 'SRB',
     'BG': 'BUL', 'SK': 'SVK', 'IS': 'ISL', 'LU': 'LUX', 'TR': 'TUR',
     'GB-ENG': 'ENG', 'GB-SCT': 'SCO', 'GB-WLS': 'WAL', 'GB-NIR': 'NIR',
-    'DE-BY': 'BAV', 'FR-BRE': 'BRE', 'FR-20R': 'COR', 'IT-82': 'SIC', 'IT-88': 'SAR',
+    'DE-BY': 'BAV', 'FR-BRE': 'BRE', 'FR-20R': 'COR', 'FR-MRS': 'MRS', 'IT-82': 'SIC', 'IT-88': 'SAR',
     'BE-VLG': 'FLA', 'BE-WAL': 'WLO',
     'US': 'USA', 'US-CA': 'CAL', 'US-TX': 'TEX', 'US-NY': 'NYC', 'US-FL': 'FLA',
     'US-IL': 'CHI', 'US-NV': 'EVO', 'US-GA': 'ATL', 'US-WA': 'PNW', 'US-NJ': 'NJY',

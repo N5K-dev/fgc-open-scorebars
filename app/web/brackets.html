@@ -2693,8 +2693,10 @@
         root.style.setProperty('--pat-op', (patOp / 100).toFixed(2));
         root.style.setProperty('--pat-scale', (Number(bk.patternScale ?? 100) / 100).toFixed(2));
 
-        // Header & Logo (dynamic Top 8/16/32 bracket cut — Top 64 removed from Bracket UI; Standings up to 64; Roster unlimited!)
-        const bkCut = window.FGC_BRACKETS_ENGINE?.normalizeBracketCut ? window.FGC_BRACKETS_ENGINE.normalizeBracketCut(bk.bracketCut || 8) : (Number(bk.bracketCut || 8) >= 32 ? 32 : Number(bk.bracketCut || 8) >= 16 ? 16 : 8);
+        // Header & Logo (dynamic Top 8 / 16 / 32 / Full Top N up to 64 bracket cut; Standings up to 64; Roster unlimited!)
+        const bkCut = window.FGC_BRACKETS_ENGINE?.resolveDisplayCutNum
+          ? window.FGC_BRACKETS_ENGINE.resolveDisplayCutNum(bk)
+          : (Number(bk.bracketCut || 8) >= 64 ? (Number(bk.bracketFullCount || 0) > 8 && Number(bk.bracketFullCount || 0) < 64 ? Number(bk.bracketFullCount) : 64) : Number(bk.bracketCut || 8) >= 32 ? 32 : Number(bk.bracketCut || 8) >= 16 ? 16 : 8);
         const stCut = Math.max(8, Math.min(64, Number(bk.standingsCut || 16)));
         const sideTag = bk.bracketSide === 'winners' ? ' · WINNERS' : bk.bracketSide === 'losers' ? ' · LOSERS' : '';
         const entrantsLen = Array.isArray(bk.entrants) ? bk.entrants.length : 0;

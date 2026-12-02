@@ -147,70 +147,8 @@ body.bg-mk1 #hud-guides-mk1 {
 /* ============================================================================
    2. PRO TOP META STRIP & BOTTOM TOURNAMENT BAR (TEKKEN 8 / SF6 / UNIVERSAL)
    ============================================================================ */
+/* Top floating .pro-meta-strip disabled permanently on non-Smash scorebars (@Handle lives inside each player wing!) */
 .pro-meta-strip {
-  position: absolute;
-  top: -21px;
-  height: 20px;
-  display: none;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  background: linear-gradient(180deg, rgba(10, 12, 18, 0.92), rgba(16, 20, 30, 0.88));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-  font: 700 12px/1 'Chakra Petch', 'Barlow Condensed', sans-serif;
-  letter-spacing: 0.05em;
-  color: #e2e8f0;
-  z-index: 6;
-  white-space: nowrap;
-}
-
-.sb-wing.p1 .pro-meta-strip {
-  left: 0;
-  right: 60px;
-  justify-content: flex-start;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
-}
-
-.sb-wing.p2 .pro-meta-strip {
-  right: 0;
-  left: 60px;
-  justify-content: flex-end;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%);
-}
-
-#scorebar-root[data-meta-strip="on"] .pro-meta-strip {
-  display: flex;
-}
-
-#scorebar-root[data-meta-strip="on"] .sb-wing {
-  top: 22px !important;
-}
-
-#scorebar-root[data-meta-strip="on"] .sb-center {
-  top: 22px !important;
-}
-
-.pro-meta-strip .meta-handle {
-  color: #94a3b8;
-  font-weight: 700;
-}
-
-.pro-meta-strip .meta-seed {
-  padding: 1px 6px;
-  border-radius: 2px;
-  background: rgba(250, 204, 21, 0.18);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  color: #fde047;
-  font-weight: 800;
-}
-
-.pro-meta-strip .meta-pronouns {
-  color: #cbd5e1;
-  opacity: 0.85;
-  font-size: 11px;
-}
-
-.pro-meta-strip .hidden-el {
   display: none !important;
 }
 
@@ -973,6 +911,20 @@ body.bg-mk1 #hud-guides-mk1 {
   background: var(--gp-sc2, linear-gradient(135deg, #00e5ff, #0284c7));
   color: var(--gp-sct2, #061018);
   clip-path: polygon(var(--blade-slant, 14px) 0, 100% 0, calc(100% - var(--blade-slant, 14px)) 100%, 0 100%);
+}
+
+#scorebar-root[data-game="2xko"] .handle-pill,
+#scorebar-root[data-game="ffcotw"] .handle-pill,
+#scorebar-root[data-game="avatar"] .handle-pill {
+  font-size: 11px;
+  padding: 2px 6px;
+  max-width: 120px;
+}
+
+#scorebar-root[data-game="mk1"] .handle-pill {
+  font-size: 10.5px;
+  padding: 1px 5px;
+  max-width: 110px;
 }
 
 #scorebar-root[data-game="2xko"] .char-pill {
@@ -2826,6 +2778,13 @@ body.bg-mk1 #hud-guides-mk1 {
   color: #fde047;
 }
 
+.sm-pill.handle {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+  font-weight: 700;
+  text-transform: none !important;
+}
+
 .sm-pill.pronouns {
   color: #e2e8f0;
   font-weight: 700;
@@ -3425,7 +3384,14 @@ body.bg-mk1 #hud-guides-mk1 {
   border-color: #0f172a;
 }
 
-#smash-root[data-style="kagaribi"] .sm-pill.pronouns {
+#smash-root[data-style="kagaribi"] .sm-pill.handle {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+  font-weight: 700;
+  text-transform: none !important;
+}
+
+.sm-pill.pronouns {
   color: #334155;
 }
 

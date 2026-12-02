@@ -35,7 +35,7 @@
         <span id="conn-text">Connecting...</span>
         <span class="status-info-ic" aria-hidden="true">ⓘ</span>
       </button>
-      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v2.9.0</button>
+      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v2.9.1</button>
       <div class="lang-switch" id="seg-lang" role="group" aria-label="Language" title="Switch interface language (English / Español)">
         <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
         <button type="button" data-lang="en" class="active-lang" aria-pressed="true" data-no-i18n>EN</button>
@@ -495,9 +495,10 @@
         <label class="toggle-item" id="wrap-chk-stock" style="display:none;"><input type="checkbox" id="chk-stock" /> Stock Icons</label>
         <label class="toggle-item" id="wrap-chk-variant" style="display:none;"><input type="checkbox" id="chk-variant" /> <span id="lbl-chk-variant">Fuse</span></label>
         <label class="toggle-item"><input type="checkbox" id="chk-seed" /> Seed</label>
-        <label class="toggle-item" id="wrap-chk-pronouns"><input type="checkbox" id="chk-pronouns" /> Pronouns</label>
+        <label class="toggle-item" id="wrap-chk-handle"><input type="checkbox" id="chk-handle" /> @Handle</label>
+        <label class="toggle-item" id="wrap-chk-pronouns" style="display:none;"><input type="checkbox" id="chk-pronouns" /> Pronouns</label>
         <label class="toggle-item" id="wrap-chk-stage" style="display:none;"><input type="checkbox" id="chk-stage" /> Stage</label>
-        <label class="toggle-item" id="wrap-chk-meta-strip"><input type="checkbox" id="chk-meta-strip" /> Meta Strip</label>
+        <label class="toggle-item" id="wrap-chk-meta-strip" style="display:none;"><input type="checkbox" id="chk-meta-strip" /> Meta Strip</label>
         <label class="toggle-item"><input type="checkbox" id="chk-bottom-bar" /> Event Bar</label>
         <label class="toggle-item"><input type="checkbox" id="chk-casters" /> Commentators</label>
       </div>
@@ -2103,10 +2104,9 @@
               <button type="button" data-tb-sub="overview" class="active-chip">📋 Overview</button>
               <button type="button" data-tb-sub="active-match">⚔️ Active Match</button>
             </div>
-            <div class="seg-bar" id="seg-vs-source" title="Match data source for VS Splash">
+            <div class="seg-bar" id="seg-vs-source" title="Match data source for VS Splash (Live = synced with Scorebar · Queue = independent Up Next match)">
               <button type="button" data-val="current" class="active-chip">🎮 Live</button>
               <button type="button" data-val="next">⏭ Queue</button>
-              <button type="button" data-val="custom">✏️ Custom</button>
             </div>
           </div>
           <div class="pv-right">
@@ -2217,7 +2217,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
           <div>
             <strong style="font-size:12px;color:#93c5fd;">⏭ Up Next Queue Match:</strong>
-            <span id="vs-next-summary" style="font-size:12px;margin-left:6px;color:#fff;">Connect a Start.gg / Challonge / Demo tournament and click Pull Next Set from Queue.</span>
+            <span id="vs-next-summary" style="font-size:12px;margin-left:6px;color:#fff;">Connect a Start.gg / Challonge / Demo tournament and click Pull Next Set from Queue — or edit players directly below in Players &amp; Characters.</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" id="btn-vs-sync-next" class="primary">🔄 Pull Next Set from Queue</button>
@@ -2226,36 +2226,8 @@
         </div>
       </section>
 
-      <!-- Custom VS Match Editor Bar (shown when source='custom') -->
-      <section class="vs-next-bar" id="vs-custom-bar">
-        <div style="display:grid;grid-template-columns:0.85fr 1.25fr 0.9fr 1.25fr 0.9fr;gap:8px;align-items:end;">
-          <div><label for="vs-c-round">Round</label><input type="text" id="vs-c-round" placeholder="GRAND FINALS" /></div>
-          <div style="display:flex;gap:4px;align-items:end;">
-            <div class="name-combo" id="vs-c-p1-combo" style="flex:1;min-width:0;">
-              <label for="vs-c-p1-name">P1 Name (DB / Manual)</label>
-              <div class="name-input-wrap">
-                <input type="text" id="vs-c-p1-name" autocomplete="off" placeholder="PLAYER 1" />
-                <button type="button" class="combo-caret" id="vs-c-p1-combo-btn" title="Pick from Saved Players DB">▾</button>
-              </div>
-              <div class="player-popover" id="vs-c-p1-popover"></div>
-            </div>
-            <button type="button" id="save-vs-c-p1" title="Save P1 to Players DB" style="height:33px;padding:0 8px;">💾</button>
-          </div>
-          <div><label for="vs-c-p1-char">P1 Character</label><select id="vs-c-p1-char"></select></div>
-          <div style="display:flex;gap:4px;align-items:end;">
-            <div class="name-combo" id="vs-c-p2-combo" style="flex:1;min-width:0;">
-              <label for="vs-c-p2-name">P2 Name (DB / Manual)</label>
-              <div class="name-input-wrap">
-                <input type="text" id="vs-c-p2-name" autocomplete="off" placeholder="PLAYER 2" />
-                <button type="button" class="combo-caret" id="vs-c-p2-combo-btn" title="Pick from Saved Players DB">▾</button>
-              </div>
-              <div class="player-popover" id="vs-c-p2-popover"></div>
-            </div>
-            <button type="button" id="save-vs-c-p2" title="Save P2 to Players DB" style="height:33px;padding:0 8px;">💾</button>
-          </div>
-          <div><label for="vs-c-p2-char">P2 Character</label><select id="vs-c-p2-char"></select></div>
-        </div>
-      </section>
+      <!-- TEAM BATTLE -> 1v1 VS NEXT MATCH BRIDGE (Shown automatically in 1v1 VS when Team Battle is active!) -->
+      <section id="vs-tb-1v1-bridge" style="display:none;" aria-label="Team Battle Next Match Bridge for 1v1 VS"></section>
 
       <!-- UNIFIED VS STYLE STUDIO INSPECTOR (Contextual 1v1 ↔ Matchups 2x2!) -->
       <section class="card" id="vs-style-studio-card">
@@ -2277,7 +2249,7 @@
             <button type="button" data-vspane="frame" data-vscope="both">✨ Frame</button>
             <button type="button" data-vspane="divider" data-vscope="1v1">⚡ Divider &amp; VS</button>
             <button type="button" data-vspane="plates" data-vscope="1v1">🏷️ Plates &amp; Flags</button>
-            <button type="button" data-vspane="chars" data-vscope="1v1">🧑 Characters</button>
+            <button type="button" data-vspane="chars" data-vscope="1v1">🧑 Players &amp; Characters</button>
             <button type="button" data-vspane="header" data-vscope="both">🏆 Header &amp; FX</button>
             <button type="button" data-vspane="packs" data-vscope="both">📦 Packs</button>
           </div>
@@ -3026,9 +2998,292 @@
           </div>
         </div>
 
-        <!-- INSPECTOR TAB 4: MILLIMETER CHARACTER & PROFILE PHOTO FRAMING -->
+        <!-- INSPECTOR TAB 4: PLAYERS, CHARACTERS, RENDER TYPE & FRAMING STUDIO -->
         <div class="vs-insp-pane" id="vspane-chars">
-          <div class="studio-box" style="margin-bottom:10px;">
+          <!-- BAND 1: ACTIVE MATCH CONTEXT + GAME & RENDER TYPE -->
+          <div class="studio-box vs-pc-topbar" style="margin-bottom:10px;">
+            <div class="vs-pc-context-row">
+              <div class="vs-pc-ctx-left">
+                <span class="vs-pc-source-pill is-live" id="vs-pc-source-pill">🎮 Live Match (Synced with Scorebar)</span>
+                <button type="button" id="btn-vs-pc-swap" class="mini-tool-btn" title="Swap P1 and P2 players &amp; characters">⇄ Swap P1/P2</button>
+                <button type="button" id="btn-vs-pc-tb-reset" class="mini-tool-btn" style="display:none;" title="Return to automatic Team Battle Next Match">↺ Auto TB Next</button>
+              </div>
+              <div class="vs-pc-match-meta">
+                <div class="vs-pc-mini-field" style="flex:1.4;min-width:140px;">
+                  <label for="vs-pc-round">Round / Phase</label>
+                  <input type="text" id="vs-pc-round" placeholder="WINNERS FINALS" maxlength="44" />
+                </div>
+                <div class="vs-pc-mini-field" style="width:98px;">
+                  <label for="vs-pc-format">Format</label>
+                  <select id="vs-pc-format">
+                    <option value="">None</option>
+                    <option value="FT2">FT2</option>
+                    <option value="FT3">FT3</option>
+                    <option value="FT5">FT5</option>
+                    <option value="FT7">FT7</option>
+                    <option value="FT10">FT10</option>
+                    <option value="BO3">BO3</option>
+                    <option value="BO5">BO5</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="vs-pc-render-row">
+              <div class="vs-pc-mini-field" style="flex:1.3;min-width:170px;">
+                <label for="vs-pc-game">🎮 Active Game / Pack <button type="button" id="btn-vs-pc-allgames" class="mini-tool-btn" style="margin-left:4px;padding:1px 6px;font-size:9.5px;">240+ Games</button></label>
+                <select id="vs-pc-game"></select>
+              </div>
+              <div class="vs-pc-mini-field" id="vs-pc-pack-wrap" style="flex:1.1;min-width:155px;">
+                <label for="vs-pc-pack">🎨 Render Art Type / Pack</label>
+                <select id="vs-pc-pack"></select>
+              </div>
+              <div class="vs-pc-mini-field" id="vs-pc-custompack-badge" style="display:none;flex:1.1;min-width:155px;align-self:end;">
+                <span class="vs-pc-cp-note">✨ Using Local Custom Pack</span>
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:5px;">
+                <button type="button" id="btn-vs-pc-open-packs" class="mini-tool-btn" style="height:31px;" title="Open full Packs &amp; Custom Pack Manager">📦 Packs &amp; Downloads</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BAND 2: SIDE-BY-SIDE P1 & P2 PLAYER + CHARACTER + RENDER + FRAMING -->
+          <div class="studio-grid" style="margin-bottom:10px;">
+            <!-- P1 CARD -->
+            <div class="studio-box vs-pc-card is-p1" id="vs-card-p1char">
+              <div class="vs-pc-card-head">
+                <h3 style="margin:0;color:#fdba74;">🧑 P1 Player &amp; Character (Left)</h3>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <button type="button" id="btn-vs-pc-p1-save" class="mini-tool-btn" title="Save P1 profile to Players DB">💾 Save DB</button>
+                  <button type="button" id="btn-vs-p1-flip" style="font-size:11px;padding:3px 9px;">⇄ Flip P1</button>
+                </div>
+              </div>
+
+              <!-- P1 Identity -->
+              <div class="vs-pc-id-row">
+                <div style="width:82px;flex-shrink:0;">
+                  <label for="vs-pc-p1-sponsor">Tag</label>
+                  <input type="text" id="vs-pc-p1-sponsor" placeholder="TEAM" maxlength="14" />
+                </div>
+                <div class="name-combo" id="vs-pc-p1-combo" style="flex:1;min-width:0;">
+                  <label for="vs-pc-p1-name">P1 Player Name (DB / Manual)</label>
+                  <div class="name-input-wrap">
+                    <input type="text" id="vs-pc-p1-name" autocomplete="off" placeholder="PLAYER 1" maxlength="32" />
+                    <button type="button" class="combo-caret" id="vs-pc-p1-combo-btn" title="Pick from Saved Players DB">▾</button>
+                  </div>
+                  <div class="player-popover" id="vs-pc-p1-popover"></div>
+                </div>
+              </div>
+
+              <!-- P1 Flags + Seed + Bracket -->
+              <div class="vs-pc-meta-grid">
+                <div>
+                  <label>Country</label>
+                  <button type="button" class="flag-btn vs-pc-flag-btn" id="btn-vs-pc-p1-flag" title="Choose P1 Country Flag">
+                    <span class="flag-ico" id="ico-vs-pc-p1-flag">+</span>
+                    <span class="flag-lbl empty" id="lbl-vs-pc-p1-flag">No country</span>
+                  </button>
+                </div>
+                <div>
+                  <label>Region</label>
+                  <button type="button" class="flag-btn vs-pc-flag-btn" id="btn-vs-pc-p1-region" title="Choose P1 Region / City Flag">
+                    <span class="flag-ico" id="ico-vs-pc-p1-region">+</span>
+                    <span class="flag-lbl empty" id="lbl-vs-pc-p1-region">No region</span>
+                  </button>
+                </div>
+                <div>
+                  <label for="vs-pc-p1-seed">Seed</label>
+                  <input type="text" id="vs-pc-p1-seed" placeholder="#" maxlength="6" />
+                </div>
+                <div>
+                  <label for="vs-pc-p1-bracket">Bracket</label>
+                  <select id="vs-pc-p1-bracket">
+                    <option value="">—</option>
+                    <option value="W">[W]</option>
+                    <option value="L">[L]</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="vs-pc-extras-row">
+                <div style="flex:1.2;min-width:0;">
+                  <label for="vs-pc-p1-handle">@Handle</label>
+                  <input type="text" id="vs-pc-p1-handle" placeholder="@player1" maxlength="28" />
+                </div>
+                <div style="flex:0.8;min-width:0;">
+                  <label for="vs-pc-p1-pronouns">Pronouns</label>
+                  <input type="text" id="vs-pc-p1-pronouns" placeholder="he/him" maxlength="18" />
+                </div>
+              </div>
+
+              <!-- P1 Art Mode Choice: Game Character Render vs Optional Custom Image -->
+              <div class="vs-pc-art-section">
+                <div class="vs-pc-art-head">
+                  <span class="vs-pc-art-lbl">Visual Render Source</span>
+                  <div class="seg-bar vs-pc-art-seg" id="seg-vs-p1-artmode">
+                    <button type="button" data-artmode="character" class="active-chip">🎮 Character Render</button>
+                    <button type="button" data-artmode="custom">🖼 Custom Image</button>
+                  </div>
+                </div>
+
+                <div class="vs-pc-char-picker-row" id="vs-p1-char-row">
+                  <div class="vs-custom-art-thumb lp-checker" id="vs-p1-char-thumb-box">
+                    <img id="vs-p1-char-thumb" alt="" style="display:none;" />
+                    <span id="vs-p1-char-empty">🎮</span>
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <label for="vs-pc-p1-char" style="margin-bottom:2px;">P1 Character</label>
+                    <select id="vs-pc-p1-char"></select>
+                  </div>
+                  <button type="button" id="btn-vs-pc-p1-char-clr" class="mini-tool-btn" style="height:31px;align-self:end;" title="Clear character (show avatar / monogram)">✕</button>
+                </div>
+
+                <div class="vs-custom-art-row" id="vs-p1-custom-row" style="display:none;margin-bottom:0;">
+                  <div class="vs-custom-art-thumb lp-checker">
+                    <img id="vs-p1-custom-thumb" alt="" style="display:none;" />
+                    <span id="vs-p1-custom-empty">🖼</span>
+                  </div>
+                  <div class="vs-custom-art-meta">
+                    <strong>Custom 1v1 Image (P1)</strong>
+                    <span id="vs-p1-custom-status">Upload PNG/WebP or pick from Gallery</span>
+                  </div>
+                  <div class="vs-custom-art-actions">
+                    <button type="button" id="btn-vs-p1-art-upload" class="mini-tool-btn" title="Upload a custom PNG, WebP, JPG or SVG for P1 in VS Splash 1v1">⬆ Image</button>
+                    <button type="button" id="btn-vs-p1-art-gallery" class="mini-tool-btn" title="Choose from saved VS 1v1 custom images">🖼 Gallery</button>
+                    <button type="button" id="btn-vs-p1-art-clear" class="mini-tool-btn" style="display:none;" title="Revert to active character render">✕</button>
+                    <input type="file" id="file-vs-p1-art" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- P1 Framing -->
+              <div class="slider-head"><span>P1 Zoom</span><b id="val-vs-p1Zoom">150%</b></div>
+              <input type="range" id="rng-vs-p1Zoom" min="50" max="260" step="2" value="150" />
+              <div class="slider-head" style="margin-top:6px;"><span>P1 Horizontal X (or drag)</span><b id="val-vs-p1X">0 px</b></div>
+              <input type="range" id="rng-vs-p1X" min="-450" max="450" step="2" value="0" />
+              <div class="slider-head" style="margin-top:6px;"><span>P1 Vertical Y (or drag)</span><b id="val-vs-p1Y">0 px</b></div>
+              <input type="range" id="rng-vs-p1Y" min="-360" max="360" step="2" value="0" />
+            </div>
+
+            <!-- P2 CARD -->
+            <div class="studio-box vs-pc-card is-p2" id="vs-card-p2char">
+              <div class="vs-pc-card-head">
+                <h3 style="margin:0;color:#a5b4fc;">🧑 P2 Player &amp; Character (Right)</h3>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <button type="button" id="btn-vs-pc-p2-save" class="mini-tool-btn" title="Save P2 profile to Players DB">💾 Save DB</button>
+                  <button type="button" id="btn-vs-p2-flip" class="active-chip" style="font-size:11px;padding:3px 9px;">⇄ Flip P2</button>
+                </div>
+              </div>
+
+              <!-- P2 Identity -->
+              <div class="vs-pc-id-row">
+                <div style="width:82px;flex-shrink:0;">
+                  <label for="vs-pc-p2-sponsor">Tag</label>
+                  <input type="text" id="vs-pc-p2-sponsor" placeholder="TEAM" maxlength="14" />
+                </div>
+                <div class="name-combo" id="vs-pc-p2-combo" style="flex:1;min-width:0;">
+                  <label for="vs-pc-p2-name">P2 Player Name (DB / Manual)</label>
+                  <div class="name-input-wrap">
+                    <input type="text" id="vs-pc-p2-name" autocomplete="off" placeholder="PLAYER 2" maxlength="32" />
+                    <button type="button" class="combo-caret" id="vs-pc-p2-combo-btn" title="Pick from Saved Players DB">▾</button>
+                  </div>
+                  <div class="player-popover" id="vs-pc-p2-popover"></div>
+                </div>
+              </div>
+
+              <!-- P2 Flags + Seed + Bracket -->
+              <div class="vs-pc-meta-grid">
+                <div>
+                  <label>Country</label>
+                  <button type="button" class="flag-btn vs-pc-flag-btn" id="btn-vs-pc-p2-flag" title="Choose P2 Country Flag">
+                    <span class="flag-ico" id="ico-vs-pc-p2-flag">+</span>
+                    <span class="flag-lbl empty" id="lbl-vs-pc-p2-flag">No country</span>
+                  </button>
+                </div>
+                <div>
+                  <label>Region</label>
+                  <button type="button" class="flag-btn vs-pc-flag-btn" id="btn-vs-pc-p2-region" title="Choose P2 Region / City Flag">
+                    <span class="flag-ico" id="ico-vs-pc-p2-region">+</span>
+                    <span class="flag-lbl empty" id="lbl-vs-pc-p2-region">No region</span>
+                  </button>
+                </div>
+                <div>
+                  <label for="vs-pc-p2-seed">Seed</label>
+                  <input type="text" id="vs-pc-p2-seed" placeholder="#" maxlength="6" />
+                </div>
+                <div>
+                  <label for="vs-pc-p2-bracket">Bracket</label>
+                  <select id="vs-pc-p2-bracket">
+                    <option value="">—</option>
+                    <option value="W">[W]</option>
+                    <option value="L">[L]</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="vs-pc-extras-row">
+                <div style="flex:1.2;min-width:0;">
+                  <label for="vs-pc-p2-handle">@Handle</label>
+                  <input type="text" id="vs-pc-p2-handle" placeholder="@player2" maxlength="28" />
+                </div>
+                <div style="flex:0.8;min-width:0;">
+                  <label for="vs-pc-p2-pronouns">Pronouns</label>
+                  <input type="text" id="vs-pc-p2-pronouns" placeholder="he/him" maxlength="18" />
+                </div>
+              </div>
+
+              <!-- P2 Art Mode Choice: Game Character Render vs Optional Custom Image -->
+              <div class="vs-pc-art-section">
+                <div class="vs-pc-art-head">
+                  <span class="vs-pc-art-lbl">Visual Render Source</span>
+                  <div class="seg-bar vs-pc-art-seg" id="seg-vs-p2-artmode">
+                    <button type="button" data-artmode="character" class="active-chip">🎮 Character Render</button>
+                    <button type="button" data-artmode="custom">🖼 Custom Image</button>
+                  </div>
+                </div>
+
+                <div class="vs-pc-char-picker-row" id="vs-p2-char-row">
+                  <div class="vs-custom-art-thumb lp-checker" id="vs-p2-char-thumb-box">
+                    <img id="vs-p2-char-thumb" alt="" style="display:none;" />
+                    <span id="vs-p2-char-empty">🎮</span>
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <label for="vs-pc-p2-char" style="margin-bottom:2px;">P2 Character</label>
+                    <select id="vs-pc-p2-char"></select>
+                  </div>
+                  <button type="button" id="btn-vs-pc-p2-char-clr" class="mini-tool-btn" style="height:31px;align-self:end;" title="Clear character (show avatar / monogram)">✕</button>
+                </div>
+
+                <div class="vs-custom-art-row" id="vs-p2-custom-row" style="display:none;margin-bottom:0;">
+                  <div class="vs-custom-art-thumb lp-checker">
+                    <img id="vs-p2-custom-thumb" alt="" style="display:none;" />
+                    <span id="vs-p2-custom-empty">🖼</span>
+                  </div>
+                  <div class="vs-custom-art-meta">
+                    <strong>Custom 1v1 Image (P2)</strong>
+                    <span id="vs-p2-custom-status">Upload PNG/WebP or pick from Gallery</span>
+                  </div>
+                  <div class="vs-custom-art-actions">
+                    <button type="button" id="btn-vs-p2-art-upload" class="mini-tool-btn" title="Upload a custom PNG, WebP, JPG or SVG for P2 in VS Splash 1v1">⬆ Image</button>
+                    <button type="button" id="btn-vs-p2-art-gallery" class="mini-tool-btn" title="Choose from saved VS 1v1 custom images">🖼 Gallery</button>
+                    <button type="button" id="btn-vs-p2-art-clear" class="mini-tool-btn" style="display:none;" title="Revert to active character render">✕</button>
+                    <input type="file" id="file-vs-p2-art" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- P2 Framing -->
+              <div class="slider-head"><span>P2 Zoom</span><b id="val-vs-p2Zoom">150%</b></div>
+              <input type="range" id="rng-vs-p2Zoom" min="50" max="260" step="2" value="150" />
+              <div class="slider-head" style="margin-top:6px;"><span>P2 Horizontal X (or drag)</span><b id="val-vs-p2X">0 px</b></div>
+              <input type="range" id="rng-vs-p2X" min="-450" max="450" step="2" value="0" />
+              <div class="slider-head" style="margin-top:6px;"><span>P2 Vertical Y (or drag)</span><b id="val-vs-p2Y">0 px</b></div>
+              <input type="range" id="rng-vs-p2Y" min="-360" max="360" step="2" value="0" />
+            </div>
+          </div>
+
+          <!-- BAND 3: GLOBAL ZOOM, PROFILE PHOTO MODE, IDLE MOTION & DROP SHADOW -->
+          <div class="studio-box">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
               <div>
                 <label>Player Profile Photo Mode</label>
@@ -3067,66 +3322,6 @@
             </div>
             <div class="slider-head" style="margin-top:8px;"><span>Character Drop Shadow Depth</span><b id="val-vs-charShadow">60%</b></div>
             <input type="range" id="rng-vs-charShadow" min="0" max="100" step="5" value="60" />
-          </div>
-
-          <div class="studio-grid">
-            <div class="studio-box" id="vs-card-p1char">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                <h3 style="margin:0;color:#fdba74;">🧑 P1 Character (Left)</h3>
-                <button type="button" id="btn-vs-p1-flip" style="font-size:11px;padding:3px 9px;">⇄ Flip P1</button>
-              </div>
-              <div class="vs-custom-art-row" id="vs-p1-custom-row">
-                <div class="vs-custom-art-thumb lp-checker">
-                  <img id="vs-p1-custom-thumb" alt="" style="display:none;" />
-                  <span id="vs-p1-custom-empty">🎮</span>
-                </div>
-                <div class="vs-custom-art-meta">
-                  <strong>Custom 1v1 Image (P1)</strong>
-                  <span id="vs-p1-custom-status">Using active game character render</span>
-                </div>
-                <div class="vs-custom-art-actions">
-                  <button type="button" id="btn-vs-p1-art-upload" class="mini-tool-btn" title="Upload a custom PNG, WebP, JPG or SVG for P1 in VS Splash 1v1">⬆ Image</button>
-                  <button type="button" id="btn-vs-p1-art-gallery" class="mini-tool-btn" title="Choose from saved VS 1v1 custom images">🖼 Gallery</button>
-                  <button type="button" id="btn-vs-p1-art-clear" class="mini-tool-btn" style="display:none;" title="Revert to active character render">✕</button>
-                  <input type="file" id="file-vs-p1-art" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;" />
-                </div>
-              </div>
-              <div class="slider-head"><span>P1 Zoom</span><b id="val-vs-p1Zoom">150%</b></div>
-              <input type="range" id="rng-vs-p1Zoom" min="50" max="260" step="2" value="150" />
-              <div class="slider-head" style="margin-top:6px;"><span>P1 Horizontal X (or drag)</span><b id="val-vs-p1X">0 px</b></div>
-              <input type="range" id="rng-vs-p1X" min="-450" max="450" step="2" value="0" />
-              <div class="slider-head" style="margin-top:6px;"><span>P1 Vertical Y (or drag)</span><b id="val-vs-p1Y">0 px</b></div>
-              <input type="range" id="rng-vs-p1Y" min="-360" max="360" step="2" value="0" />
-            </div>
-
-            <div class="studio-box" id="vs-card-p2char">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                <h3 style="margin:0;color:#a5b4fc;">🧑 P2 Character (Right)</h3>
-                <button type="button" id="btn-vs-p2-flip" class="active-chip" style="font-size:11px;padding:3px 9px;">⇄ Flip P2</button>
-              </div>
-              <div class="vs-custom-art-row" id="vs-p2-custom-row">
-                <div class="vs-custom-art-thumb lp-checker">
-                  <img id="vs-p2-custom-thumb" alt="" style="display:none;" />
-                  <span id="vs-p2-custom-empty">🎮</span>
-                </div>
-                <div class="vs-custom-art-meta">
-                  <strong>Custom 1v1 Image (P2)</strong>
-                  <span id="vs-p2-custom-status">Using active game character render</span>
-                </div>
-                <div class="vs-custom-art-actions">
-                  <button type="button" id="btn-vs-p2-art-upload" class="mini-tool-btn" title="Upload a custom PNG, WebP, JPG or SVG for P2 in VS Splash 1v1">⬆ Image</button>
-                  <button type="button" id="btn-vs-p2-art-gallery" class="mini-tool-btn" title="Choose from saved VS 1v1 custom images">🖼 Gallery</button>
-                  <button type="button" id="btn-vs-p2-art-clear" class="mini-tool-btn" style="display:none;" title="Revert to active character render">✕</button>
-                  <input type="file" id="file-vs-p2-art" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;" />
-                </div>
-              </div>
-              <div class="slider-head"><span>P2 Zoom</span><b id="val-vs-p2Zoom">150%</b></div>
-              <input type="range" id="rng-vs-p2Zoom" min="50" max="260" step="2" value="150" />
-              <div class="slider-head" style="margin-top:6px;"><span>P2 Horizontal X (or drag)</span><b id="val-vs-p2X">0 px</b></div>
-              <input type="range" id="rng-vs-p2X" min="-450" max="450" step="2" value="0" />
-              <div class="slider-head" style="margin-top:6px;"><span>P2 Vertical Y (or drag)</span><b id="val-vs-p2Y">0 px</b></div>
-              <input type="range" id="rng-vs-p2Y" min="-360" max="360" step="2" value="0" />
-            </div>
           </div>
         </div>
 
@@ -3464,12 +3659,13 @@
         </div>
         <!-- CONTEXTUAL HUD BAR (Strictly contextual per active view — preview changes stay local until Publish to OBS!) -->
         <div class="bk-ctx-bar" id="bk-ctx-bar">
-          <!-- Context 1: Elimination Bracket (Top 8 / Top 16 / Top 32 ONLY — Top 64 removed!) -->
+          <!-- Context 1: Elimination Bracket (Top 8 / Top 16 / Top 32 / Dynamic Full Top N capped at 64!) -->
           <div class="bk-ctx-group active" id="bk-ctx-bracket">
-            <div class="seg-bar bk-mini-seg" id="seg-bk-cut" title="Preview Bracket Cut locally (Top 8, Top 16 or Top 32 — click Publish to OBS when ready)">
+            <div class="seg-bar bk-mini-seg" id="seg-bk-cut" title="Preview Bracket Cut locally (Top 8, Top 16, Top 32 or Full Bracket up to Top 64)">
               <button type="button" data-val="8" class="active-chip">Top 8</button>
               <button type="button" data-val="16">Top 16</button>
               <button type="button" data-val="32">Top 32</button>
+              <button type="button" data-val="64" id="btn-bk-cut-full">Top 64</button>
             </div>
             <div class="seg-bar bk-mini-seg" id="seg-bk-side" title="Focus Both branches, Winners only, or Losers only">
               <button type="button" data-val="both" class="active-chip">Both</button>
@@ -5314,7 +5510,7 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-card">
           <small>Installed Version</small>
-          <strong id="upd-cur-ver">v2.9.0</strong>
+          <strong id="upd-cur-ver">v2.9.1</strong>
         </div>
         <div class="upd-ver-card">
           <small>Latest on GitHub</small>

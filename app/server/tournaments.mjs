@@ -1655,32 +1655,339 @@ export async function fetchChallongeTournamentLogo(urlOrSlug, apiKey) {
   return { name: t.name, slug, logoUrl };
 }
 
-export async function fetchChallongeStandings(urlOrSlug, apiKey, limit = 12) {
-  const { slug, t } = await fetchChallongeTournamentRaw(urlOrSlug, apiKey);
-  const maxRows = Math.max(8, Math.min(64, Number(limit || 12)));
-  const { participantsById, groupPlayerToParticipant, participantsList } = buildChallongeParticipantMaps(t.participants);
-  const rawMatches = (t.matches || []).map(w => w.match || w);
+/**
+ * Mathematically exact Elimination Bracket Placement Engine (Double Elim & Single Elim).
+ * Works identically for:
+ *   - Completed tournaments WITH or WITHOUT Challonge final_rank (e.g. awaiting_review!)
+ *   - Completed Grand Final WITHOUT reset AND WITH Grand Final Reset (Set 2)
+ *   - Live mid-bracket tournaments (including live mid-Grand-Final Reset!)
+ *   - Any bracket size (3, 4, 8, 12, 16, 17, 24, 32, 64, 128, 256+ entrants)
+ *
+ * Double Elimination Losers Round placement theorem:
+ *   1st = Winner of deciding Grand Final
+ *   2nd = Loser of deciding Grand Final
+ *   place(Losers depth d) = 3 + sum(totalMatches(d') for all losers depths d' > d)
+ */
+function computeEliminationBracketPlacements(matches, {
+  isDoubleElim = true,
+  isSingleElim = false,
+  isCompleted = false,
+  grandFinalsModifier = '',
+  detectQualifyingPool = false
+} = {}) {
+  const byEntrant = new Map();
+  const ensure = (pid) => {
+    if (!pid) return null;
+    const k = String(pid);
+    if (!byEntrant.has(k)) {
+      byEntrant.set(k, {
+        entrantId: k,
+        placement: null,
+        isChampion: false,
+        isRunnerUp: false,
+        isEliminated: false,
+        elimRound: null,
+        elimLosDepth: 0,
+        maxWinRound: 0,
+        maxLosDepth: 0,
+        wins: 0,
+        losses: 0,
+        gamesWon: 0,
+        gamesLost: 0,
+        activeInWinners: false,
+        activeInLosers: false,
+        appeared: false
+      });
+    }
+    return byEntrant.get(k);
+  };
 
+  const list = Array.isArray(matches) ? matches : [];
+  const winRoundCounts = new Map();
+  const losRoundCounts = new Map();
+  const thirdPlaceMatches = [];
+  let maxWinRound = 0;
+
+  for (const m of list) {
+    const r = Number(m.round || 0);
+    if (r > 0) {
+      if (r > maxWinRound) maxWinRound = r;
+      winRoundCounts.set(r, (winRoundCounts.get(r) || 0) + 1);
+    } else if (r < 0) {
+      const d = Math.abs(r);
+      losRoundCounts.set(d, (losRoundCounts.get(d) || 0) + 1);
+    } else {
+      thirdPlaceMatches.push(m);
+    }
+
+    const p1 = ensure(m.p1Id);
+    const p2 = ensure(m.p2Id);
+    if (p1) {
+      p1.appeared = true;
+      if (r > 0 && r > p1.maxWinRound) p1.maxWinRound = r;
+      if (r < 0 && Math.abs(r) > p1.maxLosDepth) p1.maxLosDepth = Math.abs(r);
+    }
+    if (p2) {
+      p2.appeared = true;
+      if (r > 0 && r > p2.maxWinRound) p2.maxWinRound = r;
+      if (r < 0 && Math.abs(r) > p2.maxLosDepth) p2.maxLosDepth = Math.abs(r);
+    }
+
+    if (m.state === 'complete' && m.winnerId) {
+      const w = ensure(m.winnerId);
+      const l = ensure(m.loserId);
+      if (w) {
+        w.wins++;
+        if (r > 0 && (r + 1) > w.maxWinRound) w.maxWinRound = r + 1;
+        if (r < 0 && (Math.abs(r) + 1) > w.maxLosDepth) w.maxLosDepth = Math.abs(r) + 1;
+      }
+      if (l) l.losses++;
+      if (p1 && Number.isFinite(m.p1Games) && Number.isFinite(m.p2Games)) {
+        p1.gamesWon += m.p1Games; p1.gamesLost += m.p2Games;
+      }
+      if (p2 && Number.isFinite(m.p1Games) && Number.isFinite(m.p2Games)) {
+        p2.gamesWon += m.p2Games; p2.gamesLost += m.p1Games;
+      }
+    } else if (m.state === 'open' || m.state === 'active') {
+      for (const pl of [p1, p2]) {
+        if (!pl) continue;
+        if (r < 0) pl.activeInLosers = true;
+        else pl.activeInWinners = true;
+      }
+    }
+  }
+
+  const hasLosers = losRoundCounts.size > 0;
+  const effDe = isDoubleElim && hasLosers;
+  const effSe = isSingleElim || (!effDe && maxWinRound > 0);
+  const gfMod = String(grandFinalsModifier || '').toLowerCase();
+
+  let championId = null;
+  let runnerUpId = null;
+  let hasTrueGrandFinal = false;
+
+  if (effDe && maxWinRound > 0) {
+    const isResetMatch = (m) => /reset/i.test(String(m.roundText || ''));
+    const gfMatches = list
+      .filter(m => Number(m.round || 0) === maxWinRound)
+      .sort((a, b) => {
+        const ra = isResetMatch(a) ? 1 : 0;
+        const rb = isResetMatch(b) ? 1 : 0;
+        if (ra !== rb) return ra - rb;
+        if (a.id && (b.p1PrereqId === a.id || b.p2PrereqId === a.id)) return -1;
+        if (b.id && (a.p1PrereqId === b.id || a.p2PrereqId === b.id)) return 1;
+        return Number(a.order ?? 0) - Number(b.order ?? 0);
+      });
+
+    // Distinguish a full DE bracket (has Grand Final) vs a qualifying DE pool (ends at Winners Final + Losers Final with NO Grand Final)
+    if (detectQualifyingPool) {
+      const hasGfName = gfMatches.some(m => /grand\s*final/i.test(String(m.roundText || '')));
+      const gfPlayerWasInLosers = gfMatches.some(m => {
+        const a = m.p1Id ? byEntrant.get(String(m.p1Id)) : null;
+        const b = m.p2Id ? byEntrant.get(String(m.p2Id)) : null;
+        return (a && a.maxLosDepth > 0) || (b && b.maxLosDepth > 0);
+      });
+      hasTrueGrandFinal = hasGfName || gfPlayerWasInLosers || gfMatches.length >= 2;
+    } else {
+      hasTrueGrandFinal = gfMod !== 'skip';
+    }
+
+    if (hasTrueGrandFinal) {
+      const completedGf = gfMatches.filter(m => m.state === 'complete' && m.winnerId);
+      const hasOpenGf = gfMatches.some(m => m.state === 'open' || m.state === 'active');
+
+      let gfDecided = false;
+      let decidingGf = null;
+      if (completedGf.length >= 2) {
+        // Grand Final Reset played & completed — Set 2 decides 1st & 2nd!
+        decidingGf = completedGf[completedGf.length - 1];
+        gfDecided = true;
+      } else if (completedGf.length === 1 && !hasOpenGf) {
+        const gf1 = completedGf[0];
+        const wRec = byEntrant.get(String(gf1.winnerId));
+        // Decided when completed, single-match GF, single GF slot, OR winner came from Winners side (0 losses)
+        if (isCompleted || gfMod === 'single match' || gfMatches.length === 1 || (wRec && wRec.losses === 0)) {
+          decidingGf = gf1;
+          gfDecided = true;
+        }
+      }
+
+      if (gfDecided && decidingGf) {
+        championId = String(decidingGf.winnerId);
+        runnerUpId = decidingGf.loserId ? String(decidingGf.loserId) : null;
+        const wRec = ensure(championId);
+        if (wRec) { wRec.placement = 1; wRec.isChampion = true; wRec.isEliminated = false; }
+        if (runnerUpId) {
+          const lRec = ensure(runnerUpId);
+          if (lRec) { lRec.placement = 2; lRec.isRunnerUp = true; lRec.isEliminated = true; lRec.elimRound = maxWinRound; }
+        }
+      }
+    } else if (gfMod === 'skip') {
+      const wfM = gfMatches.find(m => m.state === 'complete' && m.winnerId);
+      if (wfM) {
+        championId = String(wfM.winnerId);
+        const wRec = ensure(championId);
+        if (wRec) { wRec.placement = 1; wRec.isChampion = true; wRec.isEliminated = false; }
+      }
+      const maxLosD = losRoundCounts.size ? Math.max(...losRoundCounts.keys()) : 0;
+      const lfM = maxLosD > 0
+        ? list.find(m => Math.abs(Number(m.round || 0)) === maxLosD && Number(m.round || 0) < 0 && m.state === 'complete' && m.winnerId)
+        : null;
+      if (lfM) {
+        runnerUpId = String(lfM.winnerId);
+        const rRec = ensure(runnerUpId);
+        if (rRec) { rRec.placement = 2; rRec.isRunnerUp = true; rRec.isEliminated = true; rRec.elimRound = -maxLosD; }
+      }
+    }
+
+    // Exact mathematical Losers Round placement:
+    //   Full DE bracket: 3rd (LF), 4th (LSF), 5th (LQF), 7th (LR4), 9th (LR3), 13th (LR2), 17th (LR1)...
+    //   Qualifying DE pool (no GF): base offset starts after qualifying winners + losers survivors
+    const losDepthsDesc = [...losRoundCounts.keys()].sort((a, b) => b - a);
+    const placeByLosDepth = new Map();
+    let accPlace = hasTrueGrandFinal ? 3 : ((winRoundCounts.get(maxWinRound) || 1) + (losRoundCounts.get(losDepthsDesc[0]) || 1) + 1);
+    for (const d of losDepthsDesc) {
+      placeByLosDepth.set(d, accPlace);
+      accPlace += losRoundCounts.get(d) || 0;
+    }
+
+    for (const m of list) {
+      const r = Number(m.round || 0);
+      if (r >= 0 || m.state !== 'complete' || !m.loserId) continue;
+      const lid = String(m.loserId);
+      if (lid === championId || lid === runnerUpId) continue;
+      const lRec = ensure(lid);
+      if (!lRec) continue;
+      const d = Math.abs(r);
+      const exactPlace = placeByLosDepth.get(d);
+      if (lRec.placement == null || (exactPlace != null && exactPlace < lRec.placement)) {
+        lRec.placement = exactPlace ?? null;
+        lRec.isEliminated = true;
+        lRec.elimRound = r;
+        lRec.elimLosDepth = Math.max(lRec.elimLosDepth, d);
+      }
+    }
+  } else if (effSe && maxWinRound > 0) {
+    const finalM = list.find(m => Number(m.round || 0) === maxWinRound && m.state === 'complete' && m.winnerId);
+    if (finalM) {
+      championId = String(finalM.winnerId);
+      runnerUpId = finalM.loserId ? String(finalM.loserId) : null;
+      const wRec = ensure(championId);
+      if (wRec) { wRec.placement = 1; wRec.isChampion = true; wRec.isEliminated = false; }
+      if (runnerUpId) {
+        const lRec = ensure(runnerUpId);
+        if (lRec) { lRec.placement = 2; lRec.isRunnerUp = true; lRec.isEliminated = true; lRec.elimRound = maxWinRound; }
+      }
+    }
+    const thirdM = thirdPlaceMatches.find(m => m.state === 'complete' && m.winnerId);
+    const hasThirdPlace = thirdPlaceMatches.length > 0;
+    if (thirdM) {
+      const w3 = ensure(thirdM.winnerId);
+      if (w3 && w3.placement == null) { w3.placement = 3; w3.isEliminated = true; w3.elimRound = 0; }
+      if (thirdM.loserId) {
+        const l4 = ensure(thirdM.loserId);
+        if (l4 && l4.placement == null) { l4.placement = 4; l4.isEliminated = true; l4.elimRound = 0; }
+      }
+    }
+    const winRoundsDesc = [...winRoundCounts.keys()].filter(r => r < maxWinRound).sort((a, b) => b - a);
+    const placeByWinRound = new Map();
+    let accPlace = 3;
+    for (const r of winRoundsDesc) {
+      placeByWinRound.set(r, accPlace);
+      accPlace += winRoundCounts.get(r) || 0;
+    }
+    for (const m of list) {
+      const r = Number(m.round || 0);
+      if (r <= 0 || r >= maxWinRound || m.state !== 'complete' || !m.loserId) continue;
+      if (hasThirdPlace && r === maxWinRound - 1) continue;
+      const lid = String(m.loserId);
+      if (lid === championId || lid === runnerUpId) continue;
+      const lRec = ensure(lid);
+      if (!lRec || lRec.placement != null) continue;
+      lRec.placement = placeByWinRound.get(r) ?? null;
+      lRec.isEliminated = true;
+      lRec.elimRound = r;
+    }
+  }
+
+  return { byEntrant, championId, runnerUpId, effDe, effSe, hasTrueGrandFinal, maxWinRound };
+}
+
+/**
+ * Unified, single-source-of-truth Challonge Standings Engine (used by BOTH
+ * fetchChallongeStandings AND buildChallongeSyncedSnapshotFromRaw!).
+ * Never falls back to sorting Double Elimination by raw wins DESC!
+ */
+function computeChallongeStandings({
+  t,
+  participantsList,
+  participantsById,
+  groupPlayerToParticipant,
+  rawMatches,
+  limit = 64
+}) {
   const resolvePid = (rawId) => {
     if (rawId == null) return null;
     const key = String(rawId);
     return participantsById.get(key)?.entrantId || groupPlayerToParticipant.get(key)?.entrantId || null;
   };
 
+  const tTypeStr = String(t?.tournament_type || '').toLowerCase();
+  const isRR = tTypeStr.includes('round robin');
+  const isSwiss = tTypeStr.includes('swiss');
+  const finalRaw = rawMatches.filter(m => m.group_id == null);
+  const groupRaw = rawMatches.filter(m => m.group_id != null);
+  const hasGroups = Boolean(t?.group_stages_enabled) || groupRaw.length > 0;
+  const isDe = tTypeStr.includes('double') || finalRaw.some(m => Number(m.round || 0) < 0);
+  const isSe = !isDe && !isRR && !isSwiss;
+
+  const tState = String(t?.state || '').toLowerCase();
+  const isCompleted = tState === 'complete' || tState === 'awaiting_review';
+  const status = isCompleted ? 'completed' : (tState === 'underway' || rawMatches.some(m => m.state === 'complete') ? 'live' : 'upcoming');
+
+  // Accumulate total (group + final) W-L and game diff cleanly
   const stats = new Map();
   for (const p of participantsList) {
-    stats.set(p.entrantId, { wins: 0, losses: 0, finalWins: 0, finalLosses: 0, activeInLosers: false, activeInWinners: false });
+    stats.set(p.entrantId, {
+      wins: 0, losses: 0, finalWins: 0, finalLosses: 0,
+      gamesWon: 0, gamesLost: 0,
+      activeInLosers: false, activeInWinners: false,
+      inFinalStage: false
+    });
   }
-  const isDe = String(t.tournament_type || '').toLowerCase().includes('double');
 
+  const normFinalForElim = [];
   for (const m of rawMatches) {
     const p1 = resolvePid(m.player1_id);
     const p2 = resolvePid(m.player2_id);
     const isFinal = m.group_id == null;
-    if (m.state === 'complete' && m.winner_id != null) {
-      const wid = resolvePid(m.winner_id);
-      const lid = (wid && p1 && wid === p1) ? p2 : ((wid && p2 && wid === p2) ? p1 : resolvePid(m.loser_id));
-      if (wid && stats.has(wid)) {
+    const [g1, g2] = parseChallongeScores(m.scores_csv);
+    const wid = (m.state === 'complete' && m.winner_id != null) ? resolvePid(m.winner_id) : null;
+    const lid = wid
+      ? ((p1 && wid === p1) ? p2 : ((p2 && wid === p2) ? p1 : resolvePid(m.loser_id)))
+      : null;
+
+    if (isFinal) {
+      if (p1 && stats.has(p1)) stats.get(p1).inFinalStage = true;
+      if (p2 && stats.has(p2)) stats.get(p2).inFinalStage = true;
+      normFinalForElim.push({
+        id: String(m.id ?? ''),
+        round: Number(m.round || 0),
+        order: Number(m.suggested_play_order ?? m.id ?? 0),
+        p1PrereqId: m.player1_prereq_match_id != null ? String(m.player1_prereq_match_id) : null,
+        p2PrereqId: m.player2_prereq_match_id != null ? String(m.player2_prereq_match_id) : null,
+        state: m.state === 'complete' ? 'complete' : (m.state === 'open' || m.underway_at ? 'open' : 'pending'),
+        p1Id: p1,
+        p2Id: p2,
+        winnerId: wid,
+        loserId: lid,
+        p1Games: g1,
+        p2Games: g2
+      });
+    }
+
+    if (m.state === 'complete' && wid) {
+      if (stats.has(wid)) {
         stats.get(wid).wins++;
         if (isFinal) stats.get(wid).finalWins++;
       }
@@ -1688,6 +1995,8 @@ export async function fetchChallongeStandings(urlOrSlug, apiKey, limit = 12) {
         stats.get(lid).losses++;
         if (isFinal) stats.get(lid).finalLosses++;
       }
+      if (p1 && stats.has(p1)) { stats.get(p1).gamesWon += g1; stats.get(p1).gamesLost += g2; }
+      if (p2 && stats.has(p2)) { stats.get(p2).gamesWon += g2; stats.get(p2).gamesLost += g1; }
     } else if (m.state === 'open' || m.underway_at) {
       for (const pid of [p1, p2]) {
         if (!pid || !stats.has(pid)) continue;
@@ -1697,45 +2006,109 @@ export async function fetchChallongeStandings(urlOrSlug, apiKey, limit = 12) {
     }
   }
 
-  const tState = String(t.state || '').toLowerCase();
-  const isCompleted = tState === 'complete' || tState === 'awaiting_review';
-  const status = isCompleted ? 'completed' : (tState === 'underway' || rawMatches.some(m => m.state === 'complete') ? 'live' : 'upcoming');
+  // Run exact mathematical elimination bracket placement solver on Final Stage matches!
+  const elim = (!isRR && !isSwiss && normFinalForElim.length > 0)
+    ? computeEliminationBracketPlacements(normFinalForElim, {
+        isDoubleElim: isDe,
+        isSingleElim: isSe,
+        isCompleted,
+        grandFinalsModifier: t?.grand_finals_modifier || ''
+      })
+    : { byEntrant: new Map(), championId: null, runnerUpId: null, effDe: false, effSe: false, maxWinRound: 0 };
+
+  const finalStageCount = [...stats.values()].filter(s => s.inFinalStage).length;
+
+  const getDerivedPlace = (p) => {
+    const eRec = elim.byEntrant.get(p.entrantId);
+    // 1. Verified bracket champion / runner-up from deciding Grand Final ALWAYS wins!
+    if (eRec?.isChampion) return 1;
+    if (eRec?.isRunnerUp) return 2;
+    // 2. Official Challonge final_rank when finalized & present
+    if (p.finalRank != null && Number.isFinite(Number(p.finalRank)) && Number(p.finalRank) >= 1) {
+      // Guard: if a bracket champion is known, nobody else may claim rank 1
+      if (Number(p.finalRank) === 1 && elim.championId && elim.championId !== p.entrantId) {
+        return eRec?.placement ?? 2;
+      }
+      return Number(p.finalRank);
+    }
+    // 3. Exact mathematically computed elimination round placement (works on awaiting_review & live!)
+    if (eRec?.placement != null) return eRec.placement;
+    return null;
+  };
 
   const computeRowStatus = (p) => {
-    const st = stats.get(p.entrantId) || { wins: 0, losses: 0, finalLosses: 0 };
-    if (isCompleted) return p.finalRank === 1 ? 'winners' : 'out';
-    if (p.finalRank != null && p.finalRank > 1) return 'out';
+    const st = stats.get(p.entrantId) || { wins: 0, losses: 0, finalLosses: 0, inFinalStage: false };
+    const eRec = elim.byEntrant.get(p.entrantId);
+    const place = getDerivedPlace(p);
+    if (eRec?.isChampion || place === 1) return 'winners';
+    if (isCompleted) return 'out';
+    if (eRec?.isEliminated) return 'out';
+    if (place != null && place > 1) return 'out';
+    if (hasGroups && !st.inFinalStage && finalRaw.some(m => m.state === 'complete' || m.state === 'open')) return 'out';
     if (isDe && st.finalLosses >= 2) return 'out';
-    if (!isDe && st.finalLosses >= 1 && !t.group_stages_enabled) return 'out';
+    if (isSe && st.finalLosses >= 1 && !hasGroups) return 'out';
     if (st.activeInLosers || (isDe && st.finalLosses === 1)) return 'losers';
     if (st.wins > 0 || st.activeInWinners) return 'winners';
     return 'alive';
   };
 
   const statusOrder = { winners: 0, losers: 1, alive: 2, out: 3 };
-  const ranked = [...participantsList]
-    .sort((a, b) => {
-      const ra = a.finalRank ?? 9999;
-      const rb = b.finalRank ?? 9999;
-      if (ra !== rb) return ra - rb;
-      const sa = statusOrder[computeRowStatus(a)] ?? 9;
-      const sb = statusOrder[computeRowStatus(b)] ?? 9;
-      if (sa !== sb) return sa - sb;
-      const wa = stats.get(a.entrantId)?.wins || 0;
-      const wb = stats.get(b.entrantId)?.wins || 0;
-      if (wa !== wb) return wb - wa;
-      const la = stats.get(a.entrantId)?.losses || 0;
-      const lb = stats.get(b.entrantId)?.losses || 0;
-      if (la !== lb) return la - lb;
-      return (a.seed ?? 9999) - (b.seed ?? 9999);
-    })
-    .slice(0, maxRows);
+  const ranked = [...participantsList].sort((a, b) => {
+    const pa = getDerivedPlace(a);
+    const pb = getDerivedPlace(b);
+    const sa = statusOrder[computeRowStatus(a)] ?? 9;
+    const sb = statusOrder[computeRowStatus(b)] ?? 9;
+    const ea = elim.byEntrant.get(a.entrantId);
+    const eb = elim.byEntrant.get(b.entrantId);
+    const sta = stats.get(a.entrantId) || { wins: 0, losses: 0, finalWins: 0, gamesWon: 0, gamesLost: 0, inFinalStage: false };
+    const stb = stats.get(b.entrantId) || { wins: 0, losses: 0, finalWins: 0, gamesWon: 0, gamesLost: 0, inFinalStage: false };
 
-  const placements = ranked.map((p, idx) => {
-    const st = stats.get(p.entrantId) || { wins: 0, losses: 0 };
+    if (isCompleted || (isRR || isSwiss)) {
+      // Completed bracket (or RR/Swiss): exact placement first!
+      const ra = pa ?? 9999;
+      const rb = pb ?? 9999;
+      if (ra !== rb) return ra - rb;
+      // In two-stage tournaments, Final Stage participants rank above group-stage-only participants
+      if (hasGroups && sta.inFinalStage !== stb.inFinalStage) return sta.inFinalStage ? -1 : 1;
+    } else {
+      // Live bracket: still-alive Winners > still-alive Losers > alive > eliminated!
+      if (sa !== sb) return sa - sb;
+      if (sa === 3 && sb === 3) {
+        const ra = pa ?? 9999;
+        const rb = pb ?? 9999;
+        if (ra !== rb) return ra - rb;
+      } else if (sa === 0 && sb === 0) {
+        // Both alive in Winners -> deeper Winners round reached ranks higher!
+        if ((ea?.maxWinRound || 0) !== (eb?.maxWinRound || 0)) return (eb?.maxWinRound || 0) - (ea?.maxWinRound || 0);
+      } else if (sa === 1 && sb === 1) {
+        // Both alive in Losers -> deeper Losers round reached ranks higher!
+        if ((ea?.maxLosDepth || 0) !== (eb?.maxLosDepth || 0)) return (eb?.maxLosDepth || 0) - (ea?.maxLosDepth || 0);
+      }
+      if (hasGroups && sta.inFinalStage !== stb.inFinalStage) return sta.inFinalStage ? -1 : 1;
+    }
+
+    // Tiebreakers within the exact same placement (e.g. tied 5th, tied 7th, tied 9th) or RR/Swiss:
+    if (sta.finalWins !== stb.finalWins) return stb.finalWins - sta.finalWins;
+    if (sta.wins !== stb.wins) return stb.wins - sta.wins;
+    if (sta.losses !== stb.losses) return sta.losses - stb.losses;
+    const gdA = sta.gamesWon - sta.gamesLost;
+    const gdB = stb.gamesWon - stb.gamesLost;
+    if (gdA !== gdB) return gdB - gdA;
+    return (a.seed ?? 9999) - (b.seed ?? 9999);
+  });
+
+  const maxRows = Math.max(8, Math.min(64, Number(limit || 64)));
+  const rows = ranked.slice(0, maxRows).map((p, idx) => {
+    const st = stats.get(p.entrantId) || { wins: 0, losses: 0, inFinalStage: false };
+    const derived = getDerivedPlace(p);
+    const fallbackPlace = (hasGroups && !st.inFinalStage && finalStageCount > 0)
+      ? Math.max(finalStageCount + 1, idx + 1)
+      : (idx + 1);
+    const rowPlace = Number(derived != null ? derived : fallbackPlace);
+    const rowStatus = (isCompleted && idx === 0 && (isRR || isSwiss)) ? 'winners' : computeRowStatus(p);
     return {
       entrantId: p.entrantId,
-      place: Number(p.finalRank || (idx + 1)),
+      place: rowPlace,
       name: p.name || `Player ${idx + 1}`,
       sponsor: p.sponsor || '',
       flag: '',
@@ -1748,8 +2121,153 @@ export async function fetchChallongeStandings(urlOrSlug, apiKey, limit = 12) {
       wins: st.wins,
       losses: st.losses,
       record: `${st.wins}-${st.losses}`,
-      status: computeRowStatus(p)
+      status: rowStatus,
+      isFinal: isCompleted || derived != null
     };
+  });
+
+  return { rows, status, isCompleted, stats, elim };
+}
+
+/**
+ * Self-heals already-cached Challonge snapshots (e.g. loaded from data/tournament-sync.json)
+ * using the exact bracket sets so users with pre-fix cached tournaments get accurate placements immediately.
+ */
+export function repairCachedChallongeStandings(snap) {
+  if (!snap || snap.provider !== 'challonge') return snap;
+  const finalSets = Array.isArray(snap.finalSets) && snap.finalSets.length ? snap.finalSets : (Array.isArray(snap.sets) ? snap.sets : []);
+  const participants = Array.isArray(snap.participants) && snap.participants.length ? snap.participants : (Array.isArray(snap.entrants) ? snap.entrants : []);
+  if (!finalSets.length || !participants.length) return snap;
+
+  const isDe = String(snap.tournament?.tournamentType || '').toUpperCase().includes('DOUBLE') || finalSets.some(s => Number(s.roundNum || 0) < 0);
+  const isRR = String(snap.tournament?.tournamentType || '').toUpperCase().includes('ROUND_ROBIN');
+  const isSwiss = String(snap.tournament?.tournamentType || '').toUpperCase().includes('SWISS');
+  if (isRR || isSwiss) return snap;
+
+  const isCompleted = Boolean(snap.standings?.isCompleted || snap.lifecycle?.state === 'completed');
+  const normMatches = finalSets.map((s, idx) => {
+    const p1Id = s.p1?.entrantId ? String(s.p1.entrantId) : null;
+    const p2Id = s.p2?.entrantId ? String(s.p2.entrantId) : null;
+    const wid = s.winnerId ? String(s.winnerId) : null;
+    const lid = wid ? (p1Id === wid ? p2Id : (p2Id === wid ? p1Id : null)) : null;
+    return {
+      id: String(s.id || idx),
+      round: Number(s.roundNum || 0),
+      order: Number(s.suggestedPlayOrder ?? idx),
+      roundText: s.roundText || '',
+      p1PrereqId: s.p1?.prereqId ? String(s.p1.prereqId) : null,
+      p2PrereqId: s.p2?.prereqId ? String(s.p2.prereqId) : null,
+      state: s.state === 'complete' ? 'complete' : (s.state === 'open' || s.state === 'active' ? 'open' : 'pending'),
+      p1Id, p2Id, winnerId: wid, loserId: lid,
+      p1Games: Math.max(0, Number(s.p1?.score || 0)),
+      p2Games: Math.max(0, Number(s.p2?.score || 0))
+    };
+  });
+
+  const elim = computeEliminationBracketPlacements(normMatches, {
+    isDoubleElim: isDe,
+    isSingleElim: !isDe,
+    isCompleted
+  });
+  if (!elim.byEntrant.size) return snap;
+
+  const existingRows = Array.isArray(snap.standings?.rows) ? snap.standings.rows : [];
+  if (!existingRows.length) return snap;
+
+  const hasGroupStage = Boolean(snap.tournament?.groupStagesEnabled || (Array.isArray(snap.groupSets) && snap.groupSets.length > 0));
+  const finalStageCount = elim.byEntrant.size;
+  const statusOrder = { winners: 0, losers: 1, alive: 2, out: 3 };
+  const updatedRows = existingRows.map(row => {
+    const eid = row.entrantId ? String(row.entrantId) : '';
+    const eRec = eid ? elim.byEntrant.get(eid) : null;
+    if (!eRec) {
+      if (hasGroupStage && finalStageCount > 0 && row.place != null && Number(row.place) <= finalStageCount) {
+        return { ...row, place: finalStageCount + 1, status: isCompleted ? 'out' : row.status };
+      }
+      return row;
+    }
+    let nextPlace = row.place;
+    let nextStatus = row.status;
+    if (eRec.isChampion) {
+      nextPlace = 1;
+      nextStatus = 'winners';
+    } else if (eRec.isRunnerUp) {
+      nextPlace = 2;
+      nextStatus = 'out';
+    } else if (eRec.placement != null) {
+      nextPlace = eRec.placement;
+      nextStatus = 'out';
+    }
+    return { ...row, place: nextPlace, status: nextStatus };
+  }).sort((a, b) => {
+    const ea = a.entrantId ? elim.byEntrant.get(String(a.entrantId)) : null;
+    const eb = b.entrantId ? elim.byEntrant.get(String(b.entrantId)) : null;
+    if (isCompleted) {
+      if (hasGroupStage && Boolean(ea) !== Boolean(eb)) return ea ? -1 : 1;
+      const ra = a.place ?? 9999;
+      const rb = b.place ?? 9999;
+      if (ra !== rb) return ra - rb;
+    } else {
+      const sa = statusOrder[a.status] ?? 9;
+      const sb = statusOrder[b.status] ?? 9;
+      if (sa !== sb) return sa - sb;
+      if (sa === 3 && sb === 3) {
+        if (hasGroupStage && Boolean(ea) !== Boolean(eb)) return ea ? -1 : 1;
+        const ra = a.place ?? 9999;
+        const rb = b.place ?? 9999;
+        if (ra !== rb) return ra - rb;
+      } else if (sa === 0 && sb === 0 && (ea?.maxWinRound || 0) !== (eb?.maxWinRound || 0)) {
+        return (eb?.maxWinRound || 0) - (ea?.maxWinRound || 0);
+      } else if (sa === 1 && sb === 1 && (ea?.maxLosDepth || 0) !== (eb?.maxLosDepth || 0)) {
+        return (eb?.maxLosDepth || 0) - (ea?.maxLosDepth || 0);
+      }
+    }
+    if ((b.wins || 0) !== (a.wins || 0)) return (b.wins || 0) - (a.wins || 0);
+    if ((a.losses || 0) !== (b.losses || 0)) return (a.losses || 0) - (b.losses || 0);
+    return (a.seed ?? 9999) - (b.seed ?? 9999);
+  });
+
+  snap.standings = { ...(snap.standings || {}), rows: updatedRows };
+  const placeById = new Map(updatedRows.map(r => [String(r.entrantId || ''), r]));
+  if (Array.isArray(snap.entrants)) {
+    snap.entrants = snap.entrants.map(e => {
+      const hit = e.entrantId ? placeById.get(String(e.entrantId)) : null;
+      if (!hit) return e;
+      const mappedStatus = hit.status === 'winners' ? 'winners' : (hit.status === 'losers' ? 'losers' : (hit.status === 'out' ? 'eliminated' : e.status));
+      return { ...e, placement: hit.place, status: mappedStatus };
+    });
+  }
+  // Also repair single-stage ch-main pool summary so Pool view mirrors the exact repaired order
+  if (!hasGroupStage && Array.isArray(snap.pools?.list)) {
+    for (const pool of snap.pools.list) {
+      if (pool?.id === 'ch-main' && Array.isArray(pool.players)) {
+        const repairedPlayers = pool.players.map(pl => {
+          const hit = pl.entrantId ? placeById.get(String(pl.entrantId)) : null;
+          return hit ? { ...pl, rank: hit.place, isOfficialPlacement: true, status: hit.status } : pl;
+        }).sort((a, b) => {
+          if ((a.rank ?? 9999) !== (b.rank ?? 9999)) return (a.rank ?? 9999) - (b.rank ?? 9999);
+          if ((b.wins || 0) !== (a.wins || 0)) return (b.wins || 0) - (a.wins || 0);
+          return (a.losses || 0) - (b.losses || 0);
+        });
+        pool.players = repairedPlayers;
+      }
+    }
+  }
+  return snap;
+}
+
+export async function fetchChallongeStandings(urlOrSlug, apiKey, limit = 12) {
+  const { slug, t } = await fetchChallongeTournamentRaw(urlOrSlug, apiKey);
+  const { participantsById, groupPlayerToParticipant, participantsList } = buildChallongeParticipantMaps(t.participants);
+  const rawMatches = (t.matches || []).map(w => w.match || w);
+
+  const { rows: placements, status, isCompleted } = computeChallongeStandings({
+    t,
+    participantsList,
+    participantsById,
+    groupPlayerToParticipant,
+    rawMatches,
+    limit
   });
 
   return {
@@ -2388,6 +2906,7 @@ const POOLS_PHASE_RE = /\b(pool|pools|group|groups|grupo|grupos|wave|fase\s*1|ro
 
 export function normalizeBracketCut(val) {
   const n = Number(val || 8);
+  if (n >= 64) return 64;
   if (n >= 32) return 32;
   if (n >= 16) return 16;
   return 8;
@@ -3009,11 +3528,26 @@ export function buildBracketTreeFromSets(rawSets = [], opts = {}) {
     }
   }
 
-  // --- SLICE STRUCTURED TREE TO REQUESTED CUT (8, 16, 32, 64, or 'all') ---
+  // --- SLICE STRUCTURED TREE TO REQUESTED CUT (8, 16, 32, 64 / Full up to 64P, or 'all') ---
   const cutNum = cut === 'all' ? 9999 : Math.max(8, Number(cut || 8));
-  const cutDepth = cutNum <= 8 ? 3 : cutNum <= 16 ? 4 : cutNum <= 32 ? 5 : cutNum <= 64 ? 6 : 99;
-  const maxWinCols = gfSet ? (hasLosers ? cutDepth : cutDepth - 1) : cutDepth;
-  const maxLosCols = cutNum <= 8 ? 4 : cutNum <= 16 ? 6 : cutNum <= 32 ? 8 : cutNum <= 64 ? 10 : 99;
+  let maxWinCols;
+  let maxLosCols;
+  if (cut === 'all') {
+    maxWinCols = 99;
+    maxLosCols = 99;
+  } else if (cutNum >= 64) {
+    // Full / Top N (safely capped at 64 entrants):
+    // Any tournament up to 64 entrants (<= 7 Winners rounds, WR1 <= 32 matches) displays EVERY round from Round 1!
+    // Larger 128P+ events cap cleanly at Top 64 (6 Winners rounds = 16 opening matches + 10 Losers rounds).
+    const firstWinCount = orderedWinRoundNums.length ? (orderedWinnersMap.get(orderedWinRoundNums[0]) || []).length : 0;
+    const fitsWithin64 = orderedWinRoundNums.length <= 7 && firstWinCount <= 32;
+    maxWinCols = gfSet ? (hasLosers ? (fitsWithin64 ? 7 : 6) : 6) : (fitsWithin64 ? 7 : 6);
+    maxLosCols = 10;
+  } else {
+    const cutDepth = cutNum <= 8 ? 3 : cutNum <= 16 ? 4 : 5;
+    maxWinCols = gfSet ? (hasLosers ? cutDepth : cutDepth - 1) : cutDepth;
+    maxLosCols = cutNum <= 8 ? 4 : cutNum <= 16 ? 6 : 8;
+  }
 
   const slicedWinRoundNums = orderedWinRoundNums.slice(-maxWinCols);
   const slicedLosRoundNums = orderedLosRoundNums.slice(-maxLosCols);
@@ -3254,11 +3788,46 @@ function summarizePoolFromSeedsAndSets({
   const rows = [...playerMap.values()];
   const elimThreshold = isSE ? 1 : 2;
 
-  // Assign logical player status
+  // For DE/SE pools (and main DE/SE bracket summaries), compute true elimination-round placements!
+  const poolElim = (!isRR && sets.length > 0)
+    ? computeEliminationBracketPlacements(
+        sets.map((s, idx) => {
+          const p1Id = s.p1?.entrantId ? String(s.p1.entrantId) : null;
+          const p2Id = s.p2?.entrantId ? String(s.p2.entrantId) : null;
+          let wid = s.winnerId ? String(s.winnerId) : null;
+          if (!wid && s.state === 'complete' && Number(s.p1?.score || 0) !== Number(s.p2?.score || 0)) {
+            wid = Number(s.p1?.score || 0) > Number(s.p2?.score || 0) ? p1Id : p2Id;
+          }
+          const lid = wid ? (p1Id === wid ? p2Id : (p2Id === wid ? p1Id : null)) : null;
+          return {
+            id: String(s.id || idx),
+            round: Number(s.roundNum || 0),
+            order: Number(s.suggestedPlayOrder ?? idx),
+            roundText: s.roundText || '',
+            p1PrereqId: s.p1?.prereqId ? String(s.p1.prereqId) : null,
+            p2PrereqId: s.p2?.prereqId ? String(s.p2.prereqId) : null,
+            state: s.state === 'complete' ? 'complete' : (s.state === 'open' || s.state === 'active' ? 'open' : 'pending'),
+            p1Id, p2Id, winnerId: wid, loserId: lid,
+            p1Games: Math.max(0, Number(s.p1?.score || 0)),
+            p2Games: Math.max(0, Number(s.p2?.score || 0))
+          };
+        }),
+        { isDoubleElim: !isSE, isSingleElim: isSE, isCompleted: effStatus === 'complete', detectQualifyingPool: true }
+      )
+    : null;
+
+  // Assign logical player status & exact elimination placement
   for (const r of rows) {
+    const eRec = (poolElim && r.entrantId) ? poolElim.byEntrant.get(String(r.entrantId)) : null;
+    if (eRec) {
+      r._elimRec = eRec;
+      if (r.placement == null && eRec.placement != null) r.placement = eRec.placement;
+    }
     if (isRR) {
       r.status = 'alive';
-    } else if (r.losses >= elimThreshold) {
+    } else if (eRec?.isChampion) {
+      r.status = 'winners';
+    } else if (eRec?.isEliminated || r.losses >= elimThreshold) {
       r.status = 'out';
     } else if (effStatus === 'upcoming' || (r.wins === 0 && r.losses === 0 && !r.inActiveSet)) {
       r.status = 'alive';
@@ -3276,6 +3845,15 @@ function summarizePoolFromSeedsAndSets({
       const pa = stPriority[a.status] ?? 9;
       const pb = stPriority[b.status] ?? 9;
       if (pa !== pb) return pa - pb;
+      if (pa === 0 && pb === 0 && (a._elimRec?.maxWinRound || 0) !== (b._elimRec?.maxWinRound || 0)) {
+        return (b._elimRec?.maxWinRound || 0) - (a._elimRec?.maxWinRound || 0);
+      }
+      if (pa === 1 && pb === 1 && (a._elimRec?.maxLosDepth || 0) !== (b._elimRec?.maxLosDepth || 0)) {
+        return (b._elimRec?.maxLosDepth || 0) - (a._elimRec?.maxLosDepth || 0);
+      }
+      if (pa === 3 && pb === 3 && (a._elimRec?.elimLosDepth || 0) !== (b._elimRec?.elimLosDepth || 0)) {
+        return (b._elimRec?.elimLosDepth || 0) - (a._elimRec?.elimLosDepth || 0);
+      }
     }
     if (a.wins !== b.wins) return b.wins - a.wins;
     if (a.losses !== b.losses) return a.losses - b.losses;
@@ -3302,9 +3880,11 @@ function summarizePoolFromSeedsAndSets({
       }
     });
   } else if (effStatus === 'complete') {
-    // Ensure completed DE/SE pools reflect exact advancing slots
+    // Ensure completed DE/SE pools reflect exact advancing slots (respecting GF Reset champions!)
     rows.forEach((r, idx) => {
       const rank = idx + 1;
+      if (r._elimRec?.isChampion) { r.status = 'winners'; return; }
+      if (r._elimRec?.isRunnerUp) { r.status = 'out'; return; }
       if (r.losses >= elimThreshold) r.status = 'out';
       else if (rank <= advanceWinners && r.losses === 0) r.status = 'winners';
       else if (rank <= advanceWinners + advanceLosers) r.status = r.losses === 0 ? 'winners' : 'losers';
@@ -3623,7 +4203,7 @@ export async function fetchStartGGPhaseBracket(eventId, token, requestedPhaseId 
 
   // Query the single group directly when groupCount === 1 (faster & strictly isolated!)
   const singleGroupId = (chosenPhase.phaseGroups?.length === 1) ? chosenPhase.phaseGroups[0].id : null;
-  const maxPages = cutNum === 'all' || cutNum >= 32 ? 4 : 3;
+  const maxPages = cutNum === 'all' || cutNum >= 64 ? 6 : (cutNum >= 32 ? 5 : 3);
   const sets = await fetchStartGGPhaseSets(chosenPhase.id, token, singleGroupId, maxPages);
 
   // Also grab phase seeds for flag/seed enrichment (cached 20s)
@@ -4049,9 +4629,10 @@ export async function syncStartGGTournament({
   };
   const cut16Phase = findPhaseForCut(16);
   const cut32Phase = findPhaseForCut(32);
+  const cut64Phase = findPhaseForCut(64);
   const extraCutPhases = [];
   const fetchedCutPhaseIds = new Set(mainFinalsPhase ? [String(mainFinalsPhase.id)] : []);
-  for (const cand of [cut16Phase, cut32Phase]) {
+  for (const cand of [cut16Phase, cut32Phase, cut64Phase]) {
     if (cand && !fetchedCutPhaseIds.has(String(cand.id))) {
       fetchedCutPhaseIds.add(String(cand.id));
       extraCutPhases.push(cand);
@@ -4064,13 +4645,13 @@ export async function syncStartGGTournament({
     fetchStartGGEventSets(selectedEvent.id, token),
     fetchStartGGEventSeeds(selectedEvent.id, token, null, annotatedPhases, true),
     mainFinalsPhase
-      ? fetchStartGGPhaseSets(mainFinalsPhase.id, token, finalsSingleGroupId, 5)
+      ? fetchStartGGPhaseSets(mainFinalsPhase.id, token, finalsSingleGroupId, 6)
       : Promise.resolve([]),
     fetchStartGGStandings(selectedEvent.id, token, 64),
     fetchStartGGEventEntrantsAll(selectedEvent.id, token),
     ...extraCutPhases.map(ph => {
       const sgId = (ph.phaseGroups?.length === 1) ? ph.phaseGroups[0].id : null;
-      return fetchStartGGPhaseSets(ph.id, token, sgId, 4);
+      return fetchStartGGPhaseSets(ph.id, token, sgId, 6);
     })
   ]);
 
@@ -4169,6 +4750,7 @@ export async function syncStartGGTournament({
     const slice8 = buildCutSlice(8, mainFinalsPhase);
     const slice16 = buildCutSlice(16, cut16Phase || mainFinalsPhase);
     const slice32 = buildCutSlice(32, cut32Phase || mainFinalsPhase);
+    const slice64 = buildCutSlice(64, cut64Phase || cut32Phase || mainFinalsPhase);
     bracket = {
       selectedPhaseId: slice8.selectedPhaseId,
       selectedPhaseName: slice8.selectedPhaseName,
@@ -4179,7 +4761,8 @@ export async function syncStartGGTournament({
       byCut: {
         8: slice8,
         16: slice16,
-        32: slice32
+        32: slice32,
+        64: slice64
       }
     };
   }
@@ -4454,8 +5037,76 @@ export function reconcilePoolsAndBracketProvenance(snapshot) {
     }
   }
 
+  // Self-upgrade cached snapshots missing byCut[64] (Full Bracket up to 64P) so users get dynamic Top [N] immediately!
+  if (bracket?.byCut && !bracket.byCut[64] && !bracket.byCut['64']) {
+    const ref32 = bracket.byCut[32] || bracket.byCut['32'] || bracket;
+    const mergedById = new Map();
+    const rawPoolSets = (Array.isArray(snapshot.finalSets) && snapshot.finalSets.length)
+      ? snapshot.finalSets
+      : (Array.isArray(snapshot.sets) && snapshot.sets.length ? snapshot.sets : []);
+    for (const s of rawPoolSets) {
+      if (s?.id) mergedById.set(String(s.id), s);
+    }
+    // Also merge sets already preserved in byCut[32]/byCut[16]/byCut[8] trees so cached Start.gg snapshots
+    // (where snapshot.sets is capped to 40 MAGIC sets) keep WSF / WF / GF / LF alongside WR1!
+    for (const sl of [bracket.byCut[32], bracket.byCut['32'], bracket.byCut[16], bracket.byCut['16'], bracket.byCut[8], bracket.byCut['8']]) {
+      const tr = sl?.bracketTree;
+      if (!tr) continue;
+      for (const col of [...(tr.winnersRounds || []), ...(tr.losersRounds || [])]) {
+        for (const m of (col.sets || [])) {
+          const sid = String(m.setId || m.id || '').replace(/^set-/, '');
+          if (!sid || mergedById.has(sid)) continue;
+          const rNum = Number(col.roundNum || 0);
+          mergedById.set(sid, {
+            id: sid,
+            identifier: m.identifier || '',
+            roundNum: col.isReset ? Math.floor(rNum) : rNum,
+            roundText: col.isReset ? 'GRAND FINAL RESET' : (m.roundText || col.label || 'MATCH'),
+            phaseId: tr.phaseId || ref32?.selectedPhaseId || null,
+            phaseName: tr.phaseName || ref32?.selectedPhaseName || '',
+            bracketType: tr.bracketType || ref32?.bracketType || '',
+            state: m.state || 'open',
+            winnerId: m.winnerSide === 'p1' ? (m.p1?.entrantId || null) : (m.winnerSide === 'p2' ? (m.p2?.entrantId || null) : null),
+            p1: { ...(m.p1 || {}), prereqId: m.prereqP1 ? String(m.prereqP1).replace(/^set-/, '') : null },
+            p2: { ...(m.p2 || {}), prereqId: m.prereqP2 ? String(m.prereqP2).replace(/^set-/, '') : null }
+          });
+        }
+      }
+    }
+    const mergedList = [...mergedById.values()];
+    if (mergedList.length > 0) {
+      const built64 = buildBracketTreeFromSets(mergedList, {
+        seeds: Array.isArray(snapshot.seeds) ? snapshot.seeds : [],
+        cut: 64,
+        phaseId: ref32?.selectedPhaseId || null,
+        phaseName: ref32?.selectedPhaseName || '',
+        bracketType: ref32?.bracketType || ''
+      });
+      bracket.byCut[64] = {
+        cut: 64,
+        selectedPhaseId: ref32?.selectedPhaseId || '',
+        selectedPhaseName: ref32?.selectedPhaseName || '',
+        bracketType: ref32?.bracketType || built64.bracketTree?.bracketType || '',
+        hasReset: built64.hasReset,
+        slots: built64.slots,
+        bracketTree: built64.bracketTree
+      };
+      snapshot.capabilities = computeTournamentCapabilities({
+        entrantsCount: snapshot.entrantsCount,
+        phases: snapshot.phases,
+        bracket,
+        pools: snapshot.pools,
+        standings: snapshot.standings,
+        entrants: snapshot.entrants,
+        sets: snapshot.sets,
+        streamQueue: snapshot.streamQueue
+      });
+    }
+  }
+
   // 2. Find immediate downstream elimination slice(s) to verify REAL pool advancement by entrantId
   const allCutSlices = [
+    bracket?.byCut?.[64] || bracket?.byCut?.['64'],
     bracket?.byCut?.[32] || bracket?.byCut?.['32'],
     bracket?.byCut?.[16] || bracket?.byCut?.['16'],
     bracket?.byCut?.[8] || bracket?.byCut?.['8'],
@@ -4627,34 +5278,45 @@ export function computeTournamentCapabilities({
   const maxMainPhaseSeeds = nonSidePhases.reduce((mx, p) => Math.max(mx, Number(p.numSeeds || 0)), 0);
 
   const countWinCols = (tree) => (tree?.winnersRounds || []).filter(c => !c.isReset).length;
+  const countLosCols = (tree) => (tree?.losersRounds || []).length;
   const maxTreeTotalSets = Math.max(
     Number(treeFor(8)?.totalSets || 0),
     Number(treeFor(16)?.totalSets || 0),
-    Number(treeFor(32)?.totalSets || 0)
+    Number(treeFor(32)?.totalSets || 0),
+    Number(treeFor(64)?.totalSets || 0)
   );
   const t16Cols = countWinCols(treeFor(16));
   const t32Cols = countWinCols(treeFor(32));
+  const t64Cols = countWinCols(treeFor(64));
+  const t32LosCols = countLosCols(treeFor(32));
+  const t64LosCols = countLosCols(treeFor(64));
 
   const hasMultiGroupPoolPhase = nonSidePhases.some(p => Number(p.groupCount || 1) > 1);
   const singleGroupMainPhases = nonSidePhases.filter(p => Number(p.groupCount ?? 1) <= 1);
   const maxSingleGroupSeeds = singleGroupMainPhases.reduce((mx, p) => Math.max(mx, Number(p.numSeeds || 0)), 0);
-  // If multi-group Pools cut directly into explicit single-group phase(s) (e.g. Pools 64P -> Top 16 -> Top 8),
-  // cap available bracket cuts to the largest single-group phase instead of advertising a nonexistent Top 32 bracket!
   const useSingleGroupBound = hasMultiGroupPoolPhase && singleGroupMainPhases.length > 0 && maxSingleGroupSeeds > 0;
 
+  const fullEntrantPool = useSingleGroupBound ? maxSingleGroupSeeds : (n || maxSingleGroupSeeds || maxMainPhaseSeeds || 0);
+  const fullBracketCap = fullEntrantPool > 0 ? Math.min(64, fullEntrantPool) : 64;
+
   const hasTop8 = maxTreeTotalSets > 0 || n >= 2 || nonSidePhases.length > 0;
-  // In DE brackets (excluding GF Reset): 8P has 4 Winners cols (WQF/WSF/WF/GF), 16P has 5 cols, 32P has 6 cols!
+  // In DE brackets (excluding GF Reset): 8P has 4 Winners cols (WQF/WSF/WF/GF), 16P has 5 cols, 32P has 6 cols, 64P has 7 cols!
   const hasTop16 = useSingleGroupBound
     ? (maxSingleGroupSeeds >= 12 || t16Cols >= 5)
     : (n > 8 || t16Cols >= 5 || maxSingleGroupSeeds >= 12);
   const hasTop32 = useSingleGroupBound
     ? (maxSingleGroupSeeds >= 24 || t32Cols >= 6)
     : (n > 16 || t32Cols >= 6 || maxSingleGroupSeeds >= 24);
+  // Dynamic Top N / Full Bracket (capped at 64): available whenever the bracket has >16 entrants/extra Round 1 beyond Top 32!
+  const hasTop64 = useSingleGroupBound
+    ? (maxSingleGroupSeeds > 16 || t64Cols > t32Cols || t64LosCols > t32LosCols)
+    : (n > 16 || t64Cols > t32Cols || t64LosCols > t32LosCols || maxSingleGroupSeeds > 16);
 
   const availableCuts = [];
   if (hasTop8) availableCuts.push(8);
   if (hasTop16) availableCuts.push(16);
   if (hasTop32) availableCuts.push(32);
+  if (hasTop64) availableCuts.push(64);
   if (!availableCuts.length) availableCuts.push(8);
 
   const poolsList = Array.isArray(pools?.list)
@@ -4672,9 +5334,11 @@ export function computeTournamentCapabilities({
   return {
     entrantsCount: n,
     maxMainPhaseSeeds,
+    fullBracketCap,
     hasTop8,
     hasTop16,
     hasTop32,
+    hasTop64,
     availableCuts,
     hasPools,
     poolsCount: poolsList.length,
@@ -4807,6 +5471,7 @@ export function buildChallongeSyncedSnapshotFromRaw(slug, t, { selectedPoolId = 
   const slice8 = buildCutSlice(8);
   const slice16 = buildCutSlice(16);
   const slice32 = buildCutSlice(32);
+  const slice64 = buildCutSlice(64);
   const bracket = {
     selectedPhaseId: 'final',
     selectedPhaseName: slice8.selectedPhaseName,
@@ -4814,101 +5479,26 @@ export function buildChallongeSyncedSnapshotFromRaw(slug, t, { selectedPoolId = 
     hasReset: slice8.hasReset,
     slots: slice8.slots,
     bracketTree: slice8.bracketTree,
-    byCut: { 8: slice8, 16: slice16, 32: slice32 }
+    byCut: { 8: slice8, 16: slice16, 32: slice32, 64: slice64 }
   };
 
-  // Compute standings (up to 64) from already-fetched rawMatches (0 extra API calls!)
-  const resolvePid = (rawId) => {
-    if (rawId == null) return null;
-    const key = String(rawId);
-    return participantsById.get(key)?.entrantId || groupPlayerToParticipant.get(key)?.entrantId || null;
-  };
-  const stats = new Map();
-  for (const p of participantsList) {
-    stats.set(p.entrantId, { wins: 0, losses: 0, finalWins: 0, finalLosses: 0, activeInLosers: false, activeInWinners: false });
-  }
-  for (const m of rawMatches) {
-    const p1 = resolvePid(m.player1_id);
-    const p2 = resolvePid(m.player2_id);
-    const isFinal = m.group_id == null;
-    if (m.state === 'complete' && m.winner_id != null) {
-      const wid = resolvePid(m.winner_id);
-      const lid = (wid && p1 && wid === p1) ? p2 : ((wid && p2 && wid === p2) ? p1 : resolvePid(m.loser_id));
-      if (wid && stats.has(wid)) { stats.get(wid).wins++; if (isFinal) stats.get(wid).finalWins++; }
-      if (lid && stats.has(lid)) { stats.get(lid).losses++; if (isFinal) stats.get(lid).finalLosses++; }
-    } else if (m.state === 'open' || m.underway_at) {
-      for (const pid of [p1, p2]) {
-        if (!pid || !stats.has(pid)) continue;
-        if (Number(m.round || 0) < 0) stats.get(pid).activeInLosers = true;
-        else stats.get(pid).activeInWinners = true;
-      }
-    }
-  }
+  // Compute exact mathematical standings (up to 64) from already-fetched rawMatches (0 extra API calls!)
   const tState = String(t.state || '').toLowerCase();
-  const isCompleted = tState === 'complete' || tState === 'awaiting_review';
-  const computeRowStatus = (p) => {
-    const st = stats.get(p.entrantId) || { wins: 0, losses: 0, finalLosses: 0 };
-    if (isCompleted) return p.finalRank === 1 ? 'winners' : 'out';
-    if (p.finalRank != null && p.finalRank > 1) return 'out';
-    if (isDe && st.finalLosses >= 2) return 'out';
-    if (!isDe && st.finalLosses >= 1 && !hasGroups) return 'out';
-    if (st.activeInLosers || (isDe && st.finalLosses === 1)) return 'losers';
-    if (st.wins > 0 || st.activeInWinners) return 'winners';
-    return 'alive';
-  };
-  const statusOrder = { winners: 0, losers: 1, alive: 2, out: 3 };
-  const ranked = [...participantsList].sort((a, b) => {
-    if (isCompleted) {
-      const ra = a.finalRank ?? 9999;
-      const rb = b.finalRank ?? 9999;
-      if (ra !== rb) return ra - rb;
-    } else {
-      // During live Challonge brackets, eliminated players already carry final_rank (e.g. 13th/17th),
-      // while still-alive Winners/Losers contenders have final_rank=null! Alive contenders MUST rank above eliminated players.
-      const sa = statusOrder[computeRowStatus(a)] ?? 9;
-      const sb = statusOrder[computeRowStatus(b)] ?? 9;
-      if (sa !== sb) return sa - sb;
-      if (sa === 3 && sb === 3) {
-        const ra = a.finalRank ?? 9999;
-        const rb = b.finalRank ?? 9999;
-        if (ra !== rb) return ra - rb;
-      }
-    }
-    const fwa = stats.get(a.entrantId)?.finalWins || 0;
-    const fwb = stats.get(b.entrantId)?.finalWins || 0;
-    if (fwa !== fwb) return fwb - fwa;
-    const wa = stats.get(a.entrantId)?.wins || 0;
-    const wb = stats.get(b.entrantId)?.wins || 0;
-    if (wa !== wb) return wb - wa;
-    const la = stats.get(a.entrantId)?.losses || 0;
-    const lb = stats.get(b.entrantId)?.losses || 0;
-    if (la !== lb) return la - lb;
-    return (a.seed ?? 9999) - (b.seed ?? 9999);
-  });
-  const standingsRows = ranked.slice(0, 64).map((p, idx) => {
-    const st = stats.get(p.entrantId) || { wins: 0, losses: 0 };
-    return {
-      entrantId: p.entrantId,
-      place: Number(p.finalRank || (idx + 1)),
-      name: p.name || `Player ${idx + 1}`,
-      sponsor: p.sponsor || '',
-      flag: '',
-      region: '',
-      seed: p.seed,
-      initialSeed: p.seed,
-      character: '',
-      avatar: '',
-      handle: p.handle || '',
-      wins: st.wins,
-      losses: st.losses,
-      record: `${st.wins}-${st.losses}`,
-      status: computeRowStatus(p),
-      isFinal: isCompleted
-    };
+  const {
+    rows: standingsRows,
+    status: standingsStatusStr,
+    isCompleted
+  } = computeChallongeStandings({
+    t,
+    participantsList,
+    participantsById,
+    groupPlayerToParticipant,
+    rawMatches,
+    limit: 64
   });
 
   const standings = {
-    status: isCompleted ? 'completed' : (tState === 'underway' || rawMatches.some(m => m.state === 'complete') ? 'live' : 'upcoming'),
+    status: standingsStatusStr,
     isCompleted,
     standingsStatus: isCompleted ? 'final' : 'provisional',
     isProvisional: !isCompleted,
@@ -5520,6 +6110,7 @@ export function getDemoSyncedSnapshot(gameId = null, count = 64) {
   const bk8 = getDemoBracket(g, 8);
   const bk16 = getDemoBracket(g, 16);
   const bk32 = getDemoBracket(g, 32);
+  const bk64 = getDemoBracket(g, 64);
   const poolsInfo = getDemoPools(g);
   const treesByPoolId = {};
   for (const p of (poolsInfo.pools || [])) {
@@ -5572,6 +6163,13 @@ export function getDemoSyncedSnapshot(gameId = null, count = 64) {
           selectedPhaseName: bk32.selectedPhaseName || 'Top 32',
           slots: bk32.slots || bk8.slots || {},
           bracketTree: bk32.bracketTree || null
+        },
+        64: {
+          cut: 64,
+          selectedPhaseId: bk64.selectedPhaseId || '',
+          selectedPhaseName: bk64.selectedPhaseName || 'Top 64',
+          slots: bk64.slots || bk8.slots || {},
+          bracketTree: bk64.bracketTree || null
         }
       }
     },

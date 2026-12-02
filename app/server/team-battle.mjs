@@ -24,7 +24,12 @@ export const DEFAULT_TB_ELEM_POS = {
   score: { x: 0, y: 0, scale: 100 },
   teamA: { x: 0, y: 0, scale: 100 },
   teamB: { x: 0, y: 0, scale: 100 },
-  footer: { x: 0, y: 0, scale: 100 }
+  cardsA: { x: 0, y: 0, scale: 100 },
+  cardsB: { x: 0, y: 0, scale: 100 },
+  footer: { x: 0, y: 0, scale: 100 },
+  amPlateA: { x: 0, y: 0, scale: 100 },
+  amPlateB: { x: 0, y: 0, scale: 100 },
+  amVs: { x: 0, y: 0, scale: 100 }
 };
 
 export const DEFAULT_TB_TEXT_ITEM = {
@@ -170,6 +175,48 @@ export const DEFAULT_TB_STYLE = {
   vsAccent: '',                       // '' = follow active design/VS preset | custom hex
   vsFont: 'theme',
   vsEntryAnim: 'slam-split',          // 'slam-split' | 'curtain' | 'zoom-burst' | 'fade'
+  // Active Match Full Studio Customization (1v1 VS Splash Parity!)
+  amStageLayout: 'arena-card',        // 'arena-card' | 'full-bleed' | 'diagonal-clash'
+  amShowTopBar: true,
+  amShowHeroStrip: true,
+  amShowNextBar: true,
+  amShowWatermark: true,
+  amWatermarkOpacity: 8,              // 0..40 %
+  amCenterWidth: 250,                 // 140..380 px
+  amGlobalZoom: 100,                  // 50..260 % (general zoom multiplier / linked control)
+  amCharIdle: 'none',                 // 'none' | 'breathe' | 'float'
+  amCharShadow: 70,                   // 0..100 %
+  amPortraitMode: 'char',             // 'char' | 'avatar-fallback' | 'avatar' | 'custom'
+  amP1Zoom: 100,                      // 40..260 %
+  amP1X: 0,                           // -450..450 px
+  amP1Y: 0,                           // -360..360 px
+  amP1Flip: false,
+  amP1CustomArt: '',
+  amP2Zoom: 100,                      // 40..260 %
+  amP2X: 0,                           // -450..450 px
+  amP2Y: 0,                           // -360..360 px
+  amP2Flip: true,
+  amP2CustomArt: '',
+  amPlateStyle: 'broadcast',          // 'broadcast' | 'blade' | 'glass' | 'minimal' | 'arcade' | 'none'
+  amPlateScale: 100,                  // 65..145 %
+  amPlateWidth: 660,                  // 360..820 px
+  amPlateOpacity: 92,                 // 20..100 %
+  amPlateRadius: 16,                  // 0..32 px
+  amPlateBottom: 28,                  // 0..340 px
+  amPlateBg: '',                      // '' = auto dark/theme contrast
+  amPlateText: '',                    // '' = auto
+  amPlateBorder: '',                  // '' = auto
+  amPlateAccent: '',                  // '' = auto
+  amPlateFlagBg: 'off',               // 'off' | 'fade' | 'full'
+  amShowFtScore: true,
+  amShowTeamTag: true,
+  amShowCharName: true,
+  amVsStyle: 'column',                // 'column' | 'floating' | 'slash' | 'minimal' | 'none'
+  amVsScale: 100,                     // 60..165 %
+  amVsBg: '',                         // '' = auto
+  amVsColor: '',                      // '' = auto
+  amShowRoundPill: true,
+  amShowFormatMeta: true,
   vsElemPos: structuredClone(DEFAULT_TB_ELEM_POS),
   textCfg: structuredClone(DEFAULT_TB_TEXT_CFG)
 };
@@ -656,6 +703,12 @@ export function recomputeTeamBattle(rawTb) {
     activeB
   };
 
+  const ovIn = (base.nextMatchOverride && typeof base.nextMatchOverride === 'object') ? base.nextMatchOverride : {};
+  const nextMatchOverride = {
+    playerAId: teamA.roster.some(p => p.id === ovIn.playerAId) ? ovIn.playerAId : '',
+    playerBId: teamB.roster.some(p => p.id === ovIn.playerBId) ? ovIn.playerBId : ''
+  };
+
   return {
     schemaVersion: 1,
     id: cleanStr(base.id, 48) || makeId('tb'),
@@ -667,6 +720,7 @@ export function recomputeTeamBattle(rawTb) {
     teamA,
     teamB,
     currentMatch,
+    nextMatchOverride,
     history,
     score: {
       teamA: scoreA,
@@ -744,6 +798,13 @@ export function createTeamBattleManager(dataDir) {
     }
     if (patch.currentMatch && typeof patch.currentMatch === 'object') {
       next.currentMatch = { ...next.currentMatch, ...patch.currentMatch };
+    }
+    if (patch.nextMatchOverride !== undefined) {
+      if (patch.nextMatchOverride === null) {
+        next.nextMatchOverride = { playerAId: '', playerBId: '' };
+      } else if (typeof patch.nextMatchOverride === 'object') {
+        next.nextMatchOverride = { ...(next.nextMatchOverride || {}), ...patch.nextMatchOverride };
+      }
     }
     if (patch.matchPoint && typeof patch.matchPoint === 'object') {
       next.matchPoint = { ...(next.matchPoint || {}), ...patch.matchPoint };
@@ -1152,6 +1213,88 @@ export function createTeamBattleManager(dataDir) {
     return persist(next);
   }
 
+  function computeNextMatch(tb) {
+    if (!tb || tb.status === 'completed') return null;
+    const poolA = (tb.teamA?.roster || []).filter(p => p.status !== 'subbed');
+    const poolB = (tb.teamB?.roster || []).filter(p => p.status !== 'subbed');
+    if (!poolA.length || !poolB.length) return null;
+
+    const curAId = tb.currentMatch?.playerAId || poolA[0]?.id || '';
+    const curBId = tb.currentMatch?.playerBId || poolB[0]?.id || '';
+    const ov = tb.nextMatchOverride || {};
+
+    const pickNext = (pool, curId, ovId) => {
+      if (ovId) {
+        const hit = pool.find(p => p.id === ovId);
+        if (hit) return { player: hit, index: pool.indexOf(hit), isOverride: true, isNew: hit.id !== curId };
+      }
+      const curIdx = pool.findIndex(p => p.id === curId);
+      // 1. Prefer next 'ready' player strictly after active player in lineup order
+      for (let i = Math.max(0, curIdx + 1); i < pool.length; i++) {
+        if (pool[i].status === 'ready') return { player: pool[i], index: i, isOverride: false, isNew: true };
+      }
+      // 2. Any other 'ready' player earlier in lineup (e.g. skipped slot)
+      const anyReadyIdx = pool.findIndex(p => p.id !== curId && p.status === 'ready');
+      if (anyReadyIdx >= 0) return { player: pool[anyReadyIdx], index: anyReadyIdx, isOverride: false, isNew: true };
+      // 3. Fallback to strictly next player in order if current is not the last slot
+      if (curIdx >= 0 && curIdx + 1 < pool.length) {
+        return { player: pool[curIdx + 1], index: curIdx + 1, isOverride: false, isNew: true };
+      }
+      return null;
+    };
+
+    const nextA = pickNext(poolA, curAId, ov.playerAId);
+    const nextB = pickNext(poolB, curBId, ov.playerBId);
+    if (!nextA && !nextB) return null;
+
+    const curAIdx = Math.max(0, poolA.findIndex(p => p.id === curAId));
+    const curBIdx = Math.max(0, poolB.findIndex(p => p.id === curBId));
+    const effA = nextA || { player: poolA[curAIdx], index: curAIdx, isOverride: false, isNew: false };
+    const effB = nextB || { player: poolB[curBIdx], index: curBIdx, isOverride: false, isNew: false };
+    const nextNum = Math.max(2, Number(tb.currentMatch?.matchNumber || 1) + 1);
+
+    return {
+      matchNumber: nextNum,
+      roundLabel: `MATCH ${nextNum}`,
+      format: tb.currentMatch?.format || tb.rules?.matchFormat || 'FT3',
+      playerA: structuredClone(effA.player),
+      playerB: structuredClone(effB.player),
+      orderA: effA.index + 1,
+      orderB: effB.index + 1,
+      isNewA: effA.isNew,
+      isNewB: effB.isNew,
+      isOverride: Boolean(effA.isOverride || effB.isOverride),
+      remainingA: poolA.filter(p => p.status === 'ready').length,
+      remainingB: poolB.filter(p => p.status === 'ready').length
+    };
+  }
+
+  function advanceToNextMatch({ playerAId = '', playerBId = '' } = {}) {
+    const nm = computeNextMatch(tbState);
+    const next = structuredClone(tbState);
+    const nextAId = (playerAId && next.teamA.roster.some(p => p.id === playerAId))
+      ? playerAId
+      : (nm?.playerA?.id || next.currentMatch.playerAId);
+    const nextBId = (playerBId && next.teamB.roster.some(p => p.id === playerBId))
+      ? playerBId
+      : (nm?.playerB?.id || next.currentMatch.playerBId);
+    const nextNum = Math.max(Number(next.currentMatch.matchNumber || 1) + 1, (next.history.length || 0) + 1);
+    next.currentMatch = {
+      ...next.currentMatch,
+      matchId: makeId(`m${nextNum}`),
+      matchNumber: nextNum,
+      playerAId: nextAId,
+      playerBId: nextBId,
+      scoreA: 0,
+      scoreB: 0,
+      roundLabel: `MATCH ${nextNum}`,
+      state: 'pending'
+    };
+    // Clear override after advancing so the following match auto-computes logically
+    next.nextMatchOverride = { playerAId: '', playerBId: '' };
+    return persist(next);
+  }
+
   /**
    * Builds a clean live snapshot payload for OBS (Scorebar and/or VS Splash)
    * without leaking internal transient fields.
@@ -1168,6 +1311,7 @@ export function createTeamBattleManager(dataDir) {
       ...structuredClone(tb),
       activePlayerA: structuredClone(pA),
       activePlayerB: structuredClone(pB),
+      nextMatch: computeNextMatch(tb),
       publishedAt: Date.now()
     };
   }
@@ -1181,6 +1325,7 @@ export function createTeamBattleManager(dataDir) {
     reorderPlayer,
     substitutePlayer,
     selectMatchup,
+    advanceToNextMatch,
     recordMatchResult,
     adjustTeamScore,
     cycleActivePlayer,

@@ -786,6 +786,7 @@
     showCommentators: false,
     showSeed: false,
     showPronouns: true,
+    showHandle: true,
     showStockIcon: true,
     showVariant: true,
     showStage: false,
@@ -1488,7 +1489,7 @@
       ? ['', ...charsList.map(c => typeof c === 'string' ? c : c.name)]
       : T8_CHARS;
     const html = names.map(ch => `<option value="${ch.replace(/"/g, '&quot;')}">${ch || '— None —'}</option>`).join('');
-    for (const id of ['p1-char', 'p2-char', 'p1-char2', 'p2-char2', 'p1-partner-char', 'p2-partner-char', 'vs-c-p1-char', 'vs-c-p2-char', 'sel-vs-mu-char']) {
+    for (const id of ['p1-char', 'p2-char', 'p1-char2', 'p2-char2', 'p1-partner-char', 'p2-partner-char', 'vs-pc-p1-char', 'vs-pc-p2-char', 'sel-vs-mu-char']) {
       const el = $(id);
       if (!el) continue;
       const cur = el.value;
@@ -1599,13 +1600,15 @@
     if ($('p2-char-label')) $('p2-char-label').textContent = charLabelText;
 
     // Adapt Round Control checkboxes: ONLY show toggles relevant to the active game!
+    // Meta Strip & Pronouns are Smash-only; non-Smash shows inline @Handle inside player bars.
     if ($('wrap-chk-chars')) $('wrap-chk-chars').style.display = isSmash ? 'none' : '';
-    if ($('wrap-chk-meta-strip')) $('wrap-chk-meta-strip').style.display = isSmash ? 'none' : '';
+    if ($('wrap-chk-handle')) $('wrap-chk-handle').style.display = isSmash ? 'none' : '';
+    if ($('wrap-chk-meta-strip')) $('wrap-chk-meta-strip').style.display = isSmash ? '' : 'none';
     if ($('wrap-chk-stock')) $('wrap-chk-stock').style.display = isSmash ? '' : 'none';
     if ($('wrap-chk-stage')) $('wrap-chk-stage').style.display = isSmash ? '' : 'none';
     if ($('wrap-chk-variant')) $('wrap-chk-variant').style.display = (is2xko || isCotw || isAvatar || isMk1) ? '' : 'none';
     if ($('lbl-chk-variant')) $('lbl-chk-variant').textContent = profile.variantLabel || 'Style';
-    if ($('wrap-chk-pronouns')) $('wrap-chk-pronouns').style.display = (isSmash || showMetaExtras) ? '' : 'none';
+    if ($('wrap-chk-pronouns')) $('wrap-chk-pronouns').style.display = isSmash ? '' : 'none';
 
     // Contextual Stage / Event Bar inputs inside Round Control
     const showStageInput = isSmash;
@@ -1655,19 +1658,11 @@
         }
       }
 
-      // Compact competitive meta row:
-      // - Smash: Seed + Pronouns (2 cols, @Handle hidden because Smash HUD has no @Handle)
-      // - Non-Smash: Seed + Pronouns + @Handle (3 cols)
+      // Compact competitive meta row: Seed + Pronouns + @Handle (available across all games, including Smash Meta Strip!)
       if (compRow) {
-        if (isSmash) {
-          compRow.style.gridTemplateColumns = '66px 1fr';
-          if (wrapPronouns) wrapPronouns.style.display = 'block';
-          if (wrapHandle) wrapHandle.style.display = 'none';
-        } else {
-          compRow.style.gridTemplateColumns = '60px 88px 1fr';
-          if (wrapPronouns) wrapPronouns.style.display = 'block';
-          if (wrapHandle) wrapHandle.style.display = 'block';
-        }
+        compRow.style.gridTemplateColumns = '60px 88px 1fr';
+        if (wrapPronouns) wrapPronouns.style.display = 'block';
+        if (wrapHandle) wrapHandle.style.display = 'block';
       }
 
       // SSBU Doubles 2v2 Teammate Block (ONLY visible in Smash Doubles 2v2!)
@@ -1842,6 +1837,7 @@
   function renderFlagTrigger(side, slot, code) {
     const ico = $(`ico-${side}-${slot}`);
     const lbl = $(`lbl-${side}-${slot}`);
+    if (!ico || !lbl) return;
     const item = code ? FLAGS_MAP[String(code).toUpperCase()] : null;
     if (item) {
       ico.innerHTML = item.svg;
@@ -1871,6 +1867,10 @@
         flag: customFlagPickerCtx.flag || '',
         region: customFlagPickerCtx.region || ''
       };
+    }
+    if (side === 'vs-pc-p1' || side === 'vs-pc-p2') {
+      const active = getActiveVs1v1Match();
+      return active[side === 'vs-pc-p1' ? 'p1' : 'p2'] || {};
     }
     if (side === 'p1-partner' || side === 'p2-partner') {
       const base = state[side.slice(0, 2)] || {};
@@ -1907,6 +1907,11 @@
     if (side === '__custom__' && customFlagPickerCtx) {
       customFlagPickerCtx[slot] = code;
       try { customFlagPickerCtx.onCommit?.(slot, code); } catch {}
+      return;
+    }
+    if (side === 'vs-pc-p1' || side === 'vs-pc-p2') {
+      const pKey = side === 'vs-pc-p1' ? 'p1' : 'p2';
+      commitVs1v1MatchPatch({ [pKey]: { [slot]: code } }, true);
       return;
     }
     if (side === 't8-p1' || side === 't8-p2') {
@@ -2414,7 +2419,7 @@
          </div>`;
     const cBorderCol = pv.cborder || pv.p1;
     const t8MetaHtml = t.id === 't8-pro-meta-strip'
-      ? `<div class="mt-meta-mini p1">SEED 1 · @P1</div><div class="mt-meta-mini p2">@P2 · SEED 2</div><div class="mt-bottom-mini">TOURNAMENT LIVE</div>`
+      ? `<div class="mt-bottom-mini">TOURNAMENT LIVE</div>`
       : '';
 
     return `
@@ -2640,14 +2645,15 @@
       playersDb.unshift(moved);
       renderPlayersDb();
     }
-    if (slotKey === 'vs-c-p1' || slotKey === 'vs-c-p2') {
-      const baseSide = slotKey === 'vs-c-p1' ? 'p1' : 'p2';
+    if (slotKey === 'vs-pc-p1' || slotKey === 'vs-pc-p2' || slotKey === 'vs-c-p1' || slotKey === 'vs-c-p2') {
+      const baseSide = slotKey.endsWith('p1') ? 'p1' : 'p2';
       const prof = lookupPlayerProfile(p.name);
       const nextAvatar = p.avatar || prof?.avatar || '';
-      const charSel = $(`${slotKey}-char`);
+      const charSel = $(`vs-pc-${baseSide}-char`);
+      const active = getActiveVs1v1Match();
       const nextChar = (p.character && hasSelectOption(charSel, p.character))
         ? p.character
-        : (p.character || state.vs?.customMatch?.[baseSide]?.character || '');
+        : (p.character || active[baseSide]?.character || '');
       const patch = {
         name: p.name,
         sponsor: p.sponsor || '',
@@ -2659,8 +2665,8 @@
       if (p.pronouns) patch.pronouns = p.pronouns;
       if (p.handle) patch.handle = p.handle;
       if (p.seed) patch.seed = String(p.seed);
-      commitState({ vs: { customMatch: { [baseSide]: patch } } }, true);
-      if ($(`${slotKey}-name`)) $(`${slotKey}-name`).value = p.name;
+      commitVs1v1MatchPatch({ [baseSide]: patch }, true);
+      if ($(`vs-pc-${baseSide}-name`)) $(`vs-pc-${baseSide}-name`).value = p.name;
       if (charSel && hasSelectOption(charSel, nextChar)) charSel.value = nextChar;
       closePlayerPopover();
       toast(`VS ${baseSide.toUpperCase()} → ${p.sponsor ? `[${p.sponsor}] ` : ''}${p.name}`);
@@ -2793,6 +2799,7 @@
     $('chk-chars').checked = Boolean(state.showCharacters);
     $('chk-casters').checked = Boolean(state.showCommentators);
     if ($('chk-meta-strip')) $('chk-meta-strip').checked = Boolean(state.showMetaStrip);
+    if ($('chk-handle')) $('chk-handle').checked = state.showHandle !== false;
     if ($('chk-bottom-bar')) $('chk-bottom-bar').checked = Boolean(state.showBottomBar);
     if ($('chk-seed')) $('chk-seed').checked = Boolean(state.showSeed);
     if ($('chk-seed-sync-sb')) $('chk-seed-sync-sb').checked = Boolean(state.showSeed);
@@ -3245,7 +3252,7 @@
     $('save-p1-partner')?.addEventListener('click', () => savePlayer(getPartnerDraft('p1')));
     $('save-p2-partner')?.addEventListener('click', () => savePlayer(getPartnerDraft('p2')));
     document.addEventListener('mousedown', (e) => {
-      if (comboOpenSide && !e.target.closest(`#${comboOpenSide}-combo`)) closePlayerPopover();
+      if (comboOpenSide && !(e.target && typeof e.target.closest === 'function' && e.target.closest(`#${comboOpenSide}-combo`))) closePlayerPopover();
     });
 
     // Center controls
@@ -3280,9 +3287,20 @@
     $('chk-chars').addEventListener('change', (e) => commitState({ showCharacters: e.target.checked }, true));
     $('chk-casters').addEventListener('change', (e) => commitState({ showCommentators: e.target.checked }, true));
     $('chk-meta-strip')?.addEventListener('change', (e) => commitState({ showMetaStrip: e.target.checked }, true));
+    $('chk-handle')?.addEventListener('change', (e) => commitState({ showHandle: e.target.checked }, true));
     $('chk-bottom-bar')?.addEventListener('change', (e) => commitState({ showBottomBar: e.target.checked }, true));
-    $('chk-seed')?.addEventListener('change', (e) => commitState({ showSeed: e.target.checked }, true));
-    $('chk-pronouns')?.addEventListener('change', (e) => commitState({ showPronouns: e.target.checked }, true));
+    $('chk-seed')?.addEventListener('change', (e) => {
+      const isSm = resolveGameProfile(state.theme).id === 'ssbu';
+      const patch = { showSeed: e.target.checked };
+      if (isSm && e.target.checked && !state.showMetaStrip) patch.showMetaStrip = true;
+      commitState(patch, true);
+    });
+    $('chk-pronouns')?.addEventListener('change', (e) => {
+      const isSm = resolveGameProfile(state.theme).id === 'ssbu';
+      const patch = { showPronouns: e.target.checked };
+      if (isSm && e.target.checked && !state.showMetaStrip) patch.showMetaStrip = true;
+      commitState(patch, true);
+    });
     $('chk-variant')?.addEventListener('change', (e) => commitState({ showVariant: e.target.checked }, true));
     $('chk-stock')?.addEventListener('change', (e) => commitState({ showStockIcon: e.target.checked }, true));
     $('chk-stage')?.addEventListener('change', (e) => commitState({ showStage: e.target.checked }, true));
@@ -3506,7 +3524,7 @@
       navigator.clipboard?.writeText(repoUrl).then(() => toast('📋 GitHub link copied')).catch(() => toast(repoUrl));
     });
     $('btn-share-copy-post')?.addEventListener('click', () => {
-      const msg = 'FGC Open Scorebars v2.9.0 — 100% free & open-source OBS broadcast suite for fighting game tournaments (92 Scorebars, 48 VS Splashes, Team Battle Mode, Live Brackets, 38 Results & Winner 1P, Live SFX & Start.gg/Challonge sync) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
+      const msg = 'FGC Open Scorebars v2.9.1 — 100% free & open-source OBS broadcast suite for fighting game tournaments (92 Scorebars, 48 VS Splashes, Team Battle Mode, Live Brackets, 38 Results & Winner 1P, Live SFX & Start.gg/Challonge sync) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
       navigator.clipboard?.writeText(msg).then(() => toast('📢 Share text copied to clipboard')).catch(() => toast(msg));
     });
 
@@ -6996,10 +7014,23 @@
       'flags':    { pane: 'plates',   card: 'vs-card-flags',    label: '🏳️ Plates Order & Flags' },
       'h2h':      { pane: 'header',   card: 'vs-card-brand',    label: '📊 Head-to-Head Pill' },
       'logo':     { pane: 'header',   card: 'vs-card-brand',    label: '🏷️ Event Logo' },
-      'subtitle': { pane: 'header',   card: 'vs-card-header',   label: '📝 Event Footer Text' }
+      'subtitle': { pane: 'header',   card: 'vs-card-header',   label: '📝 Event Footer Text' },
+      'tb-1v1-bar': { pane: 'header', card: 'vs-tb-1v1-bridge', label: '🛡️ Team Battle · Siguiente Combate' }
     };
     const info = MAP[elKey];
     if (!info) return;
+    if (elKey === 'tb-1v1-bar') {
+      const bridge = $('vs-tb-1v1-bridge');
+      if (bridge) {
+        bridge.classList.remove('tb-box-pulse');
+        void bridge.offsetWidth;
+        bridge.classList.add('tb-box-pulse');
+        bridge.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if ($('vs-sel-label')) $('vs-sel-label').textContent = `🎯 ${customLabel || info.label}`;
+      if ($('btn-vs-clear-sel')) $('btn-vs-clear-sel').style.display = 'inline-flex';
+      return;
+    }
     vsSelectedEl = elKey;
     // Switch VS Inspector Tab cleanly
     $('vs-insp-tabs')?.querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b.dataset.vspane === info.pane));
@@ -7306,7 +7337,7 @@
     if ($('chk-vs-mu-seeds')) $('chk-vs-mu-seeds').checked = vs.matchupShowSeeds !== false;
     if ($('chk-vs-mu-handles')) $('chk-vs-mu-handles').checked = vs.matchupShowHandles !== false;
     renderMatchupFramingUI(vs);
-    syncSeg('seg-vs-source', vs.source);
+    syncSeg('seg-vs-source', vs.source === 'custom' ? 'next' : (vs.source || 'current'));
     syncSeg('seg-vs-avatar', vs.avatarMode);
     syncSeg('seg-vs-bg', vs.bgMode);
     syncSeg('seg-vs-pat', vs.pattern || 'theme');
@@ -7344,21 +7375,22 @@
       c.classList.toggle('active', c.dataset.vsDesign === vs.design);
     });
 
-    $('vs-next-bar').classList.toggle('visible', !isMu2x2 && effMode !== 'team-battle' && vs.source === 'next');
-    $('vs-custom-bar').classList.toggle('visible', !isMu2x2 && effMode !== 'team-battle' && vs.source === 'custom');
+    $('vs-next-bar')?.classList.toggle('visible', !isMu2x2 && effMode !== 'team-battle' && vs.source === 'next');
 
-    if (vs.nextMatch?.p1?.name) {
-      $('vs-next-summary').textContent = `${vs.nextMatch.roundText || 'UP NEXT'} · ${vs.nextMatch.p1.name} vs ${vs.nextMatch.p2.name}`;
+    const tbLiveSnap = state.scorebarMode === 'team-battle' ? (state.teamBattleLive?.vs || state.teamBattleLive?.scorebar) : null;
+    if (tbLiveSnap?.nextMatch?.playerA?.name && tbLiveSnap?.nextMatch?.playerB?.name && !vs.nextMatch?.manualOverride) {
+      const nm = tbLiveSnap.nextMatch;
+      $('vs-next-summary').textContent = `🛡️ TEAM BATTLE · ${nm.roundLabel || `MATCH ${nm.matchNumber}`} · #${nm.orderA} ${nm.playerA.name}${nm.playerA.character ? ` (${nm.playerA.character})` : ''} vs #${nm.orderB} ${nm.playerB.name}${nm.playerB.character ? ` (${nm.playerB.character})` : ''}`;
+    } else if (vs.nextMatch?.p1?.name || vs.nextMatch?.p2?.name) {
+      $('vs-next-summary').textContent = `${vs.nextMatch.roundText || 'UP NEXT'} · ${vs.nextMatch.p1?.name || 'PLAYER 1'} vs ${vs.nextMatch.p2?.name || 'PLAYER 2'}`;
+    } else if (tbLiveSnap) {
+      $('vs-next-summary').textContent = '🛡️ Team Battle active — currently on the final lineup match (no more queued players).';
     } else {
-      $('vs-next-summary').textContent = 'Connect a Start.gg / Challonge / Demo tournament and click Pull Next Set from Queue.';
+      $('vs-next-summary').textContent = 'Connect a Start.gg / Challonge / Demo tournament and click Pull Next Set from Queue — or edit players directly below in Players & Characters.';
     }
+    window.FGC_TB_PANEL?.renderVs1v1BridgeBar?.();
 
-    const cm = vs.customMatch || DEFAULT_VS.customMatch;
-    setIfNotFocused($('vs-c-round'), cm.round);
-    setIfNotFocused($('vs-c-p1-name'), cm.p1?.name);
-    setIfNotFocused($('vs-c-p2-name'), cm.p2?.name);
-    if ($('vs-c-p1-char')) $('vs-c-p1-char').value = cm.p1?.character || '';
-    if ($('vs-c-p2-char')) $('vs-c-p2-char').value = cm.p2?.character || '';
+    syncVsPlayersAndCharsUI(vs);
 
     // Backdrop & Pattern
     $('vs-bg1').value = vs.bgColor1 || '#f5b800';
@@ -7558,15 +7590,26 @@
     $('rng-vs-h2hY').value = vs.h2hOffsetY ?? 84;
     $('val-vs-h2hY').textContent = `${vs.h2hOffsetY ?? 84} px`;
 
-    // Character Framing & Custom 1v1 Images
+    // Character Framing & Visual Render Source (Character Render vs Optional Custom Image)
     for (const side of ['p1', 'p2']) {
       const customUrl = side === 'p1' ? (vs.p1CustomImage || '') : (vs.p2CustomImage || '');
+      const hasCustom = Boolean(customUrl);
+      const effArtMode = hasCustom ? 'custom' : (vsArtUiPref[side] === 'custom' ? 'custom' : 'character');
+      const seg = $(`seg-vs-${side}-artmode`);
+      seg?.querySelectorAll('button[data-artmode]').forEach(b => {
+        b.classList.toggle('active-chip', b.dataset.artmode === effArtMode);
+      });
+      const charRow = $(`vs-${side}-char-row`);
       const row = $(`vs-${side}-custom-row`);
+      if (charRow) charRow.style.display = effArtMode === 'character' ? 'flex' : 'none';
+      if (row) {
+        row.style.display = effArtMode === 'custom' ? 'flex' : 'none';
+        row.classList.toggle('has-custom', hasCustom);
+      }
       const thumb = $(`vs-${side}-custom-thumb`);
       const empty = $(`vs-${side}-custom-empty`);
       const status = $(`vs-${side}-custom-status`);
       const clearBtn = $(`btn-vs-${side}-art-clear`);
-      if (row) row.classList.toggle('has-custom', Boolean(customUrl));
       if (thumb) {
         if (customUrl) {
           if (thumb.getAttribute('src') !== customUrl) thumb.src = customUrl;
@@ -7580,7 +7623,7 @@
       if (status) {
         status.textContent = customUrl
           ? tr('✅ Custom 1v1 image active')
-          : tr('Using active game character render');
+          : tr('Upload PNG/WebP or pick from Gallery');
       }
       if (clearBtn) clearBtn.style.display = customUrl ? 'inline-flex' : 'none';
     }
@@ -7611,6 +7654,8 @@
 
     const isCustomActive = isCustomPackGameId(vs.game);
     if ($('vs-pack-select-wrap')) $('vs-pack-select-wrap').style.display = isCustomActive ? 'none' : '';
+    if ($('vs-pc-pack-wrap')) $('vs-pc-pack-wrap').style.display = isCustomActive ? 'none' : '';
+    if ($('vs-pc-custompack-badge')) $('vs-pc-custompack-badge').style.display = isCustomActive ? '' : 'none';
     if ($('btn-dl-pack')) $('btn-dl-pack').style.display = isCustomActive ? 'none' : '';
     if ($('btn-clear-pack')) $('btn-clear-pack').style.display = isCustomActive ? 'none' : '';
     if ($('vs-pack-source-note')) {
@@ -7624,14 +7669,263 @@
 
     if ($('vs-game-select')?.options.length && vs.game) {
       $('vs-game-select').value = vs.game;
+      if ($('vs-pc-game')?.options.length) $('vs-pc-game').value = vs.game;
       const wantPack = isCustomActive ? 'custom' : (vs.pack || 'full');
       const wantKey = `${vs.game}/${wantPack}`;
       if ((activeRoster.game !== vs.game || activeRoster.pack !== wantPack) && rosterLoadingKey !== wantKey && !failedRosterKeys.has(wantKey)) {
         syncPackSelectForGame(vs.game, wantPack);
         loadActiveRoster(vs.game, wantPack);
+      } else if ($('vs-pc-pack')?.options.length && $('vs-pack-select')?.value) {
+        $('vs-pc-pack').value = $('vs-pack-select').value;
       }
     }
     if (activeRoster.characters?.length || isCustomActive) renderRosterStrip();
+  }
+
+  /* =========================================================================
+     UNIFIED 1v1 VS PLAYERS & CHARACTERS CONTROLLER (LIVE + QUEUE!)
+     Allows editing active 1v1 player metadata, character, game & render pack
+     directly inside VS Splash -> Players & Characters without needing Custom tab.
+     ========================================================================= */
+  const vsArtUiPref = { p1: 'character', p2: 'character' };
+
+  function getActiveVs1v1Match() {
+    const vs = state.vs || {};
+    const src = vs.source || 'current';
+    const tbLive = state.scorebarMode === 'team-battle' ? (state.teamBattleLive?.vs || state.teamBattleLive?.scorebar) : null;
+    if (src === 'next') {
+      if (tbLive?.nextMatch?.playerA?.name && tbLive?.nextMatch?.playerB?.name && !vs.nextMatch?.manualOverride) {
+        const nm = tbLive.nextMatch;
+        return {
+          target: 'next',
+          fromTeamBattle: true,
+          tbOverridden: false,
+          round: nm.roundLabel || `MATCH ${nm.matchNumber || 2}`,
+          format: nm.format || tbLive.rules?.matchFormat || state.format || 'FT3',
+          p1: {
+            name: nm.playerA.name,
+            sponsor: nm.playerA.sponsor || '',
+            flag: nm.playerA.flag || tbLive.teamA?.flag || '',
+            region: nm.playerA.region || tbLive.teamA?.region || '',
+            character: nm.playerA.character || '',
+            avatar: nm.playerA.avatar || '',
+            seed: nm.orderA ? String(nm.orderA) : '',
+            bracket: '',
+            handle: '',
+            pronouns: ''
+          },
+          p2: {
+            name: nm.playerB.name,
+            sponsor: nm.playerB.sponsor || '',
+            flag: nm.playerB.flag || tbLive.teamB?.flag || '',
+            region: nm.playerB.region || tbLive.teamB?.region || '',
+            character: nm.playerB.character || '',
+            avatar: nm.playerB.avatar || '',
+            seed: nm.orderB ? String(nm.orderB) : '',
+            bracket: '',
+            handle: '',
+            pronouns: ''
+          }
+        };
+      }
+      if (vs.nextMatch?.p1 || vs.nextMatch?.p2) {
+        return {
+          target: 'next',
+          fromTeamBattle: false,
+          tbOverridden: Boolean(tbLive?.nextMatch?.playerA?.name && vs.nextMatch?.manualOverride),
+          round: vs.nextMatch.roundText || vs.nextMatch.round || state.round || 'UP NEXT',
+          format: vs.nextMatch.format ?? state.format ?? 'FT3',
+          p1: vs.nextMatch.p1 || {},
+          p2: vs.nextMatch.p2 || {}
+        };
+      }
+      return {
+        target: 'next',
+        fromTeamBattle: false,
+        tbOverridden: false,
+        uninitializedQueue: true,
+        round: state.round || 'UP NEXT',
+        format: state.format || 'FT3',
+        p1: state.p1 || {},
+        p2: state.p2 || {}
+      };
+    }
+    if (src === 'custom' && vs.customMatch) {
+      return {
+        target: 'custom',
+        fromTeamBattle: false,
+        tbOverridden: false,
+        round: vs.customMatch.round || 'GRAND FINALS',
+        format: vs.customMatch.format ?? state.format ?? 'FT3',
+        p1: vs.customMatch.p1 || state.p1 || {},
+        p2: vs.customMatch.p2 || state.p2 || {}
+      };
+    }
+    return {
+      target: 'current',
+      fromTeamBattle: false,
+      tbOverridden: false,
+      round: state.round || 'ROUND 1',
+      format: state.format || '',
+      p1: state.p1 || {},
+      p2: state.p2 || {}
+    };
+  }
+
+  function commitVs1v1MatchPatch({ round, format, p1, p2, swap = false } = {}, immediate = false) {
+    const active = getActiveVs1v1Match();
+    if (active.target === 'current') {
+      const patch = {};
+      if (swap) {
+        patch.p1 = structuredClone(state.p2 || {});
+        patch.p2 = structuredClone(state.p1 || {});
+      } else {
+        if (round !== undefined) patch.round = round;
+        if (format !== undefined) patch.format = format;
+        if (p1) patch.p1 = p1;
+        if (p2) patch.p2 = p2;
+      }
+      commitState(patch, immediate);
+      return;
+    }
+    if (active.target === 'custom') {
+      const cm = state.vs?.customMatch || DEFAULT_VS.customMatch;
+      const patch = swap
+        ? { p1: structuredClone(cm.p2 || {}), p2: structuredClone(cm.p1 || {}) }
+        : {
+          ...(round !== undefined ? { round } : {}),
+          ...(format !== undefined ? { format } : {}),
+          ...(p1 ? { p1 } : {}),
+          ...(p2 ? { p2 } : {})
+        };
+      commitState({ vs: { customMatch: patch } }, immediate);
+      return;
+    }
+    // target === 'next' (Queue / Up Next — completely independent from Live Scorebar!)
+    const needsFullInit = !state.vs?.nextMatch || active.fromTeamBattle || swap;
+    if (needsFullInit) {
+      const baseP1 = structuredClone(active.p1 || {});
+      const baseP2 = structuredClone(active.p2 || {});
+      const nextP1 = swap ? baseP2 : (p1 ? { ...baseP1, ...p1 } : baseP1);
+      const nextP2 = swap ? baseP1 : (p2 ? { ...baseP2, ...p2 } : baseP2);
+      const fullNext = {
+        ...(state.vs?.nextMatch && !active.fromTeamBattle ? state.vs.nextMatch : {}),
+        roundText: round !== undefined ? round : active.round,
+        format: format !== undefined ? format : active.format,
+        ...(active.fromTeamBattle ? { manualOverride: true } : {}),
+        p1: nextP1,
+        p2: nextP2
+      };
+      commitState({ vs: { nextMatch: fullNext } }, immediate);
+    } else {
+      const nextPatch = {};
+      if (round !== undefined) nextPatch.roundText = round;
+      if (format !== undefined) nextPatch.format = format;
+      if (p1) nextPatch.p1 = p1;
+      if (p2) nextPatch.p2 = p2;
+      commitState({ vs: { nextMatch: nextPatch } }, immediate);
+    }
+  }
+
+  let lastVsPcSourceSig = '';
+  function syncVsPlayersAndCharsUI(vs, forceInputs = false) {
+    const active = getActiveVs1v1Match();
+    const srcSig = `${active.target}|${active.fromTeamBattle ? 'tb' : 'std'}|${state.vs?.nextMatch?.setId || ''}`;
+    const sourceSwitched = forceInputs || (lastVsPcSourceSig !== '' && lastVsPcSourceSig !== srcSig);
+    lastVsPcSourceSig = srcSig;
+    if (sourceSwitched && comboOpenSide && comboOpenSide.startsWith('vs-pc-')) {
+      closePlayerPopover();
+    }
+    const setField = (el, val) => {
+      if (!el) return;
+      if (sourceSwitched) el.value = val ?? '';
+      else setIfNotFocused(el, val);
+    };
+    const pill = $('vs-pc-source-pill');
+    if (pill) {
+      pill.classList.remove('is-live', 'is-queue', 'is-tb');
+      if (active.target === 'current') {
+        pill.textContent = tr('🎮 Live Match (Synced with Scorebar)');
+        pill.classList.add('is-live');
+      } else if (active.fromTeamBattle) {
+        pill.textContent = tr('🛡️ Queue: Team Battle Next Match');
+        pill.classList.add('is-tb');
+      } else if (active.tbOverridden) {
+        pill.textContent = tr('⏭ Queue: Custom Override (Independent)');
+        pill.classList.add('is-queue');
+      } else {
+        pill.textContent = tr('⏭ Queue / Up Next (Independent of Scorebar)');
+        pill.classList.add('is-queue');
+      }
+    }
+    if ($('btn-vs-pc-tb-reset')) {
+      $('btn-vs-pc-tb-reset').style.display = active.tbOverridden ? 'inline-flex' : 'none';
+    }
+
+    setField($('vs-pc-round'), active.round || '');
+    const fmtSel = $('vs-pc-format');
+    if (fmtSel) {
+      const fVal = String(active.format || '');
+      if (fVal && !hasSelectOption(fmtSel, fVal)) {
+        const opt = document.createElement('option');
+        opt.value = fVal;
+        opt.textContent = fVal;
+        fmtSel.appendChild(opt);
+      }
+      fmtSel.value = fVal;
+    }
+
+    const game = vs.game || 'tekken8';
+    const pack = isCustomPackGameId(game) ? 'custom' : (vs.pack || 'full');
+    const rev = Number(vs.assetVersion || 0);
+
+    for (const side of ['p1', 'p2']) {
+      const p = active[side] || {};
+      const pref = `vs-pc-${side}`;
+      setField($(`${pref}-sponsor`), p.sponsor || '');
+      setField($(`${pref}-name`), p.name || '');
+      setField($(`${pref}-seed`), p.seed != null ? String(p.seed) : '');
+      setField($(`${pref}-handle`), p.handle || '');
+      setField($(`${pref}-pronouns`), p.pronouns || '');
+      const brSel = $(`${pref}-bracket`);
+      if (brSel) brSel.value = p.bracket || '';
+      renderFlagTrigger(pref, 'flag', p.flag || '');
+      renderFlagTrigger(pref, 'region', p.region || '');
+
+      const chSel = $(`${pref}-char`);
+      const charVal = String(p.character || '');
+      if (chSel) {
+        if (charVal && !hasSelectOption(chSel, charVal)) {
+          const opt = document.createElement('option');
+          opt.value = charVal;
+          opt.textContent = charVal;
+          chSel.appendChild(opt);
+        }
+        chSel.value = charVal;
+      }
+
+      const chThumb = $(`vs-${side}-char-thumb`);
+      const chEmpty = $(`vs-${side}-char-empty`);
+      const chClr = $(`btn-vs-pc-${side}-char-clr`);
+      if (chClr) chClr.style.display = charVal ? 'inline-flex' : 'none';
+      if (chThumb && chEmpty) {
+        if (charVal && isHttp) {
+          const url = `/api/assets/render?game=${encodeURIComponent(game)}&pack=${encodeURIComponent(pack)}&char=${encodeURIComponent(charVal)}${rev > 0 ? `&rev=${rev}` : ''}`;
+          if (chThumb.getAttribute('src') !== url) {
+            chThumb.onerror = () => { chThumb.style.display = 'none'; chEmpty.style.display = 'inline'; };
+            chThumb.onload = () => { chThumb.style.display = 'block'; chEmpty.style.display = 'none'; };
+            chThumb.src = url;
+          } else if (chThumb.complete && chThumb.naturalWidth > 0) {
+            chThumb.style.display = 'block';
+            chEmpty.style.display = 'none';
+          }
+        } else {
+          chThumb.style.display = 'none';
+          chThumb.removeAttribute('src');
+          chEmpty.style.display = 'inline';
+        }
+      }
+    }
   }
 
   function isCustomPackGameId(id) {
@@ -7726,9 +8020,15 @@
     const g = list.find(x => x.id === gameId);
     const packs = g?.packs?.length ? g.packs : [{ id: isCustomPackGameId(gameId) ? 'custom' : 'full', name: isCustomPackGameId(gameId) ? 'Custom Pack' : 'Full Renders', cachedCount: 0 }];
     const sel = $('vs-pack-select');
-    sel.innerHTML = packs.map(p => `<option value="${p.id}">${p.name}${p.cachedCount ? ` (${p.cachedCount} cached)` : ''}</option>`).join('');
+    const packOptsHtml = packs.map(p => `<option value="${p.id}">${p.name}${p.cachedCount ? ` (${p.cachedCount} cached)` : ''}</option>`).join('');
+    sel.innerHTML = packOptsHtml;
     const chosen = packs.some(p => p.id === preferredPack) ? preferredPack : (g?.defaultPack || packs[0].id);
     sel.value = chosen;
+    const pcPackSel = $('vs-pc-pack');
+    if (pcPackSel) {
+      pcPackSel.innerHTML = packOptsHtml;
+      pcPackSel.value = chosen;
+    }
     return chosen;
   }
 
@@ -7745,15 +8045,26 @@
       sel.innerHTML = gameOptsHtml;
       const activeGame = state.vs?.game || 'tekken8';
       if (allList.some(g => g.id === activeGame)) sel.value = activeGame;
+      const pcGameSel = $('vs-pc-game');
+      if (pcGameSel) {
+        pcGameSel.innerHTML = gameOptsHtml;
+        if (allList.some(g => g.id === activeGame)) pcGameSel.value = activeGame;
+      }
       const muGameSel = $('vs-mu-game');
       if (muGameSel) {
         muGameSel.innerHTML = gameOptsHtml;
         if (allList.some(g => g.id === activeGame)) muGameSel.value = activeGame;
       }
       const chosenPack = syncPackSelectForGame(sel.value, state.vs?.pack || (isCustomPackGameId(sel.value) ? 'custom' : 'full'));
-      if (includeAll && $('btn-load-all-games')) {
-        $('btn-load-all-games').textContent = `${data.totalCatalogGames} Games Loaded`;
-        $('btn-load-all-games').disabled = true;
+      if (includeAll) {
+        if ($('btn-load-all-games')) {
+          $('btn-load-all-games').textContent = `${data.totalCatalogGames} Games Loaded`;
+          $('btn-load-all-games').disabled = true;
+        }
+        if ($('btn-vs-pc-allgames')) {
+          $('btn-vs-pc-allgames').textContent = `${data.totalCatalogGames} ✓`;
+          $('btn-vs-pc-allgames').disabled = true;
+        }
       }
       // Also populate Tournament Results game/pack selectors (including Custom Packs!)
       const resSel = $('res-game-select');
@@ -7766,6 +8077,7 @@
       }
       renderCustomPacksList();
       await loadActiveRoster(sel.value, chosenPack);
+      window.FGC_TB_PANEL?.onPlayersDbUpdate?.();
     } catch {}
   }
 
@@ -7786,8 +8098,7 @@
       populateCharSelects(activeRoster.characters, activeRoster.gameName);
       $('p1-char').value = state.p1?.character || '';
       $('p2-char').value = state.p2?.character || '';
-      if ($('vs-c-p1-char')) $('vs-c-p1-char').value = state.vs?.customMatch?.p1?.character || '';
-      if ($('vs-c-p2-char')) $('vs-c-p2-char').value = state.vs?.customMatch?.p2?.character || '';
+      syncVsPlayersAndCharsUI({ ...DEFAULT_VS, ...(state.vs || {}) });
       renderMatchupFramingUI({ ...DEFAULT_VS, ...(state.vs || {}) });
       if ($('vs-cache-status')) {
         if (activeRoster.isCustomPack) {
@@ -7806,14 +8117,8 @@
   }
 
   function getActiveVsChars() {
-    const src = state.vs?.source || 'current';
-    if (src === 'custom') {
-      return { p1: state.vs?.customMatch?.p1?.character || '', p2: state.vs?.customMatch?.p2?.character || '' };
-    }
-    if (src === 'next' && state.vs?.nextMatch?.p1) {
-      return { p1: state.vs.nextMatch.p1.character || '', p2: state.vs.nextMatch.p2?.character || '' };
-    }
-    return { p1: state.p1?.character || '', p2: state.p2?.character || '' };
+    const active = getActiveVs1v1Match();
+    return { p1: active.p1?.character || '', p2: active.p2?.character || '' };
   }
 
   function renderRosterStrip(force = false) {
@@ -8254,6 +8559,8 @@
         window.FGC_TB_PANEL?.selectElement?.(msg.element, msg.label);
       } else if (msg.type === 'tb-drag-patch' && msg.elemKey && msg.pos) {
         window.FGC_TB_PANEL?.handleVsDragPatch?.(msg.elemKey, msg.pos, Boolean(msg.commit));
+      } else if (msg.type === 'tb-am-art-patch' && msg.patch) {
+        window.FGC_TB_PANEL?.handleAmArtPatch?.(msg.side, msg.patch, Boolean(msg.commit));
       } else if (msg.type === 'tb-sb-drag-patch') {
         window.FGC_TB_PANEL?.handleSbDragPatch?.(msg.offsetX, msg.offsetY, Boolean(msg.commit));
       } else if (msg.type === 'vs-drag-patch' && msg.patch) {
@@ -8801,52 +9108,96 @@
       commitState({ vs: { source: 'next', nextMatch: enrichSetForVs(cand) } }, true);
       toast(`⏭ Up Next synced: ${cand.p1.name} vs ${cand.p2.name}`);
     });
-    $('btn-vs-promote-next').addEventListener('click', () => {
+    $('btn-vs-promote-next').addEventListener('click', async () => {
+      if (state.scorebarMode === 'team-battle' && !state.vs?.nextMatch?.manualOverride && window.FGC_TB_PANEL?.advanceToNextMatch) {
+        await window.FGC_TB_PANEL.advanceToNextMatch({ switchVsToLive: true });
+        return;
+      }
       const nm = state.vs?.nextMatch;
-      if (!nm?.p1?.name) return toast('No Up Next match queued yet');
+      if (!nm?.p1?.name && !nm?.p2?.name) return toast('No Up Next match queued yet');
       const setObj = nm.setId ? findSetById(nm.setId) : null;
-      if (setObj) loadSetToScorebar(setObj);
-      else commitState({ round: nm.roundText || state.round, p1: { ...nm.p1, score: 0 }, p2: { ...nm.p2, score: 0 } }, true);
+      if (setObj && !nm.manualOverride) loadSetToScorebar(setObj);
+      else commitState({
+        round: nm.roundText || state.round,
+        ...(nm.format ? { format: nm.format } : {}),
+        p1: { ...nm.p1, score: 0 },
+        p2: { ...nm.p2, score: 0 }
+      }, true);
     });
 
-    // Custom VS match inputs (with live Players DB autocomplete & Save to DB!)
-    $('vs-c-round').addEventListener('input', (e) => commitState({ vs: { customMatch: { round: e.target.value } } }));
-    const bindVsCustomCombo = (slotKey, side) => {
+    // Unified 1v1 Players & Characters Editor (works live for BOTH Live & Queue modes!)
+    $('vs-pc-round')?.addEventListener('input', (e) => commitVs1v1MatchPatch({ round: e.target.value }));
+    $('vs-pc-format')?.addEventListener('change', (e) => commitVs1v1MatchPatch({ format: e.target.value }, true));
+    $('btn-vs-pc-swap')?.addEventListener('click', () => {
+      commitVs1v1MatchPatch({ swap: true }, true);
+      syncVsPlayersAndCharsUI({ ...DEFAULT_VS, ...(state.vs || {}) }, true);
+      toast('⇄ Swapped P1 and P2');
+    });
+    $('btn-vs-pc-tb-reset')?.addEventListener('click', () => {
+      commitState({ vs: { nextMatch: null } }, true);
+      toast('↺ Returned to automatic Team Battle Next Match');
+    });
+    $('btn-vs-pc-allgames')?.addEventListener('click', () => loadGamesCatalog(true));
+    $('btn-vs-pc-open-packs')?.addEventListener('click', () => {
+      const tabBtn = $('vs-insp-tabs')?.querySelector('[data-vspane="packs"]');
+      if (tabBtn) tabBtn.click();
+    });
+    $('vs-pc-game')?.addEventListener('change', async (e) => {
+      const g = e.target.value;
+      if ($('vs-game-select')) $('vs-game-select').value = g;
+      if ($('vs-mu-game')) $('vs-mu-game').value = g;
+      const p = syncPackSelectForGame(g, 'full');
+      failedRosterKeys.delete(`${g}/${p}`);
+      commitState({ vs: { game: g, pack: p } }, true);
+      await loadActiveRoster(g, p);
+    });
+    $('vs-pc-pack')?.addEventListener('change', async (e) => {
+      const g = $('vs-pc-game')?.value || $('vs-game-select')?.value || state.vs?.game || 'tekken8';
+      const p = e.target.value;
+      if ($('vs-pack-select')) $('vs-pack-select').value = p;
+      failedRosterKeys.delete(`${g}/${p}`);
+      commitState({ vs: { game: g, pack: p } }, true);
+      await loadActiveRoster(g, p);
+    });
+
+    const bindVsPlayerEditor = (side) => {
+      const slotKey = `vs-pc-${side}`;
       const inp = $(`${slotKey}-name`);
       const caret = $(`${slotKey}-combo-btn`);
       const pop = $(`${slotKey}-popover`);
-      if (!inp) return;
-      inp.addEventListener('focus', () => { if (pop) openPlayerPopover(slotKey, ''); });
-      inp.addEventListener('input', (e) => {
-        const val = e.target.value;
-        commitState({ vs: { customMatch: { [side]: { name: val } } } });
-        if (pop) {
-          if (comboOpenSide !== slotKey) openPlayerPopover(slotKey, val);
-          else { comboHighlight = 0; renderPlayerPopover(slotKey, val); }
-        }
-      });
-      inp.addEventListener('keydown', (e) => {
-        if (comboOpenSide !== slotKey) return;
-        const list = getFilteredPlayers(comboQuery);
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          comboHighlight = Math.min(list.length - 1, comboHighlight + 1);
-          renderPlayerPopover(slotKey, comboQuery);
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          comboHighlight = Math.max(0, comboHighlight - 1);
-          renderPlayerPopover(slotKey, comboQuery);
-        } else if (e.key === 'Enter' && list[comboHighlight]) {
-          e.preventDefault();
-          applyPlayerToSide(slotKey, list[comboHighlight]);
-        } else if (e.key === 'Escape') {
-          closePlayerPopover();
-        }
-      });
+      if (inp) {
+        inp.addEventListener('focus', () => { if (pop) openPlayerPopover(slotKey, ''); });
+        inp.addEventListener('input', (e) => {
+          const val = e.target.value;
+          commitVs1v1MatchPatch({ [side]: { name: val } });
+          if (pop) {
+            if (comboOpenSide !== slotKey) openPlayerPopover(slotKey, val);
+            else { comboHighlight = 0; renderPlayerPopover(slotKey, val); }
+          }
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (comboOpenSide !== slotKey) return;
+          const list = getFilteredPlayers(comboQuery);
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            comboHighlight = Math.min(list.length - 1, comboHighlight + 1);
+            renderPlayerPopover(slotKey, comboQuery);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            comboHighlight = Math.max(0, comboHighlight - 1);
+            renderPlayerPopover(slotKey, comboQuery);
+          } else if (e.key === 'Enter' && list[comboHighlight]) {
+            e.preventDefault();
+            applyPlayerToSide(slotKey, list[comboHighlight]);
+          } else if (e.key === 'Escape') {
+            closePlayerPopover();
+          }
+        });
+      }
       caret?.addEventListener('click', (e) => {
         e.stopPropagation();
         if (comboOpenSide === slotKey) closePlayerPopover();
-        else { openPlayerPopover(slotKey, ''); inp.focus(); }
+        else { openPlayerPopover(slotKey, ''); inp?.focus(); }
       });
       pop?.addEventListener('mousedown', (e) => {
         e.preventDefault();
@@ -8860,18 +9211,49 @@
           comboHighlight = 0;
           renderPlayerPopover(slotKey, '');
         } else if (sav) {
-          savePlayer(state.vs?.customMatch?.[side] || { name: inp.value });
+          savePlayer(getActiveVs1v1Match()[side] || { name: inp?.value || '' });
           closePlayerPopover();
         }
       });
-      $(`save-${slotKey}`)?.addEventListener('click', () => {
-        savePlayer(state.vs?.customMatch?.[side] || { name: inp.value, character: $(`${slotKey}-char`)?.value || '' });
+      $(`btn-${slotKey}-save`)?.addEventListener('click', () => {
+        const curP = getActiveVs1v1Match()[side] || {};
+        savePlayer({ ...curP, name: inp?.value || curP.name || '' });
+      });
+      $(`${slotKey}-sponsor`)?.addEventListener('input', (e) => commitVs1v1MatchPatch({ [side]: { sponsor: e.target.value } }));
+      $(`${slotKey}-seed`)?.addEventListener('input', (e) => commitVs1v1MatchPatch({ [side]: { seed: e.target.value.trim() } }));
+      $(`${slotKey}-bracket`)?.addEventListener('change', (e) => commitVs1v1MatchPatch({ [side]: { bracket: e.target.value } }, true));
+      $(`${slotKey}-handle`)?.addEventListener('input', (e) => commitVs1v1MatchPatch({ [side]: { handle: e.target.value } }));
+      $(`${slotKey}-pronouns`)?.addEventListener('input', (e) => commitVs1v1MatchPatch({ [side]: { pronouns: e.target.value } }));
+      $(`btn-${slotKey}-flag`)?.addEventListener('click', () => openFlagPicker(slotKey, 'flag'));
+      $(`btn-${slotKey}-region`)?.addEventListener('click', () => openFlagPicker(slotKey, 'region'));
+
+      $(`${slotKey}-char`)?.addEventListener('change', (e) => {
+        const charName = e.target.value;
+        vsArtUiPref[side] = 'character';
+        const customKey = side === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+        if (state.vs?.[customKey]) commitState({ vs: { [customKey]: '' } }, false);
+        commitVs1v1MatchPatch({ [side]: { character: charName } }, true);
+      });
+      $(`btn-${slotKey}-char-clr`)?.addEventListener('click', () => {
+        commitVs1v1MatchPatch({ [side]: { character: '' } }, true);
+      });
+
+      $(`seg-vs-${side}-artmode`)?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-artmode]');
+        if (!btn) return;
+        const mode = btn.dataset.artmode === 'custom' ? 'custom' : 'character';
+        vsArtUiPref[side] = mode;
+        const customKey = side === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+        if (mode === 'character' && state.vs?.[customKey]) {
+          commitState({ vs: { [customKey]: '' } }, true);
+          toast(`↺ ${side.toUpperCase()} ${tr('reverted to active character render')}`);
+        } else {
+          renderVsUI();
+        }
       });
     };
-    bindVsCustomCombo('vs-c-p1', 'p1');
-    bindVsCustomCombo('vs-c-p2', 'p2');
-    $('vs-c-p1-char').addEventListener('change', (e) => commitState({ vs: { customMatch: { p1: { character: e.target.value } } } }, true));
-    $('vs-c-p2-char').addEventListener('change', (e) => commitState({ vs: { customMatch: { p2: { character: e.target.value } } } }, true));
+    bindVsPlayerEditor('p1');
+    bindVsPlayerEditor('p2');
 
     // Branding, text & toggles
     $('vs-eyebrow').addEventListener('input', (e) => commitState({ vs: { eyebrow: e.target.value } }));
@@ -9070,6 +9452,7 @@
     $('btn-load-all-games').addEventListener('click', () => loadGamesCatalog(true));
     $('vs-game-select').addEventListener('change', async (e) => {
       const g = e.target.value;
+      if ($('vs-pc-game')) $('vs-pc-game').value = g;
       if ($('vs-mu-game')) $('vs-mu-game').value = g;
       const p = syncPackSelectForGame(g, 'full');
       failedRosterKeys.delete(`${g}/${p}`);
@@ -9082,6 +9465,7 @@
     $('vs-pack-select').addEventListener('change', async (e) => {
       const g = $('vs-game-select').value || state.vs?.game || 'tekken8';
       const p = e.target.value;
+      if ($('vs-pc-pack')) $('vs-pc-pack').value = p;
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
       await loadActiveRoster(g, p);
@@ -9142,14 +9526,10 @@
 
     const assignCharacterToSide = (side, charName) => {
       if (!side || !charName) return;
-      const src = state.vs?.source || 'current';
-      if (src === 'custom') {
-        commitState({ vs: { customMatch: { [side]: { character: charName } } } }, true);
-      } else if (src === 'next' && state.vs?.nextMatch?.p1) {
-        commitState({ vs: { nextMatch: { [side]: { character: charName } } } }, true);
-      } else {
-        commitState({ [side]: { character: charName } }, true);
-      }
+      vsArtUiPref[side] = 'character';
+      const customKey = side === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+      if (state.vs?.[customKey]) commitState({ vs: { [customKey]: '' } }, false);
+      commitVs1v1MatchPatch({ [side]: { character: charName } }, true);
     };
 
     // Helper: read a File into a Data URL
@@ -9218,6 +9598,7 @@
       $(`btn-vs-${side}-art-upload`)?.addEventListener('click', () => $(`file-vs-${side}-art`)?.click());
       $(`btn-vs-${side}-art-gallery`)?.addEventListener('click', () => openVsArtGallery(side));
       $(`btn-vs-${side}-art-clear`)?.addEventListener('click', () => {
+        vsArtUiPref[side] = 'character';
         const key = side === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
         commitState({ vs: { [key]: '' } }, true);
         toast(`↺ ${side.toUpperCase()} ${tr('reverted to active character render')}`);
@@ -9249,6 +9630,7 @@
       renderVsArtGallery();
     });
     $('btn-vs-art-revert')?.addEventListener('click', () => {
+      vsArtUiPref[vsArtModalSide] = 'character';
       const key = vsArtModalSide === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
       commitState({ vs: { [key]: '' } }, true);
       toast(`↺ ${vsArtModalSide.toUpperCase()} ${tr('reverted to active character render')}`);
@@ -10140,9 +10522,29 @@
 
   function normalizeBkCut(v) {
     const n = Number(v || 8);
+    if (n >= 64) return 64;
     if (n >= 32) return 32;
     if (n >= 16) return 16;
     return 8;
+  }
+
+  function resolveBkFullCap(syncedData = null, bkObj = null) {
+    const syn = syncedData || trnSyncStore?.data || null;
+    const capFromCaps = Number(syn?.capabilities?.fullBracketCap || 0);
+    if (capFromCaps > 0) return Math.min(64, capFromCaps);
+    const ent = Number(syn?.entrantsCount || syn?.entrants?.length || bkObj?.bracketFullCount || bkObj?.entrantsCount || 0);
+    if (ent > 0) return Math.min(64, ent);
+    return 64;
+  }
+
+  function resolveBkDisplayCutNum(cut, bkObj = null, syncedData = null) {
+    const normCut = normalizeBkCut(cut || 8);
+    if (normCut >= 64) {
+      const explicitN = Number(bkObj?.bracketFullCount || 0);
+      const cap = explicitN > 8 && explicitN <= 64 ? explicitN : resolveBkFullCap(syncedData, bkObj);
+      return cap > 8 ? cap : 64;
+    }
+    return normCut;
   }
 
   async function pullTournamentBracket(forceProvider, silent = false, demoGameOverride = null, extraOpts = {}) {
@@ -10175,8 +10577,11 @@
         lastBracketSyncAt: Date.now()
       };
       if (provider === 'demo') top8Patch.manualOverrides = {};
+      const fullCap = cut >= 64 ? Math.min(64, Number(data.entrantsCount || resolveBkFullCap(null, state.brackets) || 64)) : 0;
+      const dispCut = cut >= 64 ? (fullCap > 8 ? fullCap : 64) : cut;
       const bkPatch = {
         bracketCut: cut,
+        ...(fullCap ? { bracketFullCount: fullCap } : {}),
         bracketPhaseId: extraOpts.phaseId !== undefined ? String(extraOpts.phaseId || '') : (state.brackets?.bracketPhaseId || ''),
         bracketPhaseName: data.selectedPhaseName || '',
         bracketTree: data.bracketTree || null,
@@ -10188,7 +10593,7 @@
       };
       if (extraOpts.switchToBracket) bkPatch.mode = 'top8-de';
       if (Array.isArray(data.phases) && data.phases.length) bkPatch.availablePhases = data.phases;
-      if (data.tournamentName) bkPatch.title = `${data.tournamentName.toUpperCase()} — TOP ${cut}`;
+      if (data.tournamentName) bkPatch.title = `${data.tournamentName.toUpperCase()} — TOP ${dispCut}`;
       if (data.eventName || data.selectedPhaseName) {
         bkPatch.subtitle = [data.eventName, data.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
       }
@@ -11368,14 +11773,14 @@
     if (m === 'pools-groups') return bkObj?.poolView === 'detail' ? (bkObj?.poolTreeTitle?.split('—')[0]?.trim() || 'Pool') : 'Pools';
     if (m === 'top16-table') return 'Standings';
     if (m === 'entrants') return 'Roster';
-    return `Top ${normalizeBkCut(bkObj?.bracketCut || 8)}`;
+    return `Top ${resolveBkDisplayCutNum(bkObj?.bracketCut || 8, bkObj)}`;
   }
 
   function deriveBracketModeTitle(curBk, mode, cut = 8, poolName = '', poolView = 'overview') {
     const demoName = trnState.snapshots?.demo?.tournament?.name || '';
     const rawTitle = String(curBk?.title || '').trim();
     const stripped = rawTitle
-      .replace(/\s*[—–-]\s*(TOP\s*(?:8|16|32|64)(?:\s*\(DEMO\))?|POOLS?|POOL\s+[A-Z0-9_-]+|STANDINGS|ROSTER|TOURNAMENT\s+ROSTER)\s*$/i, '')
+      .replace(/\s*[—–-]\s*(TOP\s*\d{1,3}(?:\s*\(DEMO\))?|POOLS?|POOL\s+[A-Z0-9_-]+|STANDINGS|ROSTER|TOURNAMENT\s+ROSTER)\s*$/i, '')
       .trim();
     const base = (curBk?.dataOrigin === 'demo' && demoName && (!stripped || /^FGC OPEN CHAMPIONSHIP$/i.test(stripped)))
       ? demoName.toUpperCase()
@@ -11385,7 +11790,7 @@
     }
     if (mode === 'top16-table') return `${base} — STANDINGS`;
     if (mode === 'entrants') return `${base} — ROSTER`;
-    return `${base} — TOP ${normalizeBkCut(cut || 8)}`;
+    return `${base} — TOP ${resolveBkDisplayCutNum(cut || 8, curBk)}`;
   }
 
   const BK_PT_DEFS = [
@@ -11746,21 +12151,33 @@
     const syncedData = trnSyncStore?.data || null;
     const hasLayer1 = isLayer1Synced(syncedData);
     const caps = hasLayer1 ? (syncedData.capabilities || null) : null;
-    const availCuts = Array.isArray(caps?.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32];
+    const availCuts = Array.isArray(caps?.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32, 64];
     const cutSet = new Set(availCuts);
     const syncEntCnt = Number(syncedData?.entrantsCount || syncedData?.entrants?.length || 0);
+    const fullCap = resolveBkFullCap(syncedData, bk);
+
+    // Dynamic label for the 4th Full/Top N button (e.g. "Top 24", "Top 17", "Top 48", "Full (32P)", or "Top 64" capped at 64!)
+    const fullBtn = $('btn-bk-cut-full');
+    if (fullBtn) {
+      if (hasLayer1 && fullCap > 8 && fullCap < 64) {
+        fullBtn.textContent = (fullCap === 16 || fullCap === 32) ? `Full (${fullCap}P)` : `Top ${fullCap}`;
+      } else {
+        fullBtn.textContent = 'Top 64';
+      }
+    }
 
     // Adapt Bracket Cut chips visually to what this tournament actually has!
-    for (const c of [8, 16, 32]) {
+    for (const c of [8, 16, 32, 64]) {
       const isAvail = !caps || cutSet.has(c);
       const segBtn = $('seg-bk-cut')?.querySelector(`button[data-val="${c}"]`);
+      const lblCut = c === 64 ? (fullCap < 64 && fullCap > 8 ? `Full Top ${fullCap}` : 'Top 64') : `Top ${c}`;
       if (segBtn) {
         segBtn.classList.toggle('bk-cut-unavail', !isAvail);
         segBtn.title = isAvail
           ? (bkLiveSyncMode === 'live'
-            ? `Switch live OBS to Top ${c} Bracket immediately`
-            : `Preview Top ${c} Bracket locally (Live OBS untouched until Send to OBS)`)
-          : `Tournament cuts to Top ${availCuts.join('/')} (${syncEntCnt} entrants) — no dedicated Top ${c} phase`;
+            ? `Switch live OBS to ${lblCut} Bracket immediately`
+            : `Preview ${lblCut} Bracket locally (Live OBS untouched until Send to OBS)`)
+          : `Tournament cuts to Top ${availCuts.join('/')} (${syncEntCnt} entrants) — no dedicated ${lblCut} phase`;
       }
     }
 
@@ -12068,20 +12485,23 @@
     const reqPhaseId = phaseIdOverride !== undefined ? String(phaseIdOverride || '') : String($('bk-phase-select')?.value || '');
 
     // Fast-path: consume pre-synced Capa 1 data directly (Start.gg OR Challonge) with ZERO extra API calls!
-    const slice = synced?.bracket?.byCut?.[cut] || synced?.bracket?.byCut?.[String(cut)] || synced?.bracket;
+    const slice = synced?.bracket?.byCut?.[cut] || synced?.bracket?.byCut?.[String(cut)] || (cut < 64 ? synced?.bracket : null);
     const phaseMatchesSynced = !reqPhaseId || (slice && String(slice.selectedPhaseId || '') === reqPhaseId);
     if (isLayer1Synced(synced) && slice && phaseMatchesSynced) {
       const lc = synced.lifecycle || {};
       const caps = synced.capabilities || {};
-      const availCuts = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32];
+      const availCuts = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32, 64];
       const cutAvailable = availCuts.includes(cut);
       const entCnt = Number(synced.entrantsCount || synced.entrants?.length || 0);
+      const fullCap = resolveBkFullCap(synced);
+      const dispCut = cut >= 64 ? fullCap : cut;
       const notice = !cutAvailable && entCnt > 0
         ? `Tournament has ${entCnt} entrants — showing available structure (recommended: Top ${Math.max(...availCuts)})`
         : '';
       const bkPatch = {
         mode: 'top8-de',
         bracketCut: cut,
+        bracketFullCount: fullCap,
         bracketPhaseId: reqPhaseId || String(slice.selectedPhaseId || ''),
         bracketPhaseName: slice.selectedPhaseName || '',
         bracketTree: slice.bracketTree || null,
@@ -12094,7 +12514,7 @@
         introNonce: Date.now(),
         ...buildAutoLogoPatchForSurface(state.brackets, synced)
       };
-      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — TOP ${cut}`;
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — TOP ${dispCut}`;
       if (synced.selectedEventName || slice.selectedPhaseName) {
         bkPatch.subtitle = [synced.selectedEventName, slice.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
       }
@@ -12110,7 +12530,7 @@
       const sideCnt = lc.excludedSidePhases?.length || 0;
       const sideTxt = sideCnt ? ` · 🛡 ${sideCnt} Redemption/Side excluded` : '';
       const provTag = synced.provider === 'challonge' ? 'Challonge' : 'Start.gg';
-      toast(`🏆 Applied Synced Top ${cut} Bracket to OBS (${synced.tournament?.name || provTag}${sideTxt})`);
+      toast(`🏆 Applied Synced Top ${dispCut} Bracket to OBS (${synced.tournament?.name || provTag}${sideTxt})`);
       return true;
     }
 
@@ -12361,8 +12781,11 @@
     const lc = synced.lifecycle || {};
     const stStatus = lc.standingsStatus || (synced.standings?.isCompleted ? 'final' : 'provisional');
 
+    const fullCap = resolveBkFullCap(synced);
+    const dispChosen = chosenCut >= 64 ? fullCap : chosenCut;
     const bkPatch = {
       bracketCut: chosenCut,
+      bracketFullCount: fullCap,
       bracketPhaseId: String(activeSlice.selectedPhaseId || ''),
       bracketPhaseName: activeSlice.selectedPhaseName || '',
       bracketTree: activeSlice.bracketTree || null,
@@ -12386,7 +12809,7 @@
     };
     if (synced.tournament?.name) {
       const m = state.brackets?.mode || 'top8-de';
-      const suffix = m === 'pools-groups' ? 'POOLS' : m === 'top16-table' ? 'STANDINGS' : m === 'entrants' ? 'ROSTER' : `TOP ${chosenCut}`;
+      const suffix = m === 'pools-groups' ? 'POOLS' : m === 'top16-table' ? 'STANDINGS' : m === 'entrants' ? 'ROSTER' : `TOP ${dispChosen}`;
       bkPatch.title = `${synced.tournament.name.toUpperCase()} — ${suffix}`;
     }
     if (synced.selectedEventName) {
@@ -12424,20 +12847,23 @@
     const reqPhaseId = phaseIdOverride !== undefined ? String(phaseIdOverride || '') : '';
 
     // 1. Fast-path from Layer 1 synced store (Start.gg or Challonge) — ZERO API calls, ZERO OBS writes!
-    const slice = synced?.bracket?.byCut?.[cut] || synced?.bracket?.byCut?.[String(cut)] || synced?.bracket;
+    const slice = synced?.bracket?.byCut?.[cut] || synced?.bracket?.byCut?.[String(cut)] || (cut < 64 ? synced?.bracket : null);
     const phaseMatchesSynced = !reqPhaseId || (slice && String(slice.selectedPhaseId || '') === reqPhaseId);
     if (isLayer1Synced(synced) && slice && phaseMatchesSynced) {
       const lc = synced.lifecycle || {};
       const caps = synced.capabilities || {};
-      const availCuts = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32];
+      const availCuts = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32, 64];
       const cutAvailable = availCuts.includes(cut);
       const entCnt = Number(synced.entrantsCount || synced.entrants?.length || 0);
+      const fullCap = resolveBkFullCap(synced);
+      const dispCut = cut >= 64 ? fullCap : cut;
       const notice = !cutAvailable && entCnt > 0
         ? `Tournament cuts to Top ${availCuts.join('/')} (${entCnt} entrants) — showing closest phase (${slice.selectedPhaseName || 'Main Bracket'})`
         : '';
       const bkPatch = {
         mode: 'top8-de',
         bracketCut: cut,
+        bracketFullCount: fullCap,
         bracketPhaseId: reqPhaseId || String(slice.selectedPhaseId || ''),
         bracketPhaseName: slice.selectedPhaseName || '',
         bracketTree: slice.bracketTree || null,
@@ -12449,7 +12875,7 @@
         bracketNotice: notice,
         ...buildAutoLogoPatchForSurface(curBk, synced)
       };
-      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — TOP ${cut}`;
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — TOP ${dispCut}`;
       if (synced.selectedEventName || slice.selectedPhaseName) {
         bkPatch.subtitle = [synced.selectedEventName, slice.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
       }
@@ -12480,9 +12906,12 @@
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Could not load bracket preview');
+      const fullCap = cut >= 64 ? Math.min(64, Number(data.entrantsCount || resolveBkFullCap(synced, curBk) || 64)) : 0;
+      const dispCut = cut >= 64 ? (fullCap > 8 ? fullCap : 64) : cut;
       const bkPatch = {
         mode: 'top8-de',
         bracketCut: cut,
+        ...(fullCap ? { bracketFullCount: fullCap } : {}),
         bracketPhaseId: String(data.selectedPhaseId || reqPhaseId || ''),
         bracketPhaseName: data.selectedPhaseName || '',
         bracketTree: data.bracketTree || null,
@@ -12490,8 +12919,8 @@
         dataOrigin: data.provider || prov,
         bracketNotice: ''
       };
-      if (data.tournamentName && (data.provider || prov) !== 'demo') bkPatch.title = `${data.tournamentName.toUpperCase()} — TOP ${cut}`;
-      else bkPatch.title = deriveBracketModeTitle({ ...curBk, dataOrigin: bkPatch.dataOrigin }, 'top8-de', cut);
+      if (data.tournamentName && (data.provider || prov) !== 'demo') bkPatch.title = `${data.tournamentName.toUpperCase()} — TOP ${dispCut}`;
+      else bkPatch.title = deriveBracketModeTitle({ ...curBk, ...bkPatch, dataOrigin: bkPatch.dataOrigin }, 'top8-de', cut);
       if (data.eventName || data.selectedPhaseName) {
         bkPatch.subtitle = [data.eventName, data.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
       }
@@ -13793,7 +14222,7 @@
     const applyBtn = $('btn-upd-apply');
     const ghLnk = $('lnk-upd-github');
 
-    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v2.9.0';
+    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v2.9.1';
     const latV = info?.latestVersion ? `v${info.latestVersion}` : (isEs() ? 'Sin conexión' : 'Offline');
     if (curEl) curEl.textContent = curV;
     if (latEl) latEl.textContent = latV;
@@ -13870,7 +14299,7 @@
 
   async function checkForUpdates(force = false) {
     if (!isHttp) {
-      renderUpdateUI({ status: 'offline', currentVersion: '2.9.0' });
+      renderUpdateUI({ status: 'offline', currentVersion: '2.9.1' });
       return;
     }
     try {
@@ -13884,7 +14313,7 @@
         else toast(isEs() ? `✅ Estás al día (v${info.currentVersion})` : `✅ Up to date (v${info.currentVersion})`);
       }
     } catch {
-      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '2.9.0' });
+      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '2.9.1' });
     }
   }
 

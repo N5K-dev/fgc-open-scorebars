@@ -1436,14 +1436,14 @@
       desc: 'Doubles (2v2) Aurora Glass: frosted translucent team cards with glowing port edges, 4 aligned stock icons & glassmorphic center logo.'
     },
 
-    /* --- TEKKEN 8 ENHANCEMENT (From Scorebar Tekken Referencia 1.png) --- */
+    /* --- TEKKEN 8 ENHANCEMENT (Major Broadcast + Event Bar) --- */
     {
       id: 't8-pro-meta-strip',
-      name: '★ T8 Pro Meta + Event Bar',
+      name: '★ T8 Pro Broadcast + Event Bar',
       cat: 'tekken',
       gameProfile: 'tekken8',
       gameTag: 'TK8',
-      layout: 'T8 Meta Pro',
+      layout: 'T8 Broadcast',
       colors: ['#e11d48', '#0e1119', '#2563eb'],
       cfg: {
         gameProfile: 'tekken8',
@@ -1453,7 +1453,6 @@
         centerStyle: 'trapezoid',
         outerBlade: 'off',
         slant: 18,
-        forceMetaStrip: true,
         forceBottomBar: true
       },
       pv: {
@@ -1468,7 +1467,7 @@
         sp1: '#fda4af', sp2: '#93c5fd',
         hudKind: 't8'
       },
-      desc: 'Major European Tekken 8 tournament broadcast style: slim top metadata strip (Country + Region + @Handle + Seed) and bottom tournament/round bar.'
+      desc: 'Major European Tekken 8 tournament broadcast style with crisp crimson/cobalt split wings, inline @Handle & bottom tournament bar.'
     }
   ];
 

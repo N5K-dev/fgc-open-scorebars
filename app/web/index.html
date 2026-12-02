@@ -1189,6 +1189,105 @@
       font-size: 22px;
     }
 
+    /* Tail Meta Cluster inside each player wing (@Handle + Character + Variant) */
+    .wing-tail-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+
+    .sb-wing.p2 .wing-tail-meta {
+      flex-direction: row-reverse;
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    /* When BOTH @Handle and Character/Variant are visible in standard-height bars,
+       stack them cleanly vertically so Player Names keep maximum horizontal room! */
+    .wing-tail-meta.is-stacked {
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .sb-wing.p2 .wing-tail-meta.is-stacked {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .wing-tail-meta.is-stacked .char-pill {
+      order: 1;
+      font-size: 10px;
+      padding: 2px 6px;
+    }
+
+    .wing-tail-meta.is-stacked .handle-pill {
+      order: 2;
+      font-size: 11px;
+      padding: 1px 5px;
+      max-width: 125px;
+    }
+
+    .wing-tail-meta.is-stacked .variant-chip {
+      order: 3;
+    }
+
+    /* Keep single-row layout on ultra-slim 32-35px bars so nothing clips vertically */
+    #scorebar-root[data-layout="crown"] .wing-tail-meta.is-stacked,
+    #scorebar-root[data-game="2xko"] .wing-tail-meta.is-stacked,
+    #scorebar-root[data-game="mk1"] .wing-tail-meta.is-stacked {
+      flex-direction: row;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #scorebar-root[data-layout="crown"] .sb-wing.p2 .wing-tail-meta.is-stacked,
+    #scorebar-root[data-game="2xko"] .sb-wing.p2 .wing-tail-meta.is-stacked,
+    #scorebar-root[data-game="mk1"] .sb-wing.p2 .wing-tail-meta.is-stacked {
+      flex-direction: row-reverse;
+    }
+
+    .wing-tail-meta.hidden-el {
+      display: none !important;
+    }
+
+    /* Inline @Handle (Twitter / X / Social) inside each player bar (adaptive light & dark) */
+    .handle-pill {
+      display: block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font: 700 13px/1.1 var(--font-score);
+      letter-spacing: 0.02em;
+      text-transform: none !important;
+      color: var(--text-muted, #cbd5e1);
+      color: color-mix(in srgb, var(--text-main, #ffffff) 82%, transparent);
+      background: rgba(255, 255, 255, 0.08);
+      background: color-mix(in srgb, var(--text-main, #ffffff) 8%, transparent);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-color: color-mix(in srgb, var(--text-main, #ffffff) 18%, transparent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
+      min-width: 0;
+      flex-shrink: 2;
+    }
+
+    .handle-pill.hidden-el {
+      display: none !important;
+    }
+
+    #scorebar-root[data-layout="crown"] .handle-pill {
+      font-size: 11px;
+      padding: 2px 6px;
+      max-width: 120px;
+    }
+
     /* Character Tag (Optional toggle) */
     .char-pill {
       display: inline-flex;
@@ -1199,19 +1298,15 @@
       letter-spacing: 0.06em;
       text-transform: uppercase;
       background: rgba(255, 255, 255, 0.1);
+      background: color-mix(in srgb, var(--text-main, #ffffff) 10%, transparent);
       color: var(--text-muted);
       border: 1px solid rgba(255, 255, 255, 0.16);
+      border-color: color-mix(in srgb, var(--text-main, #ffffff) 18%, transparent);
       flex-shrink: 0;
-      margin-left: auto;
-    }
-
-    .sb-wing.p2 .char-pill {
-      margin-left: 0;
-      margin-right: auto;
     }
 
     .char-pill.hidden-el {
-      display: none;
+      display: none !important;
     }
 
     #scorebar-root[data-layout="crown"] .char-pill {
@@ -4696,9 +4791,12 @@
               <span class="partner-wrap hidden-el sb-hit" id="p1-partner-wrap" data-sb-el="p1-partner" data-sb-drag="p1Wing" data-sb-label="🤝 P1 Partner Name"><span class="partner-sep">/</span><span
                   class="partner-tag" id="p1-partner"></span></span>
             </div>
-            <span class="char-pill hidden-el sb-hit" id="p1-char" data-sb-el="p1-char" data-sb-drag="p1Wing" data-sb-label="🥊 P1 Character"></span>
-            <span class="variant-chip hidden-el sb-hit" id="p1-variant" data-sb-el="p1-variant" data-sb-drag="p1Wing" data-sb-label="⚡ P1 Fuse / Control Style"><img id="p1-variant-img" alt=""
-                style="display:none;" /><span id="p1-variant-txt"></span></span>
+            <div class="wing-tail-meta hidden-el" id="p1-tail-meta">
+              <span class="handle-pill hidden-el sb-hit" id="p1-handle" data-sb-el="p1-handle" data-sb-drag="p1Wing" data-sb-label="📱 P1 @Handle"></span>
+              <span class="char-pill hidden-el sb-hit" id="p1-char" data-sb-el="p1-char" data-sb-drag="p1Wing" data-sb-label="🥊 P1 Character"></span>
+              <span class="variant-chip hidden-el sb-hit" id="p1-variant" data-sb-el="p1-variant" data-sb-drag="p1Wing" data-sb-label="⚡ P1 Fuse / Control Style"><img id="p1-variant-img" alt=""
+                  style="display:none;" /><span id="p1-variant-txt"></span></span>
+            </div>
           </div>
           <span class="ornament-left" aria-hidden="true">❖</span>
           <div class="score-box sb-hit" id="p1-score-box" data-sb-el="p1-score" data-sb-drag="p1Wing" data-sb-label="🔢 P1 Score">
@@ -4744,9 +4842,12 @@
               <span class="partner-wrap hidden-el sb-hit" id="p2-partner-wrap" data-sb-el="p2-partner" data-sb-drag="p2Wing" data-sb-label="🤝 P2 Partner Name"><span class="partner-sep">/</span><span
                   class="partner-tag" id="p2-partner"></span></span>
             </div>
-            <span class="char-pill hidden-el sb-hit" id="p2-char" data-sb-el="p2-char" data-sb-drag="p2Wing" data-sb-label="🥊 P2 Character"></span>
-            <span class="variant-chip hidden-el sb-hit" id="p2-variant" data-sb-el="p2-variant" data-sb-drag="p2Wing" data-sb-label="⚡ P2 Fuse / Control Style"><img id="p2-variant-img" alt=""
-                style="display:none;" /><span id="p2-variant-txt"></span></span>
+            <div class="wing-tail-meta hidden-el" id="p2-tail-meta">
+              <span class="handle-pill hidden-el sb-hit" id="p2-handle" data-sb-el="p2-handle" data-sb-drag="p2Wing" data-sb-label="📱 P2 @Handle"></span>
+              <span class="char-pill hidden-el sb-hit" id="p2-char" data-sb-el="p2-char" data-sb-drag="p2Wing" data-sb-label="🥊 P2 Character"></span>
+              <span class="variant-chip hidden-el sb-hit" id="p2-variant" data-sb-el="p2-variant" data-sb-drag="p2Wing" data-sb-label="⚡ P2 Fuse / Control Style"><img id="p2-variant-img" alt=""
+                  style="display:none;" /><span id="p2-variant-txt"></span></span>
+            </div>
           </div>
           <span class="ornament-right" aria-hidden="true">❖</span>
           <div class="score-box sb-hit" id="p2-score-box" data-sb-el="p2-score" data-sb-drag="p2Wing" data-sb-label="🔢 P2 Score">
@@ -4828,6 +4929,7 @@
                 <span class="sm-flag-svg hidden-el sb-hit" id="sm-p1-pflag" data-sb-el="p1-partner-flag" data-sb-drag="smP1Sub" data-sb-label="🏳️ Teammate 1 Country Flag"></span>
                 <span class="sm-flag-svg hidden-el sb-hit" id="sm-p1-pregion" data-sb-el="p1-partner-region" data-sb-drag="smP1Sub" data-sb-label="🗺️ Teammate 1 Region Flag"></span>
               </span>
+              <span class="sm-pill handle hidden-el sb-hit" id="sm-p1-handle" data-sb-el="p1-handle" data-sb-drag="smP1Sub" data-sb-label="📱 P1 @Handle"></span>
               <span class="sm-pill pronouns hidden-el sb-hit" id="sm-p1-pronouns" data-sb-el="p1-pronouns" data-sb-drag="smP1Sub" data-sb-label="💬 P1 Pronouns"></span>
               <span class="sm-pill hidden-el sb-hit" id="sm-p1-bracket" data-sb-el="p1-bracket" data-sb-drag="smP1Sub" data-sb-label="🏆 P1 Bracket [W]/[L]"></span>
               <span class="sm-pill mp hidden-el sb-hit" id="sm-p1-mp" data-sb-el="p1-mp" data-sb-drag="smP1Sub" data-sb-label="🔥 P1 Match Point">MATCH POINT</span>
@@ -4904,6 +5006,7 @@
                 <span class="sm-flag-svg hidden-el sb-hit" id="sm-p2-pflag" data-sb-el="p2-partner-flag" data-sb-drag="smP2Sub" data-sb-label="🏳️ Teammate 2 Country Flag"></span>
                 <span class="sm-flag-svg hidden-el sb-hit" id="sm-p2-pregion" data-sb-el="p2-partner-region" data-sb-drag="smP2Sub" data-sb-label="🗺️ Teammate 2 Region Flag"></span>
               </span>
+              <span class="sm-pill handle hidden-el sb-hit" id="sm-p2-handle" data-sb-el="p2-handle" data-sb-drag="smP2Sub" data-sb-label="📱 P2 @Handle"></span>
               <span class="sm-pill pronouns hidden-el sb-hit" id="sm-p2-pronouns" data-sb-el="p2-pronouns" data-sb-drag="smP2Sub" data-sb-label="💬 P2 Pronouns"></span>
               <span class="sm-pill hidden-el sb-hit" id="sm-p2-bracket" data-sb-el="p2-bracket" data-sb-drag="smP2Sub" data-sb-label="🏆 P2 Bracket [W]/[L]"></span>
               <span class="sm-pill mp hidden-el sb-hit" id="sm-p2-mp" data-sb-el="p2-mp" data-sb-drag="smP2Sub" data-sb-label="🔥 P2 Match Point">MATCH POINT</span>
@@ -5176,6 +5279,10 @@
         p2Bracket: document.getElementById('p2-bracket'),
         p1Char: document.getElementById('p1-char'),
         p2Char: document.getElementById('p2-char'),
+        p1Handle: document.getElementById('p1-handle'),
+        p2Handle: document.getElementById('p2-handle'),
+        p1TailMeta: document.getElementById('p1-tail-meta'),
+        p2TailMeta: document.getElementById('p2-tail-meta'),
         p1Seed: document.getElementById('p1-seed'),
         p2Seed: document.getElementById('p2-seed'),
         p1PartnerWrap: document.getElementById('p1-partner-wrap'),
@@ -5288,6 +5395,8 @@
         smP2Flag: document.getElementById('sm-p2-flag'),
         smP1Region: document.getElementById('sm-p1-region'),
         smP2Region: document.getElementById('sm-p2-region'),
+        smP1Handle: document.getElementById('sm-p1-handle'),
+        smP2Handle: document.getElementById('sm-p2-handle'),
         smP1Pronouns: document.getElementById('sm-p1-pronouns'),
         smP2Pronouns: document.getElementById('sm-p2-pronouns'),
         smP1Bracket: document.getElementById('sm-p1-bracket'),
@@ -6206,33 +6315,34 @@
         const seed2 = showSeed ? fmtSeed(p2.seed) : '';
         const seedCompact1 = showSeed ? fmtSeedCompact(p1.seed) : '';
         const seedCompact2 = showSeed ? fmtSeedCompact(p2.seed) : '';
-        const metaStripActive = !isSmash && (Boolean(state.showMetaStrip) || Boolean(cfg.forceMetaStrip)) &&
-          Boolean(seed1 || seed2 || p1.handle || p2.handle || p1.pronouns || p2.pronouns);
-        els.root.dataset.metaStrip = metaStripActive ? 'on' : 'off';
+        // Meta Strip is Smash-only! Non-Smash scorebars never show the floating top strip;
+        // instead @Handle renders cleanly INSIDE each player's own scorebar wing.
+        els.root.dataset.metaStrip = 'off';
 
         // Inline seed chip (ultra-compact "#1" so narrow HUD wings never truncate player names!)
         els.p1Seed.textContent = seedCompact1;
         els.p2Seed.textContent = seedCompact2;
-        els.p1Seed.classList.toggle('hidden-el', !seedCompact1 || metaStripActive);
-        els.p2Seed.classList.toggle('hidden-el', !seedCompact2 || metaStripActive);
+        els.p1Seed.classList.toggle('hidden-el', !seedCompact1);
+        els.p2Seed.classList.toggle('hidden-el', !seedCompact2);
 
-        // Top Pro Meta Strip (Ref: Scorebar Tekken Referencia 1.png)
-        els.p1MetaSeed.textContent = seed1;
-        els.p1MetaSeed.classList.toggle('hidden-el', !seed1);
-        els.p2MetaSeed.textContent = seed2;
-        els.p2MetaSeed.classList.toggle('hidden-el', !seed2);
-        const h1 = String(p1.handle || '').trim();
-        const h2 = String(p2.handle || '').trim();
-        els.p1MetaHandle.textContent = h1 ? (h1.startsWith('@') ? h1 : `@${h1}`) : '';
-        els.p1MetaHandle.classList.toggle('hidden-el', !h1);
-        els.p2MetaHandle.textContent = h2 ? (h2.startsWith('@') ? h2 : `@${h2}`) : '';
-        els.p2MetaHandle.classList.toggle('hidden-el', !h2);
+        // Inline @Handle inside each player's scorebar wing (P1 & P2 independently!)
+        const showHandle = state.showHandle !== false;
+        const h1Raw = String(p1.handle || '').trim();
+        const h2Raw = String(p2.handle || '').trim();
+        const h1Fmt = h1Raw ? (h1Raw.startsWith('@') ? h1Raw : `@${h1Raw}`) : '';
+        const h2Fmt = h2Raw ? (h2Raw.startsWith('@') ? h2Raw : `@${h2Raw}`) : '';
+        const showH1 = showHandle && Boolean(h1Fmt);
+        const showH2 = showHandle && Boolean(h2Fmt);
+        if (els.p1Handle) {
+          els.p1Handle.textContent = showH1 ? h1Fmt : '';
+          els.p1Handle.classList.toggle('hidden-el', !showH1);
+        }
+        if (els.p2Handle) {
+          els.p2Handle.textContent = showH2 ? h2Fmt : '';
+          els.p2Handle.classList.toggle('hidden-el', !showH2);
+        }
         const pr1 = state.showPronouns !== false ? String(p1.pronouns || '').trim() : '';
         const pr2 = state.showPronouns !== false ? String(p2.pronouns || '').trim() : '';
-        els.p1MetaPronouns.textContent = pr1;
-        els.p1MetaPronouns.classList.toggle('hidden-el', !pr1);
-        els.p2MetaPronouns.textContent = pr2;
-        els.p2MetaPronouns.classList.toggle('hidden-el', !pr2);
 
         // 2XKO Duo Partner Name
         const showPartnerInline = activeGameProfile === '2xko';
@@ -6315,6 +6425,23 @@
         els.p2Char.textContent = ch2;
         els.p1Char.classList.toggle('hidden-el', !showChars || !ch1);
         els.p2Char.classList.toggle('hidden-el', !showChars || !ch2);
+
+        // Hide tail-meta wrapper cleanly whenever handle + character + variant are all hidden,
+        // and stack cleanly into 2 compact rows whenever BOTH @Handle and Character/Variant are visible!
+        if (els.p1TailMeta) {
+          const p1HasH = Boolean(els.p1Handle && !els.p1Handle.classList.contains('hidden-el'));
+          const p1HasC = !els.p1Char.classList.contains('hidden-el');
+          const p1HasV = !els.p1Variant.classList.contains('hidden-el');
+          els.p1TailMeta.classList.toggle('hidden-el', !(p1HasH || p1HasC || p1HasV));
+          els.p1TailMeta.classList.toggle('is-stacked', p1HasH && (p1HasC || p1HasV));
+        }
+        if (els.p2TailMeta) {
+          const p2HasH = Boolean(els.p2Handle && !els.p2Handle.classList.contains('hidden-el'));
+          const p2HasC = !els.p2Char.classList.contains('hidden-el');
+          const p2HasV = !els.p2Variant.classList.contains('hidden-el');
+          els.p2TailMeta.classList.toggle('hidden-el', !(p2HasH || p2HasC || p2HasV));
+          els.p2TailMeta.classList.toggle('is-stacked', p2HasH && (p2HasC || p2HasV));
+        }
 
         // 4. Center Round / Format
         els.roundText.textContent = state.round || (GAME_PROFILES[activeGameProfile]?.shortName || 'FGC');
@@ -6576,16 +6703,27 @@
           els.smP2InFlags.classList.toggle('hidden-el', !p2InVis);
           els.smP2InFlags.classList.toggle('is-dual', els.smP2InRow1.classList.contains('is-dual') || els.smP2InRow2.classList.contains('is-dual'));
 
-          // Hanging Competitive Sub-Row (Seed + Flags + Pronouns + [W/L] + Match Point)
-          els.smP1Seed.textContent = seed1;
-          els.smP1Seed.classList.toggle('hidden-el', !seed1);
-          els.smP2Seed.textContent = seed2;
-          els.smP2Seed.classList.toggle('hidden-el', !seed2);
+          // Hanging Competitive Meta Strip (Smash-only Meta Strip toggle controls Seed + @Handle + Pronouns; Flags-below & MP stay functional!)
+          const smMetaOn = Boolean(state.showMetaStrip);
+          els.smashRoot.dataset.metaStrip = smMetaOn ? 'on' : 'off';
+          els.smP1Seed.textContent = smMetaOn ? seed1 : '';
+          els.smP1Seed.classList.toggle('hidden-el', !smMetaOn || !seed1);
+          els.smP2Seed.textContent = smMetaOn ? seed2 : '';
+          els.smP2Seed.classList.toggle('hidden-el', !smMetaOn || !seed2);
 
-          els.smP1Pronouns.textContent = pr1;
-          els.smP1Pronouns.classList.toggle('hidden-el', !pr1);
-          els.smP2Pronouns.textContent = pr2;
-          els.smP2Pronouns.classList.toggle('hidden-el', !pr2);
+          if (els.smP1Handle) {
+            els.smP1Handle.textContent = smMetaOn ? h1Fmt : '';
+            els.smP1Handle.classList.toggle('hidden-el', !smMetaOn || !h1Fmt);
+          }
+          if (els.smP2Handle) {
+            els.smP2Handle.textContent = smMetaOn ? h2Fmt : '';
+            els.smP2Handle.classList.toggle('hidden-el', !smMetaOn || !h2Fmt);
+          }
+
+          els.smP1Pronouns.textContent = smMetaOn ? pr1 : '';
+          els.smP1Pronouns.classList.toggle('hidden-el', !smMetaOn || !pr1);
+          els.smP2Pronouns.textContent = smMetaOn ? pr2 : '';
+          els.smP2Pronouns.classList.toggle('hidden-el', !smMetaOn || !pr2);
 
           const renderSmBracket = (el, bVal) => {
             const b = String(bVal || '').toUpperCase().trim();

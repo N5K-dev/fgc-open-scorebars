@@ -150,12 +150,28 @@ export function createFlagManager(rootDir, dataDir) {
     };
   }
 
+  const BUILTIN_CUSTOM_SVGS = {
+    'FR-MRS': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#ffffff"/><rect x="12" width="6" height="20" fill="#009ee0"/><rect y="7" width="30" height="6" fill="#009ee0"/></svg>'
+  };
+
   async function ensureFlagImage(code) {
     const clean = safeCode(code);
     if (!clean) return null;
 
     const hit = getCachedPath(clean);
     if (hit) return hit;
+
+    if (BUILTIN_CUSTOM_SVGS[clean]) {
+      const [cc, sub] = clean.split('-');
+      const destDir = sub ? path.join(REGIONS_DIR, cc) : COUNTRIES_DIR;
+      const destBase = sub || clean;
+      fs.mkdirSync(destDir, { recursive: true });
+      const fp = path.join(destDir, `${destBase}.svg`);
+      const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmp, BUILTIN_CUSTOM_SVGS[clean], 'utf8');
+      fs.renameSync(tmp, fp);
+      return { filePath: fp, mime: 'image/svg+xml' };
+    }
 
     if (inFlight.has(clean)) return inFlight.get(clean);
 

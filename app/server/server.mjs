@@ -39,6 +39,7 @@ import {
   fetchStartGGPoolTree,
   syncStartGGTournament,
   syncChallongeTournament,
+  repairCachedChallongeStandings,
   computeTournamentCapabilities,
   reconcilePoolsAndBracketProvenance,
   reportStartGGSet,
@@ -77,7 +78,7 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const WEB_DIR = path.join(ROOT_DIR, 'app', 'web');
 const ASSETS_STATIC_DIR = path.join(ROOT_DIR, 'assets');
 
-export const APP_VERSION = '2.9.0';
+export const APP_VERSION = '2.9.1';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -291,6 +292,11 @@ export const DEFAULT_VS = {
     p1: { name: 'PLAYER 1', sponsor: '', flag: '', region: '', bracket: '', seed: '', character: '', avatar: '', score: 0 },
     p2: { name: 'PLAYER 2', sponsor: '', flag: '', region: '', bracket: '', seed: '', character: '', avatar: '', score: 0 }
   },
+  // Team Battle → 1v1 VS Integration (Auto Next Match Ribbon & Team Score Pill when Team Battle is active!)
+  tbShowNextOn1v1: true,
+  tbShowScoreOn1v1: true,
+  tb1v1BarOffsetX: 0,
+  tb1v1BarOffsetY: 0,
   nextMatch: null
 };
 
@@ -565,7 +571,8 @@ export const DEFAULT_BRACKETS = {
   introNonce: 0,
   poolsPerPage: 4,
   poolsPage: 0,
-  bracketCut: 8,                    // 8 | 16 | 32 (Top 64 removed from Bracket UI; Standings supports up to 64, Roster is unlimited!)
+  bracketCut: 8,                    // 8 | 16 | 32 | 64 (Dynamic Full Top N capped at 64!)
+  bracketFullCount: 0,              // Real entrant cap (9..64) when bracketCut === 64 (e.g. Top 24, Top 48, Top 64)
   bracketPhaseId: '',
   bracketPhaseName: '',
   bracketSide: 'both',              // 'both' | 'winners' | 'losers'
@@ -625,6 +632,7 @@ export const DEFAULT_STATE = {
   showCommentators: false,
   showSeed: false,
   showPronouns: true,
+  showHandle: true,
   showStockIcon: true,
   showVariant: true,
   showStage: false,
@@ -925,6 +933,14 @@ export function migrateState(raw) {
 const rawBootState = readJsonSafe(STATE_FILE, DEFAULT_STATE);
 const needsSchemaUpgrade = fs.existsSync(STATE_FILE) && Number(rawBootState?.version || 0) < STATE_SCHEMA_VERSION;
 let currentState = migrateState(rawBootState);
+if (currentState.scorebarMode === 'team-battle' || currentState.teamBattleLive?.vs || currentState.teamBattleLive?.scorebar) {
+  const bootSnap = tbMgr.buildLiveOverlaySnapshot();
+  currentState.teamBattleLive = {
+    ...(currentState.teamBattleLive || {}),
+    scorebar: bootSnap,
+    vs: bootSnap
+  };
+}
 if (needsSchemaUpgrade) {
   try { writeJsonAtomic(STATE_FILE, currentState, { keepBackup: true }); } catch { }
 }
@@ -998,6 +1014,9 @@ function normalizeTournamentSyncStore(raw) {
   const m = (src.syncMeta && typeof src.syncMeta === 'object') ? src.syncMeta : {};
   const data = (src.data && typeof src.data === 'object') ? src.data : null;
   if (data && (data.provider === 'startgg' || data.provider === 'challonge')) {
+    if (data.provider === 'challonge') {
+      repairCachedChallongeStandings(data);
+    }
     reconcilePoolsAndBracketProvenance(data);
   }
   let status = ['idle', 'ok', 'error'].includes(m.status) ? m.status : (data ? 'ok' : 'idle');
@@ -4288,6 +4307,29 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, teamBattle: next, state: liveSt });
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: err?.message || 'Select matchup failed' });
+    }
+  }
+
+  if (pathname === '/api/team-battle/match/advance-next' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const next = tbMgr.advanceToNextMatch({
+        playerAId: body?.playerAId || '',
+        playerBId: body?.playerBId || ''
+      });
+      broadcastTeamBattle();
+      const liveSt = syncTeamBattleLive({ syncPlayers: true });
+      const vsAdvPatch = {};
+      if (currentState?.vs?.nextMatch?.manualOverride) vsAdvPatch.nextMatch = null;
+      if (body?.switchVsToLive && currentState?.vs?.source === 'next') vsAdvPatch.source = 'current';
+      if (Object.keys(vsAdvPatch).length) {
+        currentState = deepMergeState(currentState, { vs: vsAdvPatch });
+        writeJsonAtomic(STATE_FILE, currentState, { keepBackup: true });
+        broadcastState();
+      }
+      return sendJson(res, 200, { ok: true, teamBattle: next, state: currentState });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err?.message || 'Advance to next match failed' });
     }
   }
 
