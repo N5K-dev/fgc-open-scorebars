@@ -387,15 +387,45 @@
     min-width: 0;
   }
   .res-logo-wrap {
+    position: relative;
     display: none;
-    height: 76px;
-    max-width: 190px;
+    height: calc(76px * var(--res-logo-scale, 1));
+    max-height: 112px;
+    max-width: 220px;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
   .res-logo-wrap.active { display: flex; }
-  .res-logo-wrap img { max-height: 76px; max-width: 190px; object-fit: contain; border-radius: 8px; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5)); }
+  body.preview-mode .res-logo-wrap { display: flex; cursor: pointer; }
+  .res-logo-wrap img {
+    display: none;
+    max-height: calc(76px * var(--res-logo-scale, 1));
+    max-width: calc(190px * var(--res-logo-scale, 1));
+    object-fit: contain;
+    border-radius: 8px;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  .res-logo-wrap.active img { display: block; }
+  .res-logo-empty-hit {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    height: 54px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1.5px dashed rgba(148,163,184,0.45);
+    background: rgba(15,23,42,0.45);
+    color: rgba(226,232,240,0.8);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  body.preview-mode .res-logo-wrap:not(.active) .res-logo-empty-hit { display: inline-flex; }
+  body.preview-mode .res-logo-wrap:hover img { transform: scale(1.05); box-shadow: 0 0 0 3px rgba(56,189,248,0.45); }
+  body.preview-mode .res-logo-wrap:hover .res-logo-empty-hit { border-color: #38bdf8; color: #fff; background: rgba(30,58,138,0.42); }
 
   .res-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .res-subtitle {
@@ -991,7 +1021,7 @@
     <!-- TOP EVENT HEADER -->
     <header class="res-header">
       <div class="res-header-left">
-        <div class="res-logo-wrap" id="res-logo-wrap"><img id="res-logo-img" alt="" crossorigin="anonymous" /></div>
+        <div class="res-logo-wrap" id="res-logo-wrap" title="Click to choose, auto-sync, or upload Event Logo"><img id="res-logo-img" alt="" crossorigin="anonymous" /><span class="res-logo-empty-hit">+ LOGO</span></div>
         <div class="res-titles">
           <div class="res-subtitle" id="res-subtitle">TOURNAMENT FINALS</div>
           <div class="res-title" id="res-title">TOP 8 RESULTS</div>
@@ -1058,6 +1088,7 @@
   const isPreview = qs.has('preview');
   const isExport = qs.has('export');
   const forcedUrlMode = (qs.get('mode') || '').toLowerCase();
+  const forcedUrlAspect = (qs.get('aspect') || '').trim();
   const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
   const $ = (id) => document.getElementById(id);
 
@@ -1080,10 +1111,18 @@
     return stateMode;
   }
 
+  const VALID_ASPECTS = {
+    '16:9': { cw: 1920, ch: 1080, aspect: '16:9' },
+    '4:5':  { cw: 1080, ch: 1350, aspect: '4:5' },
+    '1:1':  { cw: 1080, ch: 1080, aspect: '1:1' },
+    '9:16': { cw: 1080, ch: 1920, aspect: '9:16' }
+  };
+
   function getCanvasDims(st) {
     const mode = resolveEffectiveViewMode(st);
-    const aspect = (mode === 'normal' && st?.results?.aspect === '4:5') ? '4:5' : '16:9';
-    return aspect === '4:5' ? { cw: 1080, ch: 1350, aspect: '4:5' } : { cw: 1920, ch: 1080, aspect: '16:9' };
+    if (mode !== 'normal') return VALID_ASPECTS['16:9'];
+    const raw = VALID_ASPECTS[forcedUrlAspect] ? forcedUrlAspect : String(st?.results?.aspect || '16:9');
+    return VALID_ASPECTS[raw] || VALID_ASPECTS['16:9'];
   }
 
   // Scale internal 1920x1080 (or 1080x1350 4:5 vertical) cleanly to any browser window / preview iframe
@@ -1128,7 +1167,8 @@
   }
   function buildCharRenderUrl(game, pack, charName) {
     if (!charName || !String(charName).trim() || !isHttp) return '';
-    return `/api/assets/render?game=${encodeURIComponent(game || 'tekken8')}&pack=${encodeURIComponent(pack || 'full')}&char=${encodeURIComponent(charName.trim())}`;
+    const v = Number(currentState?.vs?.assetVersion || 0);
+    return `/api/assets/render?game=${encodeURIComponent(game || 'tekken8')}&pack=${encodeURIComponent(pack || 'full')}&char=${encodeURIComponent(charName.trim())}${v > 0 ? `&rev=${v}` : ''}`;
   }
   function speedToDuration(speed0to100, slowSec, fastSec) {
     const s = Math.max(0, Math.min(100, Number(speed0to100 ?? 38)));
@@ -1222,9 +1262,80 @@
       </article>`;
   }
 
+  function buildWinnerShowcaseHtml(pl, wIdx, res, comp) {
+    const rank = Number(pl?.place || (wIdx + 1));
+    const flags = resolveFlags(pl || {}, res);
+    const flagsHtml = flags.map(f => `<span class="res-flag">${f.svg}</span>`).join('');
+    const sponsor = res.showSponsor !== false && pl?.sponsor ? escHtml(pl.sponsor) : '';
+    const rawSeed = String(pl?.seed ?? '').trim().replace(/^seed\s*/i, '').replace(/^#/, '');
+    const seedNum = Number(rawSeed);
+    const seedLabel = (res.showSeed !== false && Number.isInteger(seedNum) && seedNum >= 1) ? `SEED #${seedNum}` : '';
+    const charName = res.showCharName !== false && pl?.character ? escHtml(pl.character) : '';
+    const handle = res.showHandles !== false && pl?.handle ? escHtml(pl.handle) : '';
+    const avUrl = resolveMediaSrc(pl?.avatar);
+    const avMode = res.avatarMode || 'badge';
+    const customArtUrl = resolveMediaSrc(res.winnerCustomImage);
+    const charUrl = customArtUrl
+      ? customArtUrl
+      : (avMode === 'avatar-only' ? '' : buildCharRenderUrl(res.game || 'tekken8', res.pack || 'full', pl?.character));
+    const pz = (Number(pl?.charZoom ?? 100) / 100).toFixed(2);
+    const px = `${Number(pl?.charX ?? 0)}px`;
+    const py = `${Number(pl?.charY ?? 0)}px`;
+    const pf = pl?.charFlip ? '-1' : '1';
+    const selCls = selectedIdx === wIdx ? ' res-selected' : '';
+    const cardCls = comp === 'card-framed' ? `res-card res-winner-card res-anim-item${selCls}` : `res-winner-card res-anim-item${selCls}`;
+    const badgeText = String(res.winnerBadge !== undefined ? res.winnerBadge : 'TOURNAMENT CHAMPION').trim();
+    const taglineText = String(res.winnerTagline || '').trim();
+    const qualifyText = String(res.qualifyBadge || '').trim();
+    const secChars = Array.isArray(pl?.secondaryChars) ? pl.secondaryChars.filter(Boolean).slice(0, 3) : [];
+    const rankOrd = ordinal(rank);
+    return `
+      <article class="${cardCls}" data-idx="${wIdx}" data-rank="${rank}" style="--stagger-idx:0;--p-zoom:${pz};--p-x:${px};--p-y:${py};--p-flip:${pf}">
+        <div class="res-win-watermark">${escHtml(rankOrd)}</div>
+        <div class="res-win-aura"></div>
+        <div class="res-sheen"></div>
+        <div class="res-drag-badge">✋ Drag / Wheel</div>
+
+        <div class="res-win-copy">
+          <div class="res-win-badge-row">
+            <span class="res-win-crown-icon">👑</span>
+            ${badgeText ? `<span class="res-win-champ-pill">${escHtml(badgeText)}</span>` : ''}
+            <span class="res-win-rank-chip">${escHtml(rankOrd)}</span>
+          </div>
+
+          <div class="res-win-meta-row">
+            <span class="res-flags">${flagsHtml}</span>
+            <span class="res-sponsor">${sponsor}</span>
+            ${seedLabel ? `<span class="res-seed-pill">${seedLabel}</span>` : ''}
+          </div>
+
+          <div class="res-win-name-row">
+            <div class="res-av-badge">${avUrl ? `<img src="${escHtml(avUrl)}" alt="" crossorigin="anonymous" />` : ''}</div>
+            <div class="res-win-player-name">${escHtml(pl?.name || `PLAYER ${wIdx + 1}`)}</div>
+          </div>
+
+          <div class="res-win-divider"></div>
+
+          <div class="res-win-char-row">
+            <span class="res-char-name">${charName}${secChars.length ? `<span class="res-sec-chars">${secChars.map(sc => `<span class="res-sec-chip">+ ${escHtml(sc)}</span>`).join('')}</span>` : ''}</span>
+            <span class="res-handle">${handle}</span>
+          </div>
+
+          ${qualifyText ? `<div class="res-qualify-pill active">★ ${escHtml(qualifyText)}</div>` : ''}
+          ${taglineText ? `<div class="res-win-tagline">${escHtml(taglineText)}</div>` : ''}
+        </div>
+
+        <div class="res-win-art-stage">
+          <img class="res-char-img" alt="" crossorigin="anonymous" data-char-src="${escHtml(charUrl)}" />
+          <div class="res-hero-avatar" data-hero-av="${escHtml(avUrl)}">${avUrl ? `<img src="${escHtml(avUrl)}" alt="" crossorigin="anonymous" />` : ''}</div>
+        </div>
+        <div class="res-win-scrim"></div>
+      </article>`;
+  }
+
   function hydrateCardImages(res) {
     const avMode = res.avatarMode || 'badge';
-    $('res-body').querySelectorAll('.res-card, .res-champ-spotlight').forEach(card => {
+    $('res-body').querySelectorAll('.res-card, .res-champ-spotlight, .res-winner-card').forEach(card => {
       const charImg = card.querySelector('.res-char-img');
       const heroAv = card.querySelector('.res-hero-avatar');
       const badgeAv = card.querySelector('.res-av-badge');
@@ -1255,6 +1366,7 @@
     const d = DESIGN_MAP[res.design] || FALLBACK_DESIGN;
 
     const effLayout = (res.layoutOverride && res.layoutOverride !== 'theme') ? res.layoutOverride : (d.layout || 'champ-left');
+    const effWinnerComp = (res.winnerComposition && res.winnerComposition !== 'theme') ? res.winnerComposition : (d.winnerComposition || 'hero-split');
     const effCard = (res.cardStyle && res.cardStyle !== 'theme') ? res.cardStyle : (d.cardStyle || 'angled');
     const effPat = (res.pattern && res.pattern !== 'theme') ? res.pattern : (d.pat || 'diagonal');
     const effAmbient = (res.ambientAnim && res.ambientAnim !== 'theme') ? res.ambientAnim : (d.ambient || 'none');
@@ -1264,12 +1376,13 @@
 
     const viewMode = resolveEffectiveViewMode(st);
     const { aspect } = getCanvasDims(st);
-    const showTop12 = Boolean(res.showTop12) && viewMode === 'normal';
+    const showTop12 = Boolean(res.showTop12) && viewMode === 'normal' && effLayout !== 'winner-1p';
     stage.classList.toggle('is-hidden', res.visible === false);
     stage.dataset.viewMode = viewMode;
     stage.dataset.aspect = aspect;
     stage.dataset.top12 = showTop12 ? '1' : '0';
     stage.dataset.layout = effLayout;
+    stage.dataset.winnerComp = effWinnerComp;
     stage.dataset.card = effCard;
     stage.dataset.bgMode = res.bgMode || 'theme';
     stage.dataset.ambient = effAmbient;
@@ -1374,7 +1487,11 @@
       entPill.classList.remove('active');
     }
 
-    const rawLogo = res.logoUrl || st.vs?.logoUrl || '';
+    const resLogoScale = Math.max(50, Math.min(180, Number(res.logoScale ?? 100))) / 100;
+    root.style.setProperty('--res-logo-scale', resLogoScale.toFixed(2));
+    const rawLogo = res.logoSource === 'none'
+      ? ''
+      : (res.logoUrl || (res.logoSource === 'manual' ? '' : (st.vs?.logoSource === 'none' ? '' : (st.vs?.logoUrl || ''))));
     const resolvedLogo = resolveMediaSrc(rawLogo);
     const logoWrap = $('res-logo-wrap');
     const logoImg = $('res-logo-img');
@@ -1389,12 +1506,19 @@
     const footLeft = res.footerText || st.tournament || '';
     footerEl.innerHTML = footLeft ? `<span>${escHtml(footLeft)}</span><span>${escHtml(res.game ? res.game.toUpperCase() : '')}</span>` : '';
 
-    // Rebuild 8 placement cards only when content/flags/game/avatar settings change (zero image flicker on framing/color/pattern edits!)
+    // Rebuild placement cards (or 1-Player Winner Showcase) only when content/flags/game/avatar/winner settings change
     const placements = Array.isArray(res.placements) && res.placements.length ? res.placements : [];
+    const wIdx = Math.max(0, Math.min(7, Number(res.winnerPlayerIdx ?? 0) || 0));
     const cardsSig = JSON.stringify({
-      g: res.game, p: res.pack, fm: res.flagMode, sf: res.showFlags,
+      lay: effLayout === 'winner-1p' ? 'winner-1p' : 'multi',
+      wIdx: effLayout === 'winner-1p' ? wIdx : -1,
+      wComp: effLayout === 'winner-1p' ? effWinnerComp : '',
+      wBadge: effLayout === 'winner-1p' ? (res.winnerBadge ?? 'TOURNAMENT CHAMPION') : '',
+      wTag: effLayout === 'winner-1p' ? (res.winnerTagline || '') : '',
+      wImg: effLayout === 'winner-1p' ? (res.winnerCustomImage || '') : '',
+      g: res.game, p: res.pack, av: Number(currentState?.vs?.assetVersion || 0), fm: res.flagMode, sf: res.showFlags,
       am: res.avatarMode, sp: res.showSponsor, ss: res.showSeed !== false, sc: res.showCharName, sh: res.showHandles,
-      t12: Boolean(res.showTop12), qb: res.qualifyBadge || '',
+      t12: showTop12, qb: res.qualifyBadge || '',
       pl: placements.slice(0, 12).map(x => ({
         place: x.place, name: x.name, sponsor: x.sponsor, flag: x.flag,
         region: x.region, seed: x.seed || '', character: x.character,
@@ -1405,9 +1529,14 @@
     if (cardsSig !== lastRenderedCardsSig) {
       lastRenderedCardsSig = cardsSig;
       const bodyEl = $('res-body');
-      const cardsHtml = placements.slice(0, 8).map((pl, idx) => buildCardHtml(pl, idx, res, false)).join('');
-      const spotHtml = placements[0] ? buildCardHtml(placements[0], 0, res, true) : '';
-      bodyEl.innerHTML = cardsHtml + spotHtml;
+      if (effLayout === 'winner-1p') {
+        const wPlayer = placements[wIdx] || placements[0] || { place: wIdx + 1, name: `PLAYER ${wIdx + 1}` };
+        bodyEl.innerHTML = buildWinnerShowcaseHtml(wPlayer, wIdx, res, effWinnerComp);
+      } else {
+        const cardsHtml = placements.slice(0, 8).map((pl, idx) => buildCardHtml(pl, idx, res, false)).join('');
+        const spotHtml = placements[0] ? buildCardHtml(placements[0], 0, res, true) : '';
+        bodyEl.innerHTML = cardsHtml + spotHtml;
+      }
       hydrateCardImages(res);
 
       // Render optional Top 12 strip (4x 9th-place cards)
@@ -1517,12 +1646,18 @@
     const res = st.results || {};
     const d = DESIGN_MAP[res.design] || FALLBACK_DESIGN;
     const effLayout = (res.layoutOverride && res.layoutOverride !== 'theme') ? res.layoutOverride : (d.layout || 'champ-left');
+    const effWinnerComp = (res.winnerComposition && res.winnerComposition !== 'theme') ? res.winnerComposition : (d.winnerComposition || 'hero-split');
     const pickHex = (str, fb) => (String(str || '').match(/#[0-9a-fA-F]{6}/) || [fb])[0];
 
-    const isVertical = (res.aspect === '4:5' && (res.viewMode || 'normal') === 'normal');
-    const W = isVertical ? 1080 : 1920;
-    const H = isVertical ? 1350 : 1080;
-    const padX = isVertical ? 40 : 56;
+    const dims = getCanvasDims(st);
+    const W = dims.cw;
+    const H = dims.ch;
+    const aspect = dims.aspect;
+    const isPortrait = aspect === '4:5' || aspect === '9:16';
+    const isSquare = aspect === '1:1';
+    const isNarrow = isPortrait || isSquare;
+    const padX = aspect === '16:9' ? 56 : (aspect === '9:16' ? 42 : 36);
+    const topPad = aspect === '9:16' ? 52 : 34;
     const innerW = W - padX * 2;
 
     const canvas = document.createElement('canvas');
@@ -1532,7 +1667,7 @@
     if (res.bgMode !== 'transparent') {
       const c1 = res.bgMode === 'custom' ? (res.bgColor1 || '#1d356b') : pickHex(d.bg, '#1d356b');
       const c2 = res.bgMode === 'custom' ? (res.bgColor2 || '#060912') : (d.lightBg ? '#e2e8f0' : '#060912');
-      const gr = ctx.createRadialGradient(W * 0.25, H * 0.28, 80, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+      const gr = ctx.createRadialGradient(W * 0.35, H * 0.28, 80, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
       gr.addColorStop(0, c1); gr.addColorStop(1, c2);
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     }
@@ -1541,18 +1676,22 @@
     const gold = (res.goldColor && res.goldColor.trim()) ? res.goldColor : d.gold;
 
     const isLightCard = Boolean(d.lightCard);
+    const isLightBg = Boolean(d.lightBg);
     // Header
+    const hdrH = aspect === '9:16' ? 116 : 108;
     ctx.fillStyle = isLightCard ? 'rgba(255,255,255,0.96)' : 'rgba(10,14,26,0.92)';
-    ctx.beginPath(); ctx.roundRect(padX, 34, innerW, 108, 10); ctx.fill();
-    ctx.fillStyle = accent; ctx.fillRect(padX, 34, 8, 108);
+    ctx.beginPath(); ctx.roundRect(padX, topPad, innerW, hdrH, 10); ctx.fill();
+    ctx.fillStyle = accent; ctx.fillRect(padX, topPad, 8, hdrH);
 
-    const rawLogo = res.logoUrl || st.vs?.logoUrl || '';
+    const rawLogo = res.logoSource === 'none'
+      ? ''
+      : (res.logoUrl || (res.logoSource === 'manual' ? '' : (st.vs?.logoSource === 'none' ? '' : (st.vs?.logoUrl || ''))));
     const logoIm = res.showLogo !== false && rawLogo ? await loadImg(resolveMediaSrc(rawLogo)) : null;
     let titleX = padX + 30;
     if (logoIm) {
       const sc = Math.min(140 / logoIm.naturalWidth, 74 / logoIm.naturalHeight, 1);
       const lw = logoIm.naturalWidth * sc, lh = logoIm.naturalHeight * sc;
-      ctx.drawImage(logoIm, padX + 24, 88 - lh / 2, lw, lh);
+      ctx.drawImage(logoIm, padX + 24, topPad + hdrH / 2 - lh / 2, lw, lh);
       titleX = padX + 44 + lw;
     }
     ctx.fillStyle = accent;
@@ -1560,10 +1699,232 @@
     const cFont = window.FGC_CUSTOM_FONTS?.resolveCanvasFamily(effFont, '"Russo One", "Barlow Condensed", sans-serif') || '"Russo One", "Barlow Condensed", sans-serif';
     if (document.fonts?.ready) { try { await document.fonts.ready; } catch {} }
     ctx.font = '800 22px "Barlow Condensed", sans-serif';
-    ctx.fillText(String(res.subtitle || 'TOURNAMENT FINALS').toUpperCase(), titleX, 72);
-    ctx.fillStyle = d.text || '#ffffff';
-    ctx.font = `900 ${isVertical ? 38 : 50}px ${cFont}`;
-    ctx.fillText(String(res.title || st.tournament || 'TOP 8 RESULTS').toUpperCase(), titleX, 122);
+    ctx.fillText(String(res.subtitle || 'TOURNAMENT FINALS').toUpperCase(), titleX, topPad + 38);
+    ctx.fillStyle = isLightCard ? '#0f172a' : (d.text || '#ffffff');
+    ctx.font = `900 ${isNarrow ? 36 : 50}px ${cFont}`;
+    ctx.fillText(String(res.title || st.tournament || 'TOP 8 RESULTS').toUpperCase().slice(0, isNarrow ? 26 : 38), titleX, topPad + hdrH - 20);
+
+    // DEDICATED 1-PLAYER / WINNER SHOWCASE PNG EXPORT (16:9, 4:5, 1:1, 9:16)
+    if (effLayout === 'winner-1p') {
+      const wIdx = Math.max(0, Math.min(7, Number(res.winnerPlayerIdx ?? 0) || 0));
+      const pl = (res.placements || [])[wIdx] || (res.placements || [])[0] || { place: wIdx + 1, name: `PLAYER ${wIdx + 1}` };
+      const rank = Number(pl.place || (wIdx + 1));
+      const customArtUrl = resolveMediaSrc(res.winnerCustomImage);
+      const artUrl = customArtUrl || (res.avatarMode === 'avatar-only' ? '' : buildCharRenderUrl(res.game, res.pack, pl.character));
+      const [artIm, avIm] = await Promise.all([loadImg(artUrl), loadImg(resolveMediaSrc(pl.avatar))]);
+
+      const bodyY = topPad + hdrH + 22;
+      const bodyH = H - bodyY - 56;
+      const isSplitWide = effWinnerComp === 'hero-split' && aspect === '16:9';
+      const isFramed = effWinnerComp === 'card-framed';
+
+      ctx.save();
+      if (isFramed) {
+        ctx.beginPath(); ctx.roundRect(padX, bodyY, innerW, bodyH, 16); ctx.clip();
+        ctx.fillStyle = isLightCard ? '#ffffff' : 'rgba(11,15,28,0.92)';
+        ctx.fillRect(padX, bodyY, innerW, bodyH);
+      }
+
+      // Championship spotlight halo
+      const auraX = isSplitWide ? (padX + innerW * 0.74) : (W * 0.5);
+      const auraY = isSplitWide ? (bodyY + bodyH * 0.5) : (bodyY + bodyH * 0.40);
+      const auraR = Math.min(W, H) * 0.42;
+      const aura = ctx.createRadialGradient(auraX, auraY, 20, auraX, auraY, auraR);
+      aura.addColorStop(0, `${gold}66`);
+      aura.addColorStop(0.5, `${accent}2b`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(padX, bodyY, innerW, bodyH);
+
+      // Background watermark ordinal
+      ctx.save();
+      ctx.globalAlpha = 0.06;
+      ctx.fillStyle = isLightBg || isLightCard ? '#0f172a' : '#ffffff';
+      ctx.font = `900 ${isNarrow ? 260 : 340}px ${cFont}`;
+      ctx.textAlign = isSplitWide ? 'left' : 'center';
+      ctx.fillText(ordinal(rank), isSplitWide ? padX + 10 : W / 2, isSplitWide ? bodyY + bodyH - 18 : bodyY + bodyH * 0.56);
+      ctx.restore();
+
+      // Draw Character / Custom Winner Image OR Hero Avatar
+      const gZoom = Number(res.charZoom ?? 100) / 100;
+      const gX = Number(res.charOffsetX ?? 0);
+      const gY = Number(res.charOffsetY ?? 0);
+      const gFlip = res.charFlip ? -1 : 1;
+      const pZoom = Number(pl.charZoom ?? 100) / 100;
+      const pX = Number(pl.charX ?? 0);
+      const pY = Number(pl.charY ?? 0);
+      const pFlip = pl.charFlip ? -1 : 1;
+      const totZoom = gZoom * pZoom;
+      const totFlip = gFlip * pFlip;
+
+      const artBox = isSplitWide
+        ? { x: padX + innerW * 0.50, y: bodyY, w: innerW * 0.50, h: bodyH }
+        : { x: padX, y: bodyY, w: innerW, h: isFramed ? bodyH : bodyH * 0.72 };
+
+      if (artIm) {
+        const baseScale = Math.min(artBox.w / artIm.naturalWidth, (artBox.h * 1.02) / artIm.naturalHeight);
+        const bw = artIm.naturalWidth * baseScale;
+        const bh = artIm.naturalHeight * baseScale;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(artBox.x, artBox.y, artBox.w, artBox.h); ctx.clip();
+        ctx.translate(artBox.x + artBox.w / 2 + gX + pX, artBox.y + artBox.h / 2 + gY + pY);
+        ctx.scale(totZoom * totFlip, totZoom);
+        ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 18;
+        ctx.drawImage(artIm, -bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      } else if (avIm) {
+        const sz = Math.min(artBox.w, artBox.h) * 0.62;
+        const cx = artBox.x + artBox.w / 2, cy = artBox.y + artBox.h * 0.46;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, sz / 2, 0, Math.PI * 2); ctx.clip();
+        ctx.translate(cx + gX + pX, cy + gY + pY);
+        ctx.scale(totZoom * totFlip, totZoom);
+        ctx.drawImage(avIm, -sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
+        ctx.lineWidth = 8; ctx.strokeStyle = gold;
+        ctx.beginPath(); ctx.arc(cx, cy, sz / 2, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Bottom scrim for centered / framed compositions
+      if (!isSplitWide) {
+        if (isLightCard || isLightBg) {
+          const barH = Math.round(bodyH * 0.36);
+          const sc = ctx.createLinearGradient(0, bodyY + bodyH - barH - 80, 0, bodyY + bodyH);
+          sc.addColorStop(0, 'rgba(255,255,255,0)');
+          sc.addColorStop(0.35, 'rgba(255,255,255,0.90)');
+          sc.addColorStop(1, 'rgba(255,255,255,0.98)');
+          ctx.fillStyle = sc; ctx.fillRect(padX, bodyY, innerW, bodyH);
+        } else {
+          const sc = ctx.createLinearGradient(0, bodyY + bodyH * 0.42, 0, bodyY + bodyH);
+          sc.addColorStop(0, 'rgba(5,7,14,0)');
+          sc.addColorStop(0.5, 'rgba(5,7,14,0.78)');
+          sc.addColorStop(1, 'rgba(5,7,14,0.96)');
+          ctx.fillStyle = sc; ctx.fillRect(padX, bodyY, innerW, bodyH);
+        }
+      }
+
+      // Typography Block
+      const copyX = isSplitWide ? (padX + 36) : (W / 2);
+      const maxTextW = isSplitWide ? (innerW * 0.48) : (innerW - 72);
+      const baseTextColor = (isLightCard || isLightBg) ? '#0f172a' : (d.text || '#ffffff');
+      const baseMutedColor = (isLightCard || isLightBg) ? '#475569' : (d.muted || '#cbd5e1');
+      let curY = isSplitWide ? (bodyY + bodyH * 0.25) : (bodyY + bodyH - (aspect === '9:16' ? 390 : 305));
+
+      ctx.textAlign = isSplitWide ? 'left' : 'center';
+      // Champion pill
+      const badgeTxt = String(res.winnerBadge !== undefined ? res.winnerBadge : 'TOURNAMENT CHAMPION').trim().toUpperCase();
+      if (badgeTxt) {
+        ctx.font = `900 ${isSquare ? 22 : 26}px ${cFont}`;
+        const pillText = `${res.showCrown !== false ? '👑 ' : ''}${badgeTxt} · ${ordinal(rank)}`;
+        const tw = ctx.measureText(pillText).width + 44;
+        const px0 = isSplitWide ? copyX : (W / 2 - tw / 2);
+        const pg = ctx.createLinearGradient(px0, curY - 34, px0 + tw, curY + 12);
+        pg.addColorStop(0, '#fff3a1'); pg.addColorStop(0.5, gold); pg.addColorStop(1, accent);
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.roundRect(px0, curY - 34, tw, 46, 23); ctx.fill();
+        ctx.fillStyle = '#090b10';
+        ctx.textAlign = 'center';
+        ctx.fillText(pillText, px0 + tw / 2, curY - 2);
+        curY += 54;
+      }
+
+      // Flags + Sponsor + Seed
+      ctx.textAlign = isSplitWide ? 'left' : 'center';
+      const flagItems = resolveFlags(pl, res);
+      const metaParts = [];
+      if (res.showSponsor !== false && pl.sponsor) metaParts.push(String(pl.sponsor).toUpperCase());
+      if (res.showSeed !== false && Number(pl.seed) >= 1) metaParts.push(`SEED #${Number(pl.seed)}`);
+      const metaStr = metaParts.join('  ·  ');
+      ctx.font = '800 28px "Barlow Condensed", sans-serif';
+      const flagsW = flagItems.length * 48;
+      const metaTw = metaStr ? ctx.measureText(metaStr).width : 0;
+      const totMetaW = flagsW + (metaStr && flagsW ? 12 : 0) + metaTw;
+      let mx = isSplitWide ? copyX : (W / 2 - totMetaW / 2);
+      for (const fi of flagItems) {
+        const fim = await loadSvgAsImg(fi.svg);
+        if (fim) { ctx.drawImage(fim, mx, curY - 24, 40, 27); mx += 48; }
+      }
+      if (metaStr) {
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'left';
+        ctx.fillText(metaStr, mx + (flagsW ? 8 : 0), curY);
+      }
+      curY += 20;
+
+      // Giant auto-fit player name
+      const pName = String(pl.name || `PLAYER ${wIdx + 1}`).toUpperCase();
+      let namePx = aspect === '16:9' ? 92 : (aspect === '9:16' ? 84 : (isSquare ? 68 : 76));
+      ctx.font = `900 ${namePx}px ${cFont}`;
+      while (ctx.measureText(pName).width > maxTextW && namePx > 36) {
+        namePx -= 4;
+        ctx.font = `900 ${namePx}px ${cFont}`;
+      }
+      curY += namePx * 0.94;
+      ctx.textAlign = isSplitWide ? 'left' : 'center';
+      ctx.fillStyle = baseTextColor;
+      ctx.fillText(pName, copyX, curY);
+
+      // Accent divider bar
+      curY += 22;
+      const divW = 140;
+      const divX = isSplitWide ? copyX : (W / 2 - divW / 2);
+      ctx.fillStyle = gold;
+      ctx.beginPath(); ctx.roundRect(divX, curY, divW, 6, 3); ctx.fill();
+      curY += 42;
+
+      // Character + Secondary + @Handle
+      const charBits = [];
+      if (res.showCharName !== false && pl.character) {
+        const secs = Array.isArray(pl.secondaryChars) ? pl.secondaryChars.filter(Boolean) : [];
+        charBits.push([pl.character, ...secs].join(' / ').toUpperCase());
+      }
+      if (res.showHandles !== false && pl.handle) charBits.push(pl.handle);
+      if (charBits.length) {
+        ctx.fillStyle = baseMutedColor;
+        ctx.font = '800 28px "Barlow Condensed", sans-serif';
+        ctx.fillText(charBits.join('   ·   '), copyX, curY);
+        curY += 42;
+      }
+
+      // Optional Qualification Pill & Tagline
+      const qTxt = String(res.qualifyBadge || '').trim().toUpperCase();
+      if (qTxt) {
+        ctx.fillStyle = gold;
+        ctx.font = '900 22px "Barlow Condensed", sans-serif';
+        ctx.fillText(`★ ${qTxt}`, copyX, curY);
+        curY += 36;
+      }
+      const tagTxt = String(res.winnerTagline || '').trim().toUpperCase();
+      if (tagTxt) {
+        ctx.fillStyle = accent;
+        ctx.font = '800 24px "Barlow Condensed", sans-serif';
+        ctx.fillText(tagTxt, copyX, curY);
+      }
+
+      ctx.restore();
+      if (isFramed) {
+        ctx.strokeStyle = gold; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(padX, bodyY, innerW, bodyH, 16); ctx.stroke();
+      }
+
+      // Footer
+      const footLeft = res.footerText || st.tournament || '';
+      if (footLeft) {
+        ctx.fillStyle = baseMutedColor;
+        ctx.font = '800 20px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(footLeft).toUpperCase(), padX + 6, H - 18);
+        ctx.textAlign = 'right';
+        ctx.fillText(String(res.game || '').toUpperCase(), W - padX - 6, H - 18);
+      }
+
+      const a = document.createElement('a');
+      const safeSlug = String(res.title || pl.name || 'winner-showcase').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+      a.download = `${safeSlug}-winner-${aspect.replace(':', 'x')}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      return;
+    }
 
     const showTop12 = Boolean(res.showTop12) && effLayout !== 'podium-3' && effLayout !== 'top4-quad';
     const maxCount = effLayout === 'podium-3' ? 3 : effLayout === 'top4-quad' ? 4 : (showTop12 ? 12 : 8);
@@ -1571,20 +1932,32 @@
     const charImgs = await Promise.all(placements.map(pl => loadImg(buildCharRenderUrl(res.game, res.pack, pl.character))));
     const avImgs = await Promise.all(placements.map(pl => loadImg(resolveMediaSrc(pl.avatar))));
 
-    // Compute clean card rects matching active layout & aspect ratio
+    // Compute clean card rects matching active layout & aspect ratio (16:9, 4:5, 1:1, 9:16)
     const rects = [];
-    const topY = 164, gap = isVertical ? 14 : 18;
-    const top12H = showTop12 ? (isVertical ? 144 : 118) : 0;
+    const topY = topPad + hdrH + 20, gap = isNarrow ? 14 : 18;
+    const top12H = showTop12 ? (isNarrow ? 144 : 118) : 0;
     const totalH = (H - topY - 46) - (showTop12 ? (top12H + gap) : 0);
-    if (isVertical) {
-      const h1 = Math.round(totalH * 0.36);
-      const h2 = Math.round(totalH * 0.32);
-      const h3 = totalH - h1 - h2 - gap * 2;
-      rects[0] = { x: padX, y: topY, w: innerW, h: h1 };
-      const wMid = (innerW - gap * 2) / 3;
-      for (let i = 1; i <= 3; i++) rects[i] = { x: padX + (i - 1) * (wMid + gap), y: topY + h1 + gap, w: wMid, h: h2 };
-      const wBot = (innerW - gap * 3) / 4;
-      for (let i = 4; i < 8; i++) rects[i] = { x: padX + (i - 4) * (wBot + gap), y: topY + h1 + h2 + gap * 2, w: wBot, h: h3 };
+    if (isNarrow) {
+      if (effLayout === 'podium-3') {
+        const h1 = Math.round(totalH * 0.54);
+        const h2 = totalH - h1 - gap;
+        const w2 = (innerW - gap) / 2;
+        rects[0] = { x: padX, y: topY, w: innerW, h: h1 };
+        rects[1] = { x: padX, y: topY + h1 + gap, w: w2, h: h2 };
+        rects[2] = { x: padX + w2 + gap, y: topY + h1 + gap, w: w2, h: h2 };
+      } else if (effLayout === 'top4-quad') {
+        const w = (innerW - gap) / 2, h = (totalH - gap) / 2;
+        for (let i = 0; i < 4; i++) rects[i] = { x: padX + (i % 2) * (w + gap), y: topY + Math.floor(i / 2) * (h + gap), w, h };
+      } else {
+        const h1 = Math.round(totalH * 0.36);
+        const h2 = Math.round(totalH * 0.32);
+        const h3 = totalH - h1 - h2 - gap * 2;
+        rects[0] = { x: padX, y: topY, w: innerW, h: h1 };
+        const wMid = (innerW - gap * 2) / 3;
+        for (let i = 1; i <= 3; i++) rects[i] = { x: padX + (i - 1) * (wMid + gap), y: topY + h1 + gap, w: wMid, h: h2 };
+        const wBot = (innerW - gap * 3) / 4;
+        for (let i = 4; i < 8; i++) rects[i] = { x: padX + (i - 4) * (wBot + gap), y: topY + h1 + h2 + gap * 2, w: wBot, h: h3 };
+      }
     } else if (effLayout === 'podium-3') {
       const w = 540;
       rects[0] = { x: 690, y: topY, w: 540, h: totalH };
@@ -1718,6 +2091,10 @@
      INTERACTIVE DIRECT IMAGE FRAMING (DRAG TO MOVE + WHEEL TO ZOOM IN PREVIEW)
      ========================================================================= */
   if (isPreview) {
+    $('res-logo-wrap')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.parent?.postMessage({ type: 'open-logo-picker', scope: 'results' }, '*');
+    });
     $('top8-bracket-view')?.addEventListener('click', (e) => {
       const box = e.target.closest('[data-bk-slot]');
       if (!box) return;

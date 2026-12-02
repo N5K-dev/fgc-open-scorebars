@@ -104,7 +104,7 @@
     if ($('sess-kpi-active')) $('sess-kpi-active').textContent = `${active} / ${max}`;
     if ($('sess-kpi-obs')) $('sess-kpi-obs').textContent = String(brk.obs || 0);
     if ($('sess-kpi-web')) $('sess-kpi-web').textContent = String(webCount);
-    if ($('sess-kpi-health')) $('sess-kpi-health').textContent = `v${snap.version || '2.8.1'} · ${fmtUptime(snap.uptimeSec)} · ${snap.memoryMb || 0} MB`;
+    if ($('sess-kpi-health')) $('sess-kpi-health').textContent = `v${snap.version || '2.9.0'} · ${fmtUptime(snap.uptimeSec)} · ${snap.memoryMb || 0} MB`;
 
     if (meterFill) {
       meterFill.style.width = `${Math.max(active > 0 ? 4 : 0, pct)}%`;

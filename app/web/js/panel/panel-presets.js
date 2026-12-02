@@ -619,6 +619,7 @@
     if (cats.bk === 'my-presets') renderSidebarMyPresets('brackets', $('bk-design-grid'));
     if (cats.res === 'my-presets') renderSidebarMyPresets('results', $('res-design-grid'));
     if ($('packs-modal')?.classList.contains('open')) renderPacksModal();
+    window.FGC_TB_PANEL?.refreshMounts?.();
   }
 
   function openPacksModal(tab) {
@@ -640,6 +641,8 @@
       applyBracketsSnapshot(p);
     } else if (sc === 'results') {
       applyResultsSnapshot(p);
+    } else if (sc === 'team-battle') {
+      window.FGC_TB_PANEL?.applyStylePresetSnapshot?.(p);
     } else if (sc === 'bundle') {
       applyFullBundle(p);
     }

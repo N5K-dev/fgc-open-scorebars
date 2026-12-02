@@ -239,6 +239,7 @@
   const DEFAULT_VS = {
     visible: true,
     viewMode: '1v1',
+    modeProfiles: {},
     matchupBoardPreset: 'opening',
     matchupCustomSlots: ['wsf1', 'wsf2', 'lr1_1', 'lr1_2'],
     matchupShowScore: true,
@@ -395,10 +396,13 @@
     logoScale: 100,
     logoPos: 'bottom-left',
     h2hOffsetY: 84,
+    p1CustomImage: '',
+    p2CustomImage: '',
+    assetVersion: 0,
     p1Flip: false,
     p2Flip: true,
-    p1Zoom: 100,
-    p2Zoom: 100,
+    p1Zoom: 150,
+    p2Zoom: 150,
     p1OffsetX: 0,
     p2OffsetX: 0,
     p1OffsetY: 0,
@@ -431,6 +435,11 @@
     aspect: '16:9',
     showTop12: false,
     qualifyBadge: '',
+    winnerPlayerIdx: 0,
+    winnerComposition: 'theme',
+    winnerBadge: 'TOURNAMENT CHAMPION',
+    winnerTagline: '',
+    winnerCustomImage: '',
     design: 'res-evo-gold',
     layoutOverride: 'theme',
     cardStyle: 'theme',
@@ -446,6 +455,9 @@
     entrantsCount: '',
     footerText: '',
     logoUrl: '',
+    logoSource: '',
+    logoTournamentSlug: '',
+    logoScale: 100,
     showLogo: true,
     showCrown: true,
     showFlags: true,
@@ -538,6 +550,9 @@
     subtitle: '',
     badgeText: '',
     logoUrl: '',
+    logoSource: '',
+    logoTournamentSlug: '',
+    logoScale: 100,
     showLogo: true,
     showFlags: true,
     showIso: true,
@@ -583,10 +598,45 @@
     },
     poolsPerPage: 4,
     poolsPage: 0,
+    bracketCut: 8,
+    bracketPhaseId: '',
+    bracketPhaseName: '',
+    bracketSide: 'both',
+    bracketZoom: 100,
+    bracketScrollX: 0,
+    bracketScrollY: 0,
+    bracketTree: null,
+    availablePhases: [],
+    poolsPhaseId: '',
+    poolTreePoolId: '',
     pools: [],
-    poolTreeTitle: 'POOL A1 — ROAD TO TOP 8',
+    poolTreeTitle: 'POOL A1 — DOUBLE ELIMINATION',
+    poolTreeData: null,
     poolTreeSlots: {},
-    top16Rows: []
+    standingsCut: 16,
+    standingsPage: 0,
+    standingsLayout: 'pages',
+    top16Rows: [],
+    dataOrigin: 'demo',
+    lifecycleState: 'finals_live',
+    standingsStatus: 'provisional',
+    bracketNotice: '',
+    entrants: [],
+    rosterColumns: 'auto',
+    rosterSort: 'seed',
+    rosterFilterPool: '',
+    rosterFilterStatus: 'all',
+    rosterSearch: '',
+    rosterScrollMode: 'auto',
+    rosterScrollSpeed: 42,
+    rosterScrollPauseStart: 3.0,
+    rosterScrollPauseEnd: 3.5,
+    rosterScrollPaused: false,
+    rosterShowPool: true,
+    rosterShowStatus: true,
+    rosterShowSeed: true,
+    rosterShowPlacement: false,
+    rosterCompact: false
   };
   let t8EditingSlotId = 'wf';
   const RESULTS_DESIGNS = window.FGC_RESULTS_DESIGNS || [];
@@ -621,7 +671,7 @@
 
   const DEFAULT_EVENT_BAR = {
     style: 'auto', position: 'bottom-center', title: '', subtitle: '', showSubtitle: true, tickerText: '',
-    showLogo: true, logoPos: 'top-badge', logoScale: 100, logoUrl: '', syncLogo: true,
+    showLogo: true, logoPos: 'top-badge', logoScale: 100, logoUrl: '', logoSource: '', logoTournamentSlug: '', syncLogo: true,
     scale: 100, offsetX: 0, offsetY: 0, opacity: 100, width: 0,
     customColors: false, bgColor1: '#10141f', bgColor2: '#07090f', accentColor: '#ffd24d', textColor: '#ffffff', subColor: '#cbd5e1',
     borderWidth: 2, anim: 'slide-up'
@@ -778,6 +828,25 @@
     search: '',
     autoSyncTimer: null
   };
+  // Layer 1: Centralized Start.gg Synchronized Data Store (strictly decoupled from Live OBS `state`!)
+  let trnSyncStore = {
+    version: 1,
+    syncMeta: {
+      status: 'idle',
+      syncing: false,
+      provider: 'startgg',
+      tournamentId: '',
+      tournamentName: '',
+      tournamentSlug: '',
+      eventId: '',
+      eventName: '',
+      lastAttemptAt: null,
+      lastSyncAt: null,
+      error: '',
+      warnings: []
+    },
+    data: null
+  };
   let previewBg = 't8';
   let previewGuides = false;
   let currentGameFilter = 'all';
@@ -820,24 +889,30 @@
 
   function pushPreviewConfig() {
     const fontsPayload = window.FGC_CUSTOM_FONTS?.getFonts() || [];
+    const sbPreviewState = window.FGC_TB_PANEL?.transformScorebarPreviewState
+      ? window.FGC_TB_PANEL.transformScorebarPreviewState(state)
+      : state;
+    const vsPreviewState = window.FGC_TB_PANEL?.transformVsPreviewState
+      ? window.FGC_TB_PANEL.transformVsPreviewState(state)
+      : state;
     if (previewFrame.contentWindow) {
       previewFrame.contentWindow.postMessage({ type: 'preview-config', bg: previewBg, guides: previewGuides }, '*');
       previewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
-      previewFrame.contentWindow.postMessage({ type: 'state-update', state }, '*');
+      previewFrame.contentWindow.postMessage({ type: 'state-update', state: sbPreviewState }, '*');
       previewFrame.contentWindow.postMessage({ type: 'sb-interactive-config', interactive: sbInteractiveEdit, drag: sbDragEnabled, mirror: sbMirrorDrag }, '*');
       if (sbSelectedEl) previewFrame.contentWindow.postMessage({ type: 'sb-highlight-element', element: sbSelectedEl }, '*');
     }
     updateSbResetPosBtn();
     if (vsPreviewFrame?.contentWindow) {
       vsPreviewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
-      vsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state }, '*');
+      vsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state: vsPreviewState }, '*');
       vsPreviewFrame.contentWindow.postMessage({ type: 'history-update', history: historyDb }, '*');
       vsPreviewFrame.contentWindow.postMessage({ type: 'vs-interactive-config', interactive: vsInteractiveEdit, drag: vsDragEnabled }, '*');
       if (vsSelectedEl) vsPreviewFrame.contentWindow.postMessage({ type: 'vs-highlight-element', element: vsSelectedEl }, '*');
     }
     if (bracketsPreviewFrame?.contentWindow) {
       bracketsPreviewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
-      bracketsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state }, '*');
+      bracketsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state: getEffectiveBracketsPreviewPayload() }, '*');
     }
     if (resultsPreviewFrame?.contentWindow) {
       resultsPreviewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
@@ -886,9 +961,10 @@
           }
         }
       }
+      const validVsModes = ['1v1', 'matchup-2x2', 'team-battle'];
       const nextViewMode = patch.vs.viewMode !== undefined
-        ? (patch.vs.viewMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1')
-        : (nextVs.viewMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1');
+        ? (validVsModes.includes(patch.vs.viewMode) ? patch.vs.viewMode : '1v1')
+        : (validVsModes.includes(nextVs.viewMode) ? nextVs.viewMode : '1v1');
       nextVs = {
         ...nextVs,
         ...patch.vs,
@@ -919,11 +995,25 @@
           placements: Array.isArray(baseRes.placements) && baseRes.placements.length ? baseRes.placements : structuredClone(DEFAULT_RESULTS.placements)
         };
     const baseTop8 = { ...DEFAULT_TOP8, ...(state.top8 || {}) };
+    let nextTop8Slots = baseTop8.sourceSlots || {};
+    let forceReplaceTop8Slots = false;
+    if (patch.top8 && patch.top8.sourceSlots !== undefined) {
+      const inc = patch.top8.sourceSlots;
+      if (inc && typeof inc === 'object' && inc.__replace === true) {
+        const clean = { ...inc };
+        delete clean.__replace;
+        nextTop8Slots = clean;
+        forceReplaceTop8Slots = true;
+      } else {
+        nextTop8Slots = inc || {};
+        if (Object.keys(nextTop8Slots).length === 0) forceReplaceTop8Slots = true;
+      }
+    }
     const nextTop8 = patch.top8
       ? {
           ...baseTop8,
           ...patch.top8,
-          sourceSlots: patch.top8.sourceSlots !== undefined ? patch.top8.sourceSlots : (baseTop8.sourceSlots || {}),
+          sourceSlots: nextTop8Slots,
           manualOverrides: patch.top8.manualOverrides !== undefined ? patch.top8.manualOverrides : (baseTop8.manualOverrides || {}),
           boardSlots: Array.isArray(patch.top8.boardSlots) ? patch.top8.boardSlots : (Array.isArray(baseTop8.boardSlots) ? baseTop8.boardSlots : DEFAULT_TOP8.boardSlots)
         }
@@ -1014,7 +1104,11 @@
             },
             pools: Array.isArray(cleanPatch.brackets.pools) ? cleanPatch.brackets.pools : (state.brackets?.pools || []),
             poolTreeSlots: cleanPatch.brackets.poolTreeSlots !== undefined ? cleanPatch.brackets.poolTreeSlots : (state.brackets?.poolTreeSlots || {}),
-            top16Rows: Array.isArray(cleanPatch.brackets.top16Rows) ? cleanPatch.brackets.top16Rows : (state.brackets?.top16Rows || [])
+            poolTreeData: cleanPatch.brackets.poolTreeData !== undefined ? cleanPatch.brackets.poolTreeData : (state.brackets?.poolTreeData ?? null),
+            bracketTree: cleanPatch.brackets.bracketTree !== undefined ? cleanPatch.brackets.bracketTree : (state.brackets?.bracketTree ?? null),
+            availablePhases: Array.isArray(cleanPatch.brackets.availablePhases) ? cleanPatch.brackets.availablePhases : (state.brackets?.availablePhases || []),
+            top16Rows: Array.isArray(cleanPatch.brackets.top16Rows) ? cleanPatch.brackets.top16Rows : (state.brackets?.top16Rows || []),
+            entrants: Array.isArray(cleanPatch.brackets.entrants) ? cleanPatch.brackets.entrants : (state.brackets?.entrants || [])
           }
         : {
             ...DEFAULT_BRACKETS,
@@ -1027,6 +1121,9 @@
     };
     renderUI();
     window.__FGC_AUDIO_UI__?.refresh();
+    if (state.scorebarMode === 'team-battle' && (patch.p1?.score !== undefined || patch.p2?.score !== undefined || patch.round !== undefined || patch.format !== undefined)) {
+      window.FGC_TB_PANEL?.syncLocalCurrentMatchFromScorebar?.(state, patch);
+    }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     if (bc) bc.postMessage({ type: 'state', payload: state });
     pushPreviewConfig();
@@ -1040,6 +1137,10 @@
           vs: {
             ...(state.vs || {}),
             matchupArtPos: { __replace: true, ...(state.vs?.matchupArtPos || {}) }
+          },
+          top8: {
+            ...(state.top8 || {}),
+            sourceSlots: { __replace: true, ...(state.top8?.sourceSlots || {}) }
           }
         };
         return fetch('/api/state', {
@@ -1755,7 +1856,22 @@
     }
   }
 
+  let customFlagPickerCtx = null;
+
+  function openCustomFlagPicker(ctx) {
+    customFlagPickerCtx = ctx || null;
+    if (!customFlagPickerCtx) return;
+    openFlagPicker('__custom__', ctx.slot || 'flag');
+  }
+
   function getFlagTarget(side) {
+    if (side === '__custom__' && customFlagPickerCtx) {
+      return {
+        name: customFlagPickerCtx.name || 'Team Battle',
+        flag: customFlagPickerCtx.flag || '',
+        region: customFlagPickerCtx.region || ''
+      };
+    }
     if (side === 'p1-partner' || side === 'p2-partner') {
       const base = state[side.slice(0, 2)] || {};
       return {
@@ -1788,6 +1904,11 @@
   }
 
   function commitFlagTarget(side, slot, code) {
+    if (side === '__custom__' && customFlagPickerCtx) {
+      customFlagPickerCtx[slot] = code;
+      try { customFlagPickerCtx.onCommit?.(slot, code); } catch {}
+      return;
+    }
     if (side === 't8-p1' || side === 't8-p2') {
       const pKey = side === 't8-p1' ? 'p1' : 'p2';
       patchTop8SlotOverride(t8EditingSlotId, { [pKey]: { [slot]: code } }, true);
@@ -1969,7 +2090,11 @@
     const { side, slot, scope, cont, query, showAll } = pickerState;
     const tgt = getFlagTarget(side);
     const badge = $('flag-modal-player-badge');
-    if (side === 't8-p1' || side === 't8-p2') {
+    if (side === '__custom__' && customFlagPickerCtx) {
+      badge.textContent = customFlagPickerCtx.badge || 'TEAM BATTLE';
+      badge.style.background = '#eab308';
+      badge.style.color = '#090b10';
+    } else if (side === 't8-p1' || side === 't8-p2') {
       badge.textContent = `BRACKET · ${t8EditingSlotId.toUpperCase()} ${side === 't8-p1' ? 'P1' : 'P2'}`;
       badge.style.background = side === 't8-p1' ? 'var(--p1)' : 'var(--p2)';
       badge.style.color = '#fff';
@@ -2235,7 +2360,8 @@
     const thumbCls = isSf6 ? 'is-sf6' : is2xko ? 'is-2xko' : isCotw ? 'is-ffcotw' : isAvatar ? 'is-avatar' : isMk1 ? 'is-mk1' : '';
     const avSub = pv.avStyle ? `av-${pv.avStyle}` : '';
     const mkSub = pv.mkStyle ? `mk-${pv.mkStyle}` : '';
-    const stageExtraCls = is2xko ? 'mt-2xko-stage' : isCotw ? 'mt-cotw-stage' : isAvatar ? `mt-avatar-stage ${avSub}` : isMk1 ? `mt-mk1-stage ${mkSub}` : '';
+    const cotwSub = pv.cotwStyle ? `cotw-${pv.cotwStyle}` : '';
+    const stageExtraCls = is2xko ? 'mt-2xko-stage' : isCotw ? `mt-cotw-stage ${cotwSub}` : isAvatar ? `mt-avatar-stage ${avSub}` : isMk1 ? `mt-mk1-stage ${mkSub}` : '';
     const hudBackdropHtml = isSf6
       ? `<div class="mt-sf6-hud" aria-hidden="true">
            <span class="mt-sf6-ctrl l">M</span>
@@ -2436,6 +2562,7 @@
       </div>`;
     }).join('') || '<div style="color:var(--muted)">No saved players yet.</div>';
     if (comboOpenSide) renderPlayerPopover(comboOpenSide);
+    window.FGC_TB_PANEL?.onPlayersDbUpdate?.();
   }
 
   /* Compact Visual Player Popover Controller */
@@ -2512,6 +2639,32 @@
       const [moved] = playersDb.splice(idx, 1);
       playersDb.unshift(moved);
       renderPlayersDb();
+    }
+    if (slotKey === 'vs-c-p1' || slotKey === 'vs-c-p2') {
+      const baseSide = slotKey === 'vs-c-p1' ? 'p1' : 'p2';
+      const prof = lookupPlayerProfile(p.name);
+      const nextAvatar = p.avatar || prof?.avatar || '';
+      const charSel = $(`${slotKey}-char`);
+      const nextChar = (p.character && hasSelectOption(charSel, p.character))
+        ? p.character
+        : (p.character || state.vs?.customMatch?.[baseSide]?.character || '');
+      const patch = {
+        name: p.name,
+        sponsor: p.sponsor || '',
+        flag: p.flag || '',
+        region: p.region || '',
+        character: nextChar,
+        avatar: nextAvatar
+      };
+      if (p.pronouns) patch.pronouns = p.pronouns;
+      if (p.handle) patch.handle = p.handle;
+      if (p.seed) patch.seed = String(p.seed);
+      commitState({ vs: { customMatch: { [baseSide]: patch } } }, true);
+      if ($(`${slotKey}-name`)) $(`${slotKey}-name`).value = p.name;
+      if (charSel && hasSelectOption(charSel, nextChar)) charSel.value = nextChar;
+      closePlayerPopover();
+      toast(`VS ${baseSide.toUpperCase()} → ${p.sponsor ? `[${p.sponsor}] ` : ''}${p.name}`);
+      return;
     }
     if (slotKey === 'p1-partner' || slotKey === 'p2-partner' || slotKey === 'p1-coop' || slotKey === 'p2-coop') {
       const baseSide = slotKey.startsWith('p1') ? 'p1' : 'p2';
@@ -2886,16 +3039,24 @@
     if ($('eb-color-row')) $('eb-color-row').style.opacity = eb.customColors ? '1' : '0.48';
 
     // Sync Event Bar logo preview thumbnail
-    const effLogo = eb.syncLogo !== false ? (state.vs?.logoUrl || eb.logoUrl || '') : (eb.logoUrl || '');
+    const effLogo = eb.logoSource === 'none'
+      ? ''
+      : (eb.syncLogo !== false
+        ? ((state.vs?.logoSource === 'none' ? '' : (state.vs?.logoUrl || '')) || eb.logoUrl || '')
+        : (eb.logoUrl || ''));
     if ($('eb-logo-thumb')) {
       $('eb-logo-thumb').innerHTML = effLogo ? `<img src="${effLogo}" alt="" />` : '🏷️';
+      $('eb-logo-thumb').style.cursor = 'pointer';
+      $('eb-logo-thumb').title = 'Click to open Event Logo Studio';
     }
     if ($('eb-logo-status')) {
-      $('eb-logo-status').textContent = effLogo
-        ? (eb.syncLogo !== false && state.vs?.logoUrl ? 'Synced with Tournament Logo (Start.gg / Challonge)' : 'Custom uploaded Event Bar logo')
-        : 'No logo yet — sync Start.gg or upload PNG/SVG';
+      $('eb-logo-status').textContent = eb.logoSource === 'none'
+        ? '🚫 Hidden / No Logo'
+        : effLogo
+          ? (eb.syncLogo !== false && state.vs?.logoUrl && eb.logoSource !== 'manual' ? '✅ Synced with Tournament Logo (Start.gg / Challonge)' : '🎨 Selected / Custom Event Bar logo')
+          : 'No logo yet — open Logo Studio, sync Start.gg, or upload';
     }
-    if ($('btn-eb-clear-logo')) $('btn-eb-clear-logo').style.display = eb.logoUrl ? 'inline-flex' : 'none';
+    if ($('btn-eb-clear-logo')) $('btn-eb-clear-logo').style.display = (eb.logoUrl || eb.logoSource === 'manual') ? 'inline-flex' : 'none';
 
     const cm = { ...DEFAULT_COMMENTATORS, ...(state.commentators || {}) };
     setIfNotFocused($('c1-name'), cm.c1Name);
@@ -2933,6 +3094,7 @@
 
     renderActiveMatchBar();
     renderH2H();
+    if (typeof renderTournamentWorkflowStrip === 'function') renderTournamentWorkflowStrip();
     renderVsUI();
     renderBracketsUI();
     renderResultsUI();
@@ -3315,7 +3477,7 @@
       if (e.key === 'Escape') {
         if (pickerState.open) closeFlagPicker();
         $('share-modal')?.classList.remove('open');
-        $('guide-modal')?.classList.remove('open');
+        $('tutorial-modal')?.classList.remove('open');
         $('qr-modal')?.classList.remove('open');
         if (typeof updateBusy === 'undefined' || !updateBusy) {
           $('update-modal')?.classList.remove('open');
@@ -3323,114 +3485,14 @@
       }
     });
 
-    // Interactive Broadcast Guide Modal (Chapters, Search, 1-Click Jumps, Copy & Persisted Checklist)
-    const GUIDE_CHECK_KEY = 'fgc_guide_checklist_v1';
-    const syncGuideChecklist = () => {
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(GUIDE_CHECK_KEY) || '{}'); } catch {}
-      const boxes = $('guide-modal')?.querySelectorAll('input[data-guide-check]') || [];
-      let done = 0;
-      boxes.forEach(cb => {
-        cb.checked = Boolean(saved[cb.dataset.guideCheck]);
-        cb.closest('.guide-check-item')?.classList.toggle('checked', cb.checked);
-        if (cb.checked) done++;
-      });
-      if ($('guide-check-progress')) $('guide-check-progress').textContent = `${done} / ${boxes.length} Ready`;
-    };
-    const switchGuideChapter = (chapId) => {
-      $('guide-nav')?.querySelectorAll('.guide-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.gchap === chapId));
-      $('guide-content')?.querySelectorAll('.guide-pane').forEach(p => p.classList.toggle('active', p.id === `gchap-${chapId}`));
-      if ($('guide-content')) $('guide-content').scrollTop = 0;
-    };
+    // Unified Contextual Tutorial Center trigger (header & footer Guide buttons open directly to active workspace or OBS Setup!)
     const openGuideModal = () => {
-      if ($('g-url-obs')) $('g-url-obs').textContent = $('obs-url-text')?.textContent || 'http://localhost:8787/';
-      if ($('g-url-vs')) $('g-url-vs').textContent = $('vs-url-text')?.textContent || 'http://localhost:8787/vs.html';
-      if ($('g-url-res')) $('g-url-res').textContent = $('results-url-text')?.textContent || 'http://localhost:8787/results.html';
-      syncGuideChecklist();
-      $('guide-modal')?.classList.add('open');
+      const wsMap = { scorebars: 'scorebars', vs: 'vs', brackets: 'brackets', results: 'results', tournaments: 'tournaments' };
+      const target = wsMap[activeWorkspace] || 'home';
+      if (window.FGC_TUTORIAL?.open) window.FGC_TUTORIAL.open(target);
     };
-    const closeGuideModal = () => $('guide-modal')?.classList.remove('open');
     $('btn-open-guide')?.addEventListener('click', openGuideModal);
     $('btn-footer-guide')?.addEventListener('click', openGuideModal);
-    $('btn-close-guide-modal')?.addEventListener('click', closeGuideModal);
-    $('guide-modal')?.addEventListener('click', (e) => { if (e.target === $('guide-modal')) closeGuideModal(); });
-    $('guide-nav')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-gchap]');
-      if (!btn) return;
-      $('guide-search-input').value = '';
-      switchGuideChapter(btn.dataset.gchap);
-    });
-    $('guide-search-input')?.addEventListener('input', (e) => {
-      const q = normText(e.target.value.trim());
-      const panes = [...($('guide-content')?.querySelectorAll('.guide-pane') || [])];
-      if (!q) {
-        const activeBtn = $('guide-nav')?.querySelector('.guide-nav-btn.active');
-        switchGuideChapter(activeBtn?.dataset.gchap || 'obs');
-        return;
-      }
-      let firstMatch = '';
-      panes.forEach(p => {
-        const hay = normText(`${p.dataset.gkeywords || ''} ${p.textContent || ''}`);
-        const match = hay.includes(q);
-        p.classList.toggle('active', match);
-        if (match && !firstMatch) firstMatch = p.id.replace('gchap-', '');
-      });
-      $('guide-nav')?.querySelectorAll('.guide-nav-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.gchap === firstMatch);
-      });
-    });
-    $('guide-content')?.addEventListener('click', (e) => {
-      const copyUrlBtn = e.target.closest('[data-guide-copy]');
-      if (copyUrlBtn) {
-        const k = copyUrlBtn.dataset.guideCopy;
-        const map = { obs: 'obs-url-text', vs: 'vs-url-text', results: 'results-url-text' };
-        const val = $(map[k])?.textContent || '';
-        navigator.clipboard?.writeText(val).then(() => toast(`📋 Copied ${val}`)).catch(() => toast(val));
-        return;
-      }
-      const copyTxtBtn = e.target.closest('[data-guide-copy-text]');
-      if (copyTxtBtn) {
-        const txt = copyTxtBtn.dataset.guideCopyText;
-        navigator.clipboard?.writeText(txt).then(() => toast('📋 JSON payload copied')).catch(() => toast(txt));
-        return;
-      }
-      const jumpBtn = e.target.closest('[data-guide-jump]');
-      if (jumpBtn) {
-        const [ws, sub] = String(jumpBtn.dataset.guideJump || '').split(':');
-        closeGuideModal();
-        setActiveWorkspace(ws);
-        if (ws === 'scorebars') {
-          if (sub === 'obs') {
-            $('bottom-tabs')?.querySelector('button[data-tab="obs"]')?.click();
-          } else if (sub === 'flagfade' || sub === 'fx' || sub === 'tweaks') {
-            $('bottom-tabs')?.querySelector('button[data-tab="tweaks"]')?.click();
-            if (sub === 'flagfade' || sub === 'fx') {
-              $('studio-subtabs')?.querySelector(`button[data-spane="${sub}"]`)?.click();
-            }
-          }
-        } else if (ws === 'vs' && sub) {
-          $('vs-insp-tabs')?.querySelector(`button[data-vspane="${sub}"]`)?.click();
-        } else if (ws === 'results' && sub) {
-          $('res-insp-tabs')?.querySelector(`button[data-respane="${sub}"]`)?.click();
-        } else if (ws === 'tournaments' && sub) {
-          $('trn-subtabs')?.querySelector(`button[data-trnpane="${sub}"]`)?.click();
-        }
-      }
-    });
-    $('guide-content')?.addEventListener('change', (e) => {
-      const cb = e.target.closest('input[data-guide-check]');
-      if (!cb) return;
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(GUIDE_CHECK_KEY) || '{}'); } catch {}
-      saved[cb.dataset.guideCheck] = cb.checked;
-      try { localStorage.setItem(GUIDE_CHECK_KEY, JSON.stringify(saved)); } catch {}
-      syncGuideChecklist();
-    });
-    $('btn-guide-reset-checks')?.addEventListener('click', () => {
-      try { localStorage.removeItem(GUIDE_CHECK_KEY); } catch {}
-      syncGuideChecklist();
-      toast('↺ Pre-event checklist reset');
-    });
 
     // Share, Creator Socials & Optional Ko-fi Support Modal
     const openShareModal = () => $('share-modal')?.classList.add('open');
@@ -3444,7 +3506,7 @@
       navigator.clipboard?.writeText(repoUrl).then(() => toast('📋 GitHub link copied')).catch(() => toast(repoUrl));
     });
     $('btn-share-copy-post')?.addEventListener('click', () => {
-      const msg = 'FGC Open Scorebars v2.8.1 — 100% free & open-source OBS broadcast suite for fighting game tournaments (87 Scorebars, 48 VS Splashes, 17 Brackets, 32 Top 8 Results, Live SFX & Start.gg/Challonge sync) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
+      const msg = 'FGC Open Scorebars v2.9.0 — 100% free & open-source OBS broadcast suite for fighting game tournaments (92 Scorebars, 48 VS Splashes, Team Battle Mode, Live Brackets, 38 Results & Winner 1P, Live SFX & Start.gg/Challonge sync) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
       navigator.clipboard?.writeText(msg).then(() => toast('📢 Share text copied to clipboard')).catch(() => toast(msg));
     });
 
@@ -4193,20 +4255,28 @@
       syncEventLogoFromTournament(false);
     });
     $('btn-eb-upload-logo')?.addEventListener('click', () => $('file-eb-logo')?.click());
-    $('file-eb-logo')?.addEventListener('change', (e) => {
+    $('file-eb-logo')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        commitState({ eventBar: { logoUrl: String(reader.result || ''), syncLogo: false, showLogo: true } }, true);
+      try {
+        const url = isHttp
+          ? await uploadLocalImage(file, 'logo', file.name || 'eventbar-logo')
+          : await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        commitState({ eventBar: { logoUrl: url, logoSource: 'manual', syncLogo: false, showLogo: true } }, true);
         toast('🏷️ Custom Event Bar logo uploaded');
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        toast(`⚠️ ${err.message}`);
+      }
     });
     $('btn-eb-clear-logo')?.addEventListener('click', () => {
-      commitState({ eventBar: { logoUrl: '', syncLogo: true } }, true);
-      toast('Event Bar custom logo cleared');
+      commitState({ eventBar: { logoUrl: '', logoSource: 'none', syncLogo: false } }, true);
+      toast('Event Bar logo cleared');
     });
     $('eb-logo-pos')?.addEventListener('change', (e) => commitState({ eventBar: { logoPos: e.target.value } }, true));
     $('eb-style')?.addEventListener('change', (e) => commitState({ eventBar: { style: e.target.value } }, true));
@@ -4451,6 +4521,22 @@
     $('am-h2h').textContent = h2h.total > 0 ? `· H2H ${h2h.winsA}-${h2h.winsB}` : '';
   }
 
+  const matchNavStack = []; // History of loaded sets in this session so "⏮ Prev" restores exact previous set & score!
+
+  function findPreviousMatchTarget() {
+    if (matchNavStack.length > 0) {
+      return { fromHistory: true, entry: matchNavStack[matchNavStack.length - 1] };
+    }
+    const all = getSyncedMatchList();
+    if (all.length < 2) return null;
+    const curId = state.activeMatch?.setId;
+    if (!curId) return { fromHistory: false, set: all[0] };
+    const idx = all.findIndex(s => String(s.id) === String(curId));
+    if (idx > 0) return { fromHistory: false, set: all[idx - 1] };
+    if (idx === 0) return { fromHistory: false, set: all[all.length - 1] };
+    return { fromHistory: false, set: all[0] };
+  }
+
   function renderActiveMatchBar() {
     const am = state.activeMatch;
     const bar = $('active-match-bar');
@@ -4465,6 +4551,34 @@
     $('am-swapped-pill').style.display = am.swapped ? 'inline-block' : 'none';
     $('am-summary').textContent = `${am.roundText || state.round} · ${state.p1.name} ${state.p1.score} - ${state.p2.score} ${state.p2.name}`;
     $('btn-am-sync-live').style.display = am.provider === 'challonge' ? 'inline-flex' : 'none';
+
+    const prevTgt = findPreviousMatchTarget();
+    const prevBtn = $('btn-am-prev');
+    if (prevBtn) {
+      prevBtn.disabled = !prevTgt;
+      if (prevTgt?.fromHistory) {
+        const e = prevTgt.entry;
+        prevBtn.title = `⏮ Return to previous set: ${e.roundText} — ${e.p1?.name || 'P1'} ${e.p1?.score ?? 0}-${e.p2?.score ?? 0} ${e.p2?.name || 'P2'}`;
+      } else if (prevTgt?.set) {
+        const s = prevTgt.set;
+        prevBtn.title = `⏮ Previous match: ${s.roundText} — ${s.p1?.name || 'P1'} vs ${s.p2?.name || 'P2'}`;
+      } else {
+        prevBtn.title = tr('No previous match available yet');
+      }
+    }
+    const nextTgt = findNextQueueCandidate();
+    const nextBtn = $('btn-am-next');
+    if (nextBtn) {
+      nextBtn.title = nextTgt
+        ? `⏭ Next in Queue: ${nextTgt.roundText} — ${nextTgt.p1?.name || 'P1'} vs ${nextTgt.p2?.name || 'P2'}`
+        : tr('Load the next match in the tournament queue');
+    }
+    const sbPrev = $('btn-sb-prev-match');
+    if (sbPrev) sbPrev.disabled = !prevTgt;
+    if (typeof mpState !== 'undefined') {
+      if (mpState.scorebar?.open) renderMatchPickerDrawer('scorebar');
+      if (mpState.vs?.open) renderMatchPickerDrawer('vs');
+    }
   }
 
   function renderHistoryList() {
@@ -4609,9 +4723,707 @@
     }
   }
 
+  /* =========================================================================
+     PHASE 1: CENTRALIZED START.GG SYNCHRONIZATION CONTROLLER (Layer 1 Only!)
+     - Single shared `syncStartGGData()` called from Scorebar, VS, Brackets & Results.
+     - Updates `trnSyncStore` + `trnState.snapshots.startgg` ONLY.
+     - STRICT SAFETY: NEVER calls `commitState()` or mutates live OBS overlays!
+     ========================================================================= */
+  function formatSyncClock(ts) {
+    if (!ts) return '';
+    try {
+      return new Date(Number(ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
+
+  const isLayer1Synced = (d) => {
+    if (!d || (d.provider !== 'startgg' && d.provider !== 'challonge')) return false;
+    if (trnState.activeLiveProvider === 'demo' && trnState.snapshots?.demo) return false;
+    return true;
+  };
+
+  function getSyncedMatchList() {
+    const synced = trnSyncStore?.data;
+    const snap = isLayer1Synced(synced)
+      ? synced
+      : (trnState.snapshot || synced || null);
+    if (!snap) return [];
+    const seen = new Set();
+    const queue = [];
+    const open = [];
+    const complete = [];
+    const addSet = (s, isFromQueue = false) => {
+      if (!s || !s.id) return;
+      const key = String(s.id);
+      if (seen.has(key)) return;
+      const p1n = String(s.p1?.name || '').trim();
+      const p2n = String(s.p2?.name || '').trim();
+      if ((!p1n || p1n === 'TBD') && (!p2n || p2n === 'TBD')) return;
+      seen.add(key);
+      const tagged = isFromQueue && !s._inQueue ? { ...s, _inQueue: true } : s;
+      if (s.state === 'complete') complete.push(tagged);
+      else if (isFromQueue || s.state === 'active' || s.state === 'called' || s.streamName) queue.push(tagged);
+      else open.push(tagged);
+    };
+    for (const s of (snap.streamQueue || [])) addSet(s, true);
+    for (const s of (snap.sets || [])) addSet(s, false);
+    return [...queue, ...open, ...complete];
+  }
+
+  const mpState = {
+    scorebar: { open: false, filter: 'stream', search: '', selectedId: '' },
+    vs:       { open: false, filter: 'stream', search: '', selectedId: '' }
+  };
+
+  function mpEsc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function sendSetToVsSplash(setObj) {
+    if (!setObj) return toast('⚠️ Selected match is no longer available — press Sync Data');
+    commitState({
+      vs: {
+        viewMode: '1v1',
+        source: 'next',
+        nextMatch: enrichSetForVs(setObj),
+        introNonce: Date.now()
+      }
+    }, true);
+    toast(`⚔️ Applied to VS Splash: ${setObj.p1?.name || 'P1'} vs ${setObj.p2?.name || 'P2'} (${setObj.roundText || 'Match'})`);
+  }
+
+  function renderMatchPickerDrawer(scope) {
+    const st = mpState[scope];
+    if (!st) return;
+    const prefix = scope === 'vs' ? 'vs' : 'sb';
+    const drawer = $(`${prefix}-mp-drawer`);
+    const grid = $(`${prefix}-mp-grid`);
+    const fltBar = $(`${prefix}-mp-filters`);
+    if (!drawer || !grid) return;
+
+    const allSets = getSyncedMatchList();
+    const streamList = allSets.filter(s => s.state !== 'complete' && (s._inQueue || s.state === 'active' || s.state === 'called' || s.streamName));
+    const openList = allSets.filter(s => s.state !== 'complete');
+    const doneList = allSets.filter(s => s.state === 'complete');
+
+    const counts = { stream: streamList.length, open: openList.length, complete: doneList.length, all: allSets.length };
+    fltBar?.querySelectorAll('[data-mp-cnt]').forEach(el => {
+      const k = el.dataset.mpCnt;
+      if (counts[k] !== undefined) el.textContent = String(counts[k]);
+    });
+
+    // Auto-pick best non-empty tab when current tab has 0 sets on first open
+    if (allSets.length > 0 && counts[st.filter] === 0 && !st.search) {
+      if (counts.stream > 0) st.filter = 'stream';
+      else if (counts.open > 0) st.filter = 'open';
+      else if (counts.complete > 0) st.filter = 'complete';
+      else st.filter = 'all';
+    }
+    fltBar?.querySelectorAll('button[data-mp-flt]').forEach(b => {
+      b.classList.toggle('active-chip', b.dataset.mpFlt === st.filter);
+    });
+
+    if (!allSets.length) {
+      grid.innerHTML = `
+        <div class="mp-empty">
+          <div>${tr('No tournament matches loaded yet. Connect a Start.gg / Challonge tournament or try Offline Demo.')}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="primary" data-mp-action="connect">🔌 ${tr('Connect Tournament')}</button>
+            <button type="button" data-mp-action="demo">⚡ ${tr('Load Demo')}</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    let baseList = allSets;
+    if (st.filter === 'stream') baseList = streamList;
+    else if (st.filter === 'open') baseList = openList;
+    else if (st.filter === 'complete') baseList = doneList;
+
+    const q = normText(st.search || '');
+    const filtered = q
+      ? baseList.filter(s => normText(`${s.roundText} ${s.p1?.name} ${s.p1?.sponsor} ${s.p2?.name} ${s.p2?.sponsor} ${s.streamName}`).includes(q))
+      : baseList;
+
+    const fmtFlags = (p) => {
+      if (!p) return '';
+      const f1 = p.flag && FLAGS_MAP[p.flag] ? `<span>${FLAGS_MAP[p.flag].svg}</span>` : '';
+      const f2 = p.region && FLAGS_MAP[p.region] ? `<span>${FLAGS_MAP[p.region].svg}</span>` : '';
+      return (f1 || f2) ? `<span class="pop-flags">${f1}${f2}</span>` : '';
+    };
+    const stLabel = { active: 'LIVE', called: 'CALLED', open: 'READY', pending: 'UPCOMING', complete: 'FINAL' };
+    const vsLoadedId = state.vs?.nextMatch?.setId ? String(state.vs.nextMatch.setId) : '';
+
+    grid.innerHTML = filtered.slice(0, 60).map(s => {
+      const sid = String(s.id);
+      const isLinked = state.activeMatch?.setId && String(state.activeMatch.setId) === sid;
+      const isVsLoaded = vsLoadedId && vsLoadedId === sid;
+      const isSelected = st.selectedId && String(st.selectedId) === sid;
+      const p1Win = s.winnerId && String(s.winnerId) === String(s.p1?.entrantId);
+      const p2Win = s.winnerId && String(s.winnerId) === String(s.p2?.entrantId);
+      const sd1 = resolveSlotSeed(s.p1);
+      const sd2 = resolveSlotSeed(s.p2);
+      const up = s.upset?.isUpset ? s.upset : null;
+      const footNote = isLinked
+        ? `🔗 ${tr('Live on Scorebar')}`
+        : isVsLoaded
+          ? `⚔️ ${tr('Loaded on VS')}`
+          : (s.state === 'complete' ? `✅ ${tr('Completed')}` : `ID #${mpEsc(sid)}`);
+      const primaryAct = scope === 'vs'
+        ? `<button type="button" class="primary" data-mp-send-vs="${mpEsc(sid)}">⚔️ ${tr('Send to VS')}</button><button type="button" data-mp-send-sb="${mpEsc(sid)}" title="${tr('Load into live Scorebar')}">▶ ${tr('Scorebar')}</button>`
+        : `<button type="button" class="primary" data-mp-send-sb="${mpEsc(sid)}">▶ ${tr('Scorebar')}</button><button type="button" data-mp-send-vs="${mpEsc(sid)}" title="${tr('Send to VS Splash 1v1')}">⚔️ VS</button>`;
+      return `
+        <div class="trn-set-card mp-card ${isLinked ? 'is-linked' : ''} ${isSelected ? 'is-selected' : ''}" data-mp-pick="${mpEsc(sid)}">
+          <div class="trn-set-head">
+            <span>${mpEsc(s.roundText || 'MATCH')} ${s.streamName ? `<span class="trn-stream-pill">📺 ${mpEsc(s.streamName)}</span>` : ''} ${up ? `<span class="trn-upset-pill">🔥 UPSET</span>` : ''}</span>
+            <span class="trn-status ${mpEsc(s.state)}">${stLabel[s.state] || mpEsc(s.state)}</span>
+          </div>
+          <div class="trn-player-line ${p1Win ? 'winner' : ''}">
+            <span class="trn-player-left">
+              ${sd1 ? `<span class="trn-seed-chip">#${sd1}</span>` : ''}
+              ${fmtFlags(s.p1)}
+              ${s.p1?.sponsor ? `<span class="pop-sp">${mpEsc(s.p1.sponsor)}</span>` : ''}
+              <b>${mpEsc(s.p1?.name || 'TBD')}</b>
+              ${s.p1?.bracket ? `<span style="font-size:9px;color:var(--gold)">[${mpEsc(s.p1.bracket)}]</span>` : ''}
+            </span>
+            <span>${Number(s.p1?.score ?? 0)}</span>
+          </div>
+          <div class="trn-player-line ${p2Win ? 'winner' : ''}">
+            <span class="trn-player-left">
+              ${sd2 ? `<span class="trn-seed-chip">#${sd2}</span>` : ''}
+              ${fmtFlags(s.p2)}
+              ${s.p2?.sponsor ? `<span class="pop-sp">${mpEsc(s.p2.sponsor)}</span>` : ''}
+              <b>${mpEsc(s.p2?.name || 'TBD')}</b>
+              ${s.p2?.bracket ? `<span style="font-size:9px;color:var(--gold)">[${mpEsc(s.p2.bracket)}]</span>` : ''}
+            </span>
+            <span>${Number(s.p2?.score ?? 0)}</span>
+          </div>
+          <div class="trn-set-foot">
+            <span style="font-size:10px;color:${isLinked ? '#93c5fd' : 'var(--muted)'};font-weight:${isLinked ? '700' : '500'};">${footNote}</span>
+            <div class="mp-card-actions">${primaryAct}</div>
+          </div>
+        </div>`;
+    }).join('') || `<div class="mp-empty">${tr('No matches found in this category. Try another filter or clear search.')}</div>`;
+  }
+
+  function renderSyncedMatchPickers() {
+    const allSets = getSyncedMatchList();
+    const queue = allSets.filter(s => s.state !== 'complete' && (s._inQueue || s.state === 'active' || s.state === 'called' || s.streamName));
+    const open = allSets.filter(s => s.state !== 'complete' && !queue.includes(s));
+    const openAll = allSets.filter(s => s.state !== 'complete');
+    const done = allSets.filter(s => s.state === 'complete');
+    const fmtOpt = (s) => {
+      const icon = s.state === 'active' ? '🔴' : s.state === 'called' ? '🟡' : s.state === 'complete' ? '✅' : '⏳';
+      const p1 = `${s.p1?.sponsor ? `${s.p1.sponsor} | ` : ''}${s.p1?.name || 'TBD'}`;
+      const p2 = `${s.p2?.sponsor ? `${s.p2.sponsor} | ` : ''}${s.p2?.name || 'TBD'}`;
+      const sc = (s.state === 'active' || s.state === 'complete') ? ` (${Number(s.p1?.score || 0)}-${Number(s.p2?.score || 0)})` : '';
+      const rd = s.roundText ? ` · ${s.roundText}` : '';
+      return `<option value="${String(s.id).replace(/"/g, '&quot;')}">${icon} ${p1.replace(/</g, '&lt;')} vs ${p2.replace(/</g, '&lt;')}${sc}${rd.replace(/</g, '&lt;')}</option>`;
+    };
+    const buildHtml = () => {
+      if (!allSets.length) {
+        return '<option value="">Press Sync Data above to load tournament matches...</option>';
+      }
+      const groups = [];
+      if (queue.length) groups.push(`<optgroup label="🔴 Stream Queue / Live (${queue.length})">${queue.map(fmtOpt).join('')}</optgroup>`);
+      if (open.length) groups.push(`<optgroup label="⏳ Open / Upcoming (${open.length})">${open.map(fmtOpt).join('')}</optgroup>`);
+      if (done.length) groups.push(`<optgroup label="✅ Completed (${done.length})">${done.slice(0, 30).map(fmtOpt).join('')}</optgroup>`);
+      return groups.join('');
+    };
+    const html = buildHtml();
+    const sig = allSets.map(s => `${s.id}:${s.state}:${s.p1?.score || 0}-${s.p2?.score || 0}`).join('|');
+
+    for (const [scope, selId, prefix] of [
+      ['scorebar', 'sb-sync-match-select', 'sb'],
+      ['vs', 'vs-sync-match-select', 'vs']
+    ]) {
+      const sel = $(selId);
+      if (sel && sel.dataset.sig !== sig) {
+        const prevVal = sel.value || mpState[scope].selectedId;
+        sel.dataset.sig = sig;
+        sel.innerHTML = html;
+        if (prevVal && allSets.some(s => String(s.id) === String(prevVal))) {
+          sel.value = prevVal;
+        }
+      }
+      const effId = sel?.value || mpState[scope].selectedId || (scope === 'scorebar' ? state.activeMatch?.setId : state.vs?.nextMatch?.setId) || allSets[0]?.id || '';
+      if (effId && allSets.some(s => String(s.id) === String(effId))) {
+        mpState[scope].selectedId = String(effId);
+        if (sel && sel.value !== String(effId)) sel.value = String(effId);
+      } else {
+        mpState[scope].selectedId = '';
+      }
+
+      const curSet = allSets.find(s => String(s.id) === String(mpState[scope].selectedId)) || allSets[0] || null;
+      const badgeEl = $(`${prefix}-mp-badge`);
+      const textEl = $(`${prefix}-mp-text`);
+      const cntEl = $(`${prefix}-mp-counts`);
+
+      if (curSet) {
+        const isLive = curSet.state === 'active' || curSet.state === 'called';
+        const isStream = Boolean(curSet.streamName || curSet._inQueue);
+        const isDone = curSet.state === 'complete';
+        if (badgeEl) {
+          badgeEl.className = `mp-trig-badge ${isLive ? 'is-live' : isDone ? 'is-done' : isStream ? 'is-stream' : 'is-open'}`;
+          badgeEl.textContent = curSet.state === 'active' ? 'LIVE' : curSet.state === 'called' ? 'CALLED' : isDone ? 'FINAL' : isStream ? 'STREAM' : 'OPEN';
+        }
+        const p1 = `${curSet.p1?.sponsor ? `${curSet.p1.sponsor} | ` : ''}${curSet.p1?.name || 'TBD'}`;
+        const p2 = `${curSet.p2?.sponsor ? `${curSet.p2.sponsor} | ` : ''}${curSet.p2?.name || 'TBD'}`;
+        const sc = (curSet.state === 'active' || isDone) ? ` (${Number(curSet.p1?.score || 0)}-${Number(curSet.p2?.score || 0)})` : '';
+        if (textEl) textEl.textContent = `${curSet.roundText ? `${curSet.roundText} · ` : ''}${p1} vs ${p2}${sc}`;
+        if (cntEl) cntEl.innerHTML = `📺 <b>${queue.length}</b> · 🔥 <b>${openAll.length}</b> · ✅ <b>${done.length}</b>`;
+      } else {
+        if (badgeEl) {
+          badgeEl.className = 'mp-trig-badge is-idle';
+          badgeEl.textContent = 'IDLE';
+        }
+        if (textEl) textEl.textContent = tr('Press Sync Data or connect a tournament to browse matches...');
+        if (cntEl) cntEl.innerHTML = '';
+      }
+
+      if (mpState[scope].open) renderMatchPickerDrawer(scope);
+    }
+
+    // Update Scorebar prev button tooltip/disabled state
+    const sbPrev = $('btn-sb-prev-match');
+    if (sbPrev) {
+      const prevTgt = findPreviousMatchTarget();
+      sbPrev.disabled = !prevTgt;
+      if (prevTgt?.fromHistory) {
+        sbPrev.title = `⏮ Return to: ${prevTgt.entry.roundText} (${prevTgt.entry.p1?.name} vs ${prevTgt.entry.p2?.name})`;
+      } else if (prevTgt?.set) {
+        sbPrev.title = `⏮ Previous: ${prevTgt.set.roundText} (${prevTgt.set.p1?.name} vs ${prevTgt.set.p2?.name})`;
+      } else {
+        sbPrev.title = tr('No previous match available yet');
+      }
+    }
+  }
+
+  function toggleMatchPickerDrawer(scope, forceOpen = null) {
+    const st = mpState[scope];
+    if (!st) return;
+    const prefix = scope === 'vs' ? 'vs' : 'sb';
+    const nextOpen = forceOpen !== null ? Boolean(forceOpen) : !st.open;
+    // Close the other picker if opening this one
+    if (nextOpen) {
+      for (const k of Object.keys(mpState)) {
+        if (k !== scope && mpState[k].open) toggleMatchPickerDrawer(k, false);
+      }
+    }
+    st.open = nextOpen;
+    const drawer = $(`${prefix}-mp-drawer`);
+    const trig = $(`${prefix}-mp-trigger`);
+    if (drawer) drawer.classList.toggle('open', nextOpen);
+    if (trig) trig.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+    if (nextOpen) renderMatchPickerDrawer(scope);
+  }
+
+  function renderResultsSyncPill() {
+    const pill = $('res-sync-status-pill');
+    if (!pill) return;
+    const res = state.results || {};
+    const prov = String(res.linkedProvider || 'demo').toLowerCase();
+    const isFin = res.standingsStatus === 'final' || res.tournamentStatus === 'completed';
+    pill.dataset.origin = prov === 'startgg' ? 'startgg' : prov === 'challonge' ? 'challonge' : 'demo';
+    if (prov === 'startgg' || prov === 'challonge') {
+      pill.textContent = `${isFin ? '✓' : '●'} ${prov.toUpperCase()} · ${isFin ? 'FINAL' : 'PROVISIONAL'}`;
+    } else {
+      pill.textContent = '⚡ DEMO';
+    }
+    const metaEl = $('res-sync-meta');
+    if (metaEl) {
+      const synced = trnSyncStore?.data || (trnState.activeLiveProvider === 'demo' ? trnState.snapshots?.demo : null);
+      const rowsCnt = Array.isArray(synced?.standings?.rows) ? synced.standings.rows.length : 0;
+      if (synced?.tournament?.name && rowsCnt > 0) {
+        metaEl.style.display = 'inline-flex';
+        metaEl.textContent = `${synced.tournament.name} · ${rowsCnt} standings ready`;
+      } else {
+        metaEl.style.display = 'none';
+      }
+    }
+  }
+
+  function renderTournamentSyncBar() {
+    const bar = $('trn-sync-bar');
+    if (!bar) return;
+    const meta = trnSyncStore.syncMeta || {};
+    const syncedData = trnSyncStore.data || null;
+    const demoSnap = trnState.snapshots?.demo || null;
+    const cfg = trnState.config || {};
+    const isDemoActive = Boolean(
+      demoSnap && (
+        trnState.activeLiveProvider === 'demo' ||
+        (!syncedData && !trnState.snapshots?.startgg && !trnState.snapshots?.challonge)
+      )
+    );
+    const activeProv = isDemoActive
+      ? 'demo'
+      : (syncedData?.provider === 'challonge' || syncedData?.provider === 'startgg')
+        ? syncedData.provider
+        : (meta.provider === 'challonge' || meta.provider === 'startgg'
+          ? meta.provider
+          : (trnState.provider === 'challonge' ? 'challonge' : 'startgg'));
+    const effData = isDemoActive ? demoSnap : (syncedData || trnState.snapshots?.[activeProv] || null);
+
+    const tName = (isDemoActive ? demoSnap?.tournament?.name : meta.tournamentName) || effData?.tournament?.name || '';
+    const evName = (isDemoActive ? demoSnap?.selectedEventName : meta.eventName) || effData?.selectedEventName || effData?.events?.find(e => String(e.id) === String(effData?.selectedEventId))?.name || '';
+    const hasConfiguredUrl = Boolean(cfg.startggUrl || cfg.challongeUrl || meta.tournamentSlug || effData?.tournament?.slug);
+    const warnings = isDemoActive ? [] : (Array.isArray(meta.warnings) ? meta.warnings : []);
+    const status = isDemoActive ? 'ok' : (meta.syncing ? 'syncing' : (meta.status || (syncedData ? 'ok' : 'idle')));
+
+    bar.dataset.syncStatus = status;
+
+    const provPill = $('tsb-prov-pill');
+    if (provPill) {
+      provPill.dataset.provider = activeProv;
+      provPill.textContent = activeProv === 'challonge' ? 'CHALLONGE' : (activeProv === 'demo' ? 'DEMO' : 'START.GG');
+    }
+
+    const targetEl = $('tsb-target');
+    if (targetEl) {
+      if (tName) {
+        targetEl.textContent = evName && evName !== tName ? `${tName} · ${evName}` : tName;
+        targetEl.title = targetEl.textContent;
+      } else if (activeProv === 'challonge' && cfg.challongeUrl) {
+        targetEl.textContent = cfg.challongeUrl;
+        targetEl.title = cfg.challongeUrl;
+      } else if (cfg.startggUrl) {
+        targetEl.textContent = cfg.startggUrl;
+        targetEl.title = cfg.startggUrl;
+      } else {
+        targetEl.textContent = tr('No tournament connected');
+        targetEl.title = '';
+      }
+    }
+
+    const pillEl = $('tsb-status-pill');
+    if (pillEl) {
+      pillEl.className = 'tsb-status-pill';
+      if (isDemoActive) {
+        pillEl.classList.add('is-ok');
+        pillEl.textContent = `⚡ ${tr('Demo Ready')}`;
+      } else if (status === 'syncing') {
+        pillEl.classList.add('is-syncing');
+        pillEl.textContent = `⏳ ${tr('Syncing...')}`;
+      } else if (status === 'error') {
+        pillEl.classList.add('is-error');
+        pillEl.textContent = `❌ ${tr('Sync Error')}`;
+      } else if (status === 'ok' && warnings.length > 0) {
+        pillEl.classList.add('is-warn');
+        pillEl.textContent = `⚠️ ${tr('Synced')} (${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'})`;
+      } else if (status === 'ok') {
+        pillEl.classList.add('is-ok');
+        pillEl.textContent = `✅ ${tr('Synced')}`;
+      } else {
+        pillEl.classList.add('is-idle');
+        pillEl.textContent = `● ${tr('Idle')}`;
+      }
+    }
+
+    const lastEl = $('tsb-last-sync');
+    if (lastEl) {
+      const clock = formatSyncClock(isDemoActive ? demoSnap?.syncedAt : meta.lastSyncAt);
+      lastEl.textContent = clock ? `${tr('Last sync')}: ${clock}` : '';
+    }
+
+    const countsEl = $('tsb-counts');
+    if (countsEl) {
+      if (effData) {
+        const entCnt = Array.isArray(effData.entrants) ? effData.entrants.length : Number(effData.entrantsCount || 0);
+        const setsCnt = Array.isArray(effData.sets) ? effData.sets.length : 0;
+        const poolsCnt = Array.isArray(effData.pools?.list) ? effData.pools.list.length : 0;
+        const stCnt = Array.isArray(effData.standings?.rows) ? effData.standings.rows.length : 0;
+        const qCnt = Array.isArray(effData.streamQueue) ? effData.streamQueue.length : 0;
+        const lcLbl = effData.lifecycle?.label || (!isDemoActive ? meta.lifecycleLabel : '') || '';
+        const sideExcl = Array.isArray(effData.lifecycle?.excludedSidePhases) ? effData.lifecycle.excludedSidePhases.length : 0;
+        const extra = [lcLbl, sideExcl ? `${sideExcl} side/redemption isolated` : ''].filter(Boolean).join(' · ');
+        countsEl.textContent = `${entCnt} entrants · ${setsCnt} sets · ${qCnt} queue · ${poolsCnt} pools · ${stCnt} standings${extra ? ` · ${extra}` : ''}`;
+      } else {
+        countsEl.textContent = '';
+      }
+    }
+
+    const capsEl = $('tsb-caps');
+    if (capsEl) {
+      const caps = effData?.capabilities || (!isDemoActive ? meta.capabilities : null) || null;
+      if (caps && Array.isArray(caps.availableCuts)) {
+        const chips = [];
+        chips.push(`<span class="tsb-cap-chip">Top ${caps.availableCuts.join('/')}</span>`);
+        if (caps.hasPools) chips.push(`<span class="tsb-cap-chip">${caps.poolsCount} Pools</span>`);
+        capsEl.innerHTML = chips.join('');
+      } else {
+        capsEl.innerHTML = '';
+      }
+    }
+
+    const msgEl = $('tsb-msg');
+    if (msgEl) {
+      msgEl.classList.remove('is-warn');
+      if (status === 'error' && meta.error) {
+        msgEl.textContent = meta.error;
+        msgEl.title = meta.error;
+      } else if (warnings.length > 0) {
+        const summary = warnings.map(w => `${w.section}: ${w.message}`).join(' | ');
+        msgEl.classList.add('is-warn');
+        msgEl.textContent = `Partial warning: ${warnings.map(w => w.section).join(', ')}`;
+        msgEl.title = summary;
+      } else {
+        msgEl.textContent = '';
+        msgEl.title = '';
+      }
+    }
+
+    const btn = $('btn-global-sync-data');
+    if (btn) {
+      btn.disabled = status === 'syncing';
+      btn.textContent = status === 'syncing' ? `⏳ ${tr('Syncing...')}` : `🔄 ${tr('Sync Data')}`;
+      btn.title = hasConfiguredUrl
+        ? tr('Synchronize tournament data (Start.gg / Challonge) into the shared internal store (does NOT overwrite live OBS overlays)')
+        : tr('Connect a Start.gg or Challonge tournament in the Tournaments tab first');
+    }
+
+    const hasAnyLoaded = Boolean(syncedData || trnState.snapshots?.startgg || trnState.snapshots?.challonge || trnState.snapshots?.demo);
+    const applyAllBtn = $('btn-global-apply-all');
+    if (applyAllBtn) {
+      applyAllBtn.style.display = (syncedData || trnState.snapshots?.demo) ? 'inline-flex' : 'none';
+    }
+    const clearBtn = $('btn-global-sync-clear');
+    if (clearBtn) {
+      clearBtn.style.display = hasAnyLoaded ? 'inline-flex' : 'none';
+    }
+    renderTournamentWorkflowStrip();
+  }
+
+  function renderTournamentWorkflowStrip() {
+    if (!$('trn-workflow-strip')) return;
+    const synced = trnSyncStore?.data || null;
+    const demoSnap = trnState.snapshots?.demo || null;
+    const activeData = (trnState.activeLiveProvider === 'demo' && demoSnap)
+      ? demoSnap
+      : (synced || trnState.snapshot || demoSnap || null);
+    const prov = activeData?.provider || '';
+    const tName = activeData?.tournament?.name || '';
+    const evName = activeData?.selectedEventName || '';
+    const entCnt = Number(activeData?.entrantsCount || activeData?.entrants?.length || 0);
+    const caps = activeData?.capabilities || {};
+    const setsList = getSyncedMatchList();
+    const openSets = setsList.filter(s => s.state !== 'complete');
+
+    // Step 1: Import Tournament
+    const s1 = $('trn-wf-step1');
+    if (activeData && tName) {
+      if (s1) s1.dataset.state = 'done';
+      if ($('trn-wf-b1')) $('trn-wf-b1').textContent = 'READY';
+      const cutTxt = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? ` · Top ${caps.availableCuts.join('/')}` : '';
+      const poolTxt = caps.hasPools ? ` · ${caps.poolsCount} Pools` : '';
+      if ($('trn-wf-d1')) $('trn-wf-d1').textContent = `${prov.toUpperCase()}: ${tName}${evName && evName !== tName ? ` (${evName})` : ''} · ${entCnt} entrants${cutTxt}${poolTxt}`;
+    } else {
+      if (s1) s1.dataset.state = 'action';
+      if ($('trn-wf-b1')) $('trn-wf-b1').textContent = 'STEP 1';
+      if ($('trn-wf-d1')) $('trn-wf-d1').textContent = tr('Paste a Start.gg / Challonge URL (or select Demo) and click Connect & Import.');
+    }
+
+    // Step 2: Prepare OBS Overlays (check if live OBS matches the active tournament!)
+    const s2 = $('trn-wf-step2');
+    const btnApplyAll = $('btn-wf-apply-all');
+    const bkTitleUpper = String(state.brackets?.title || '').toUpperCase();
+    const tNameUpper = tName.toUpperCase();
+    const obsMatchesActive = Boolean(
+      activeData && tNameUpper && (
+        bkTitleUpper.includes(tNameUpper) ||
+        String(state.results?.linkedTournament || '').toUpperCase() === tNameUpper
+      ) && String(state.brackets?.dataOrigin || '') === prov
+    );
+    if (btnApplyAll) btnApplyAll.disabled = !activeData;
+    if (!activeData) {
+      if (s2) s2.dataset.state = 'idle';
+      if ($('trn-wf-b2')) $('trn-wf-b2').textContent = 'WAIT';
+      if ($('trn-wf-d2')) $('trn-wf-d2').textContent = tr('Push title, event logo, Brackets, Pools, Roster & Top 8 without changing your designs.');
+    } else if (obsMatchesActive) {
+      if (s2) s2.dataset.state = 'done';
+      if ($('trn-wf-b2')) $('trn-wf-b2').textContent = 'SYNCED';
+      if ($('trn-wf-d2')) $('trn-wf-d2').textContent = `OBS overlays are loaded with "${tName}". Click again anytime to refresh Bracket/Results.`;
+    } else {
+      if (s2) s2.dataset.state = 'action';
+      if ($('trn-wf-b2')) $('trn-wf-b2').textContent = 'APPLY';
+      if ($('trn-wf-d2')) $('trn-wf-d2').textContent = `Ready to load "${tName}" into Scorebar, VS, Brackets & Results (100% of your designs stay intact).`;
+    }
+
+    // Step 3: Run Live Matches
+    const s3 = $('trn-wf-step3');
+    const btnNext = $('btn-wf-next-match');
+    if (btnNext) btnNext.disabled = !activeData || setsList.length === 0;
+    if (state.activeMatch?.setId) {
+      if (s3) s3.dataset.state = 'done';
+      if ($('trn-wf-b3')) $('trn-wf-b3').textContent = 'LIVE';
+      if ($('trn-wf-d3')) $('trn-wf-d3').textContent = `Active: ${state.p1?.name || 'P1'} ${state.p1?.score || 0}-${state.p2?.score || 0} ${state.p2?.name || 'P2'} (${state.activeMatch.roundText || state.round}) · ${openSets.length} open set(s) left.`;
+    } else if (activeData) {
+      if (s3) s3.dataset.state = openSets.length ? 'action' : 'done';
+      if ($('trn-wf-b3')) $('trn-wf-b3').textContent = openSets.length ? `${openSets.length} OPEN` : 'DONE';
+      if ($('trn-wf-d3')) $('trn-wf-d3').textContent = openSets.length
+        ? `${openSets.length} open/queued match(es) ready. Click Next Match to push to Scorebar & VS Splash.`
+        : `All ${setsList.length} sets completed — ready for Final Top 8 Results!`;
+    } else {
+      if (s3) s3.dataset.state = 'idle';
+      if ($('trn-wf-b3')) $('trn-wf-b3').textContent = 'WAIT';
+      if ($('trn-wf-d3')) $('trn-wf-d3').textContent = tr('Load next queued set → update score → Report Result (auto-refreshes queue & bracket).');
+    }
+
+    // Step 4: Switch / Close Event
+    const s4 = $('trn-wf-step4');
+    if (s4) s4.dataset.state = activeData ? 'idle' : 'done';
+    if ($('trn-wf-b4')) $('trn-wf-b4').textContent = activeData ? 'SAFE' : 'CLEAN';
+  }
+
+  function applyTournamentSyncSnapshot(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    if (payload.syncMeta && typeof payload.syncMeta === 'object') {
+      const isReset = payload.data === null && payload.syncMeta.status === 'idle';
+      trnSyncStore = {
+        version: Number(payload.version || 1),
+        syncMeta: isReset
+          ? {
+              status: 'idle',
+              syncing: false,
+              provider: payload.syncMeta.provider || 'startgg',
+              tournamentId: '',
+              tournamentName: '',
+              tournamentSlug: '',
+              eventId: '',
+              eventName: '',
+              entrantsCount: 0,
+              lifecycleState: '',
+              lifecycleLabel: '',
+              standingsStatus: '',
+              excludedSidePhases: [],
+              capabilities: null,
+              lastAttemptAt: null,
+              lastSyncAt: null,
+              error: '',
+              warnings: []
+            }
+          : { ...trnSyncStore.syncMeta, ...payload.syncMeta },
+        data: payload.data !== undefined ? payload.data : trnSyncStore.data
+      };
+      if (isReset) {
+        const clearedProv = payload.syncMeta.provider;
+        if (clearedProv === 'startgg' || clearedProv === 'challonge') {
+          if (trnState.snapshots[clearedProv]?.tournament?.slug) {
+            trnState.snapshots[clearedProv] = null;
+            if (trnState.provider === clearedProv) trnState.snapshot = null;
+          }
+        }
+        bkPreviewDraft = null;
+        lpSyncedMeta = null;
+        renderTournamentSets();
+        renderBracketsUI();
+      }
+    }
+    // Restore Start.gg or Challonge data into panel memory so operator never needs to revisit Tournaments after F5.
+    // CRITICAL: NEVER calls commitState() — Live OBS state stays 100% untouched!
+    const prov = trnSyncStore.data?.provider;
+    if (prov === 'startgg' || prov === 'challonge') {
+      const prevSlug = trnState.snapshots[prov]?.tournament?.slug || '';
+      const newSlug = trnSyncStore.data?.tournament?.slug || '';
+      if (prevSlug && newSlug && prevSlug !== newSlug) {
+        bkPreviewDraft = null;
+      }
+      trnState.snapshots[prov] = trnSyncStore.data;
+      if (!trnState.activeLiveProvider) {
+        trnState.activeLiveProvider = prov;
+      }
+      if (trnState.provider === prov || !trnState.snapshot) {
+        trnState.snapshot = trnSyncStore.data;
+      }
+      renderTournamentSets();
+    }
+    renderTournamentSyncBar();
+    renderSyncedMatchPickers();
+    renderResultsSyncPill();
+    // Refresh Brackets panel metadata & dropdowns purely locally (NEVER commits to Live OBS!)
+    if ($('bk-ctx-bar')) {
+      renderBracketsContextBar(getBracketsState());
+      renderBracketsRosterInspector(getBracketsState());
+    }
+    if ($('logo-picker-modal')?.classList.contains('open')) {
+      loadLogoStudioGallery(false);
+    }
+  }
+
+  async function syncStartGGData(opts = {}) {
+    if (!isHttp) return toast('Start the local server first (Start_Scorebar.bat)');
+    const cfg = trnState.config || {};
+    let targetProv = String(opts.provider || '').toLowerCase();
+    if (!targetProv) {
+      if (trnState.provider === 'challonge' || trnState.provider === 'startgg') targetProv = trnState.provider;
+      else if (trnState.activeLiveProvider === 'challonge' || trnState.activeLiveProvider === 'startgg') targetProv = trnState.activeLiveProvider;
+      else if (trnSyncStore.syncMeta?.provider === 'challonge' || trnSyncStore.syncMeta?.provider === 'startgg') targetProv = trnSyncStore.syncMeta.provider;
+      else if (cfg.provider === 'challonge' && cfg.challongeUrl) targetProv = 'challonge';
+      else targetProv = 'startgg';
+    }
+    const provSnap = trnState.snapshots?.[targetProv] || (trnSyncStore.data?.provider === targetProv ? trnSyncStore.data : null);
+    const formUrl = trnState.provider === targetProv ? ($('trn-url-input')?.value?.trim() || '') : '';
+    const formTok = trnState.provider === targetProv ? ($('trn-token-input')?.value?.trim() || '') : '';
+    const cfgUrl = targetProv === 'challonge' ? cfg.challongeUrl : cfg.startggUrl;
+    const url = formUrl || cfgUrl || provSnap?.tournament?.slug || (trnSyncStore.syncMeta?.provider === targetProv ? trnSyncStore.syncMeta?.tournamentSlug : '') || '';
+    if (!url) {
+      if (!opts.silentToast) toast(`⚠️ Connect a ${targetProv === 'challonge' ? 'Challonge' : 'Start.gg'} tournament URL & token first in the Tournaments tab`);
+      return;
+    }
+
+    // Optimistic local syncing state while server acquires lock & broadcasts to all panels
+    trnSyncStore = {
+      ...trnSyncStore,
+      syncMeta: { ...trnSyncStore.syncMeta, provider: targetProv, status: 'syncing', syncing: true, error: '' }
+    };
+    renderTournamentSyncBar();
+
+    const reqSeq = trnState.requestSeq;
+    const eventIdToSend = opts.eventId
+      || (targetProv === 'startgg' ? (provSnap?.selectedEventId || (trnSyncStore.syncMeta?.provider === targetProv ? trnSyncStore.syncMeta?.eventId : undefined) || undefined) : undefined);
+
+    try {
+      const resp = await fetch('/api/tournament/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: targetProv,
+          url,
+          token: formTok || '__KEEP__',
+          eventId: targetProv === 'startgg' ? eventIdToSend : undefined
+        })
+      });
+      const data = await resp.json();
+      if (reqSeq !== trnState.requestSeq) return; // Aborted because user cleared or switched tournament while syncing!
+      applyTournamentSyncSnapshot(data);
+      if (bc) bc.postMessage({ type: 'tournament', payload: data });
+      if (!resp.ok || data.ok === false) {
+        if (!opts.silentToast) toast(`⚠️ ${targetProv.toUpperCase()} Sync failed: ${data.error || 'Unknown error'}`);
+        return;
+      }
+      if (!opts.silentToast) {
+        const warnCount = Array.isArray(data.syncMeta?.warnings) ? data.syncMeta.warnings.length : 0;
+        const warnTxt = warnCount ? ` (${warnCount} partial warning${warnCount > 1 ? 's' : ''})` : '';
+        const cuts = data.syncMeta?.capabilities?.availableCuts || [];
+        const capTxt = cuts.length ? ` · Top ${cuts.join('/')}` : '';
+        toast(`✅ Synced ${targetProv.toUpperCase()}: ${data.syncMeta?.tournamentName || 'Tournament'}${capTxt}${warnTxt} — live OBS untouched`);
+      }
+    } catch (err) {
+      trnSyncStore = {
+        ...trnSyncStore,
+        syncMeta: { ...trnSyncStore.syncMeta, provider: targetProv, status: 'error', syncing: false, error: err.message }
+      };
+      renderTournamentSyncBar();
+      if (!opts.silentToast) toast(`⚠️ ${targetProv.toUpperCase()} Sync failed: ${err.message}`);
+    }
+  }
+
   function renderTournamentSets() {
     trnState.snapshot = trnState.snapshots?.[trnState.provider] || null;
     updateProviderTabsStatus();
+    renderTournamentSyncBar();
     const snap = trnState.snapshot;
     if (!snap) {
       $('trn-banner')?.classList.remove('visible');
@@ -4622,6 +5434,7 @@
         $('trn-sets-grid').innerHTML = `<div style="grid-column:1/-1;padding:18px;text-align:center;color:var(--muted);background:#0d1018;border:1px dashed var(--border);border-radius:8px;">No <b>${provLabel}</b> tournament loaded right now. Paste a URL &amp; click <b>🔌 Connect</b> above${trnState.activeLiveProvider && trnState.activeLiveProvider !== trnState.provider ? ` (your active <b>${trnState.activeLiveProvider.toUpperCase()}</b> stream stays protected in isolated mode)` : ''}.</div>`;
       }
       renderTournamentSeeding();
+      renderSyncedMatchPickers();
       const liveSnap = trnState.activeLiveProvider ? trnState.snapshots?.[trnState.activeLiveProvider] : null;
       if ($('trn-ws-badge')) {
         const liveQ = liveSnap ? (liveSnap.streamQueue || []).length : 0;
@@ -4728,6 +5541,7 @@
     }).join('') || '<div style="grid-column:1/-1;padding:16px;text-align:center;color:var(--muted);font-size:11px;">No sets match this filter. Try "Active / Open" or "All".</div>';
 
     renderTournamentSeeding();
+    renderSyncedMatchPickers();
   }
 
   function cleanValidSeed(v) {
@@ -4737,7 +5551,7 @@
   }
 
   function findSeedEntryForPlayer(slot) {
-    const seeds = trnState.snapshot?.seeds || [];
+    const seeds = (trnSyncStore?.data?.seeds?.length ? trnSyncStore.data.seeds : null) || trnState.snapshot?.seeds || [];
     if (!seeds.length || !slot) return null;
     if (slot.entrantId) {
       const byId = seeds.find(x => x.entrantId && String(x.entrantId) === String(slot.entrantId));
@@ -4859,13 +5673,34 @@
   }
 
   function findSetById(setId) {
-    const snap = trnState.snapshot;
-    if (!snap) return null;
-    return (snap.streamQueue || []).find(s => s.id === setId) || (snap.sets || []).find(s => s.id === setId) || null;
+    const target = String(setId || '');
+    if (!target) return null;
+    for (const src of [trnSyncStore?.data, trnState.snapshot]) {
+      if (!src) continue;
+      const hit = (src.streamQueue || []).find(s => String(s.id) === target)
+        || (src.sets || []).find(s => String(s.id) === target);
+      if (hit) return hit;
+    }
+    return null;
   }
 
-  function loadSetToScorebar(s) {
+  function loadSetToScorebar(s, opts = {}) {
     if (!s) return;
+    // Save outgoing active match to navigation history so "⏮ Prev" lets the operator step back immediately!
+    if (!opts.fromPrevNav && state.activeMatch?.setId && String(state.activeMatch.setId) !== String(s.id)) {
+      const topPrev = matchNavStack[matchNavStack.length - 1];
+      if (!topPrev || String(topPrev.setId) !== String(state.activeMatch.setId)) {
+        matchNavStack.push({
+          setId: state.activeMatch.setId,
+          roundText: state.activeMatch.roundText || state.round || 'MATCH',
+          provider: state.activeMatch.provider || '',
+          p1: structuredClone(state.p1 || {}),
+          p2: structuredClone(state.p2 || {}),
+          activeMatch: structuredClone(state.activeMatch)
+        });
+        if (matchNavStack.length > 20) matchNavStack.shift();
+      }
+    }
     // Safety Guard: prevent accidentally overwriting an active live match from a DIFFERENT provider (e.g. Start.gg vs Challonge)!
     if (state.activeMatch?.provider && s.provider && state.activeMatch.provider !== s.provider) {
       const activeProv = state.activeMatch.provider.toUpperCase();
@@ -4924,7 +5759,9 @@
       if (s.p2.partnerPronouns) p2Obj.partnerPronouns = s.p2.partnerPronouns;
     }
 
-    const snap = trnState.snapshots?.[s.provider] || trnState.snapshot;
+    const snap = (trnSyncStore?.data?.provider === s.provider ? trnSyncStore.data : null)
+      || trnState.snapshots?.[s.provider]
+      || trnState.snapshot;
     const nextCandidate = findNextQueueCandidate(s.id);
     const setPatch = {
       tournament: snap?.tournament?.name || state.tournament,
@@ -4948,50 +5785,230 @@
     toast(`▶ Set loaded: ${p1Obj.name} vs ${p2Obj.name} (${s.roundText})`);
   }
 
+  function buildDemoOverlayStatePatch(data) {
+    const demoGame = data?.gameId || state.vs?.game || 'tekken8';
+    const chosenPack = syncPackSelectForGame(demoGame, 'full');
+    const chosenResPack = syncResPackSelect(demoGame, 'full');
+    failedRosterKeys.delete(`${demoGame}/${chosenPack}`);
+    failedResRosterKeys.delete(`${demoGame}/${chosenResPack}`);
+    const tName = data?.tournament?.name || 'DEMO TOURNAMENT';
+    const tSlug = data?.tournament?.slug || `demo-${demoGame}`;
+    const evName = data?.selectedEventName || `${demoGame.toUpperCase()} SINGLES`;
+    const slice8 = data?.bracket?.byCut?.[8] || data?.bracket?.byCut?.['8'] || data?.bracket || {};
+    const top8Slots = slice8.slots || {};
+    const demoPools = Array.isArray(data?.pools?.list) ? data.pools.list : [];
+    const firstPool = demoPools[0] || null;
+    const demoStandingsRows = Array.isArray(data?.standings?.rows) ? data.standings.rows : [];
+    const demoPlacements = Array.isArray(data?.standings?.placements) && data.standings.placements.length
+      ? data.standings.placements
+      : structuredClone(DEFAULT_RESULTS.placements);
+    const demoEntrants = Array.isArray(data?.entrants) ? data.entrants : [];
+    const entCnt = Number(data?.entrantsCount || demoEntrants.length || 64);
+    const nextSet = (data?.streamQueue || [])[0] || (data?.sets || [])[0] || null;
+
+    const clearAutoLogo = (surf) => surf?.logoSource === 'manual'
+      ? {}
+      : { logoUrl: '', logoSource: 'none', logoTournamentSlug: tSlug };
+
+    return {
+      demoGame,
+      chosenPack,
+      chosenResPack,
+      patch: {
+        tournament: tName,
+        activeMatch: null,
+        vs: {
+          game: demoGame,
+          pack: chosenPack,
+          nextMatch: nextSet ? enrichSetForVs(nextSet) : null,
+          ...clearAutoLogo(state.vs)
+        },
+        eventBar: {
+          ...clearAutoLogo(state.eventBar)
+        },
+        top8: {
+          sourceSlots: { __replace: true, ...top8Slots },
+          manualOverrides: {},
+          lastBracketSyncAt: Date.now()
+        },
+        brackets: {
+          mode: 'top8-de',
+          bracketCut: 8,
+          bracketSide: 'both',
+          poolView: 'overview',
+          title: `${tName.toUpperCase()} — TOP 8`,
+          subtitle: `${evName.toUpperCase()} · OFFLINE DEMO`,
+          badgeText: '',
+          bracketPhaseId: String(slice8.selectedPhaseId || ''),
+          bracketPhaseName: slice8.selectedPhaseName || 'Top 8 Finals',
+          bracketTree: slice8.bracketTree || null,
+          availablePhases: Array.isArray(data?.phases) ? data.phases : [],
+          pools: demoPools,
+          poolsPhaseId: String(data?.pools?.selectedPhaseId || ''),
+          poolsPage: 0,
+          poolTreePoolId: data?.pools?.poolTreePoolId || firstPool?.id || '',
+          poolTreeTitle: data?.pools?.poolTreeTitle || (firstPool ? `${firstPool.name} — POOLS` : ''),
+          poolTreeData: data?.pools?.poolTreeData || null,
+          poolTreeSlots: {},
+          top16Rows: demoStandingsRows,
+          standingsPage: 0,
+          standingsStatus: 'provisional',
+          entrants: demoEntrants,
+          entrantsCount: entCnt,
+          rosterFilterPool: '',
+          rosterFilterStatus: 'all',
+          rosterSearch: '',
+          rosterScrollPaused: false,
+          dataOrigin: 'demo',
+          lifecycleState: 'finals_live',
+          bracketNotice: '',
+          ...clearAutoLogo(state.brackets),
+          introNonce: Date.now()
+        },
+        results: {
+          game: demoGame,
+          pack: chosenResPack,
+          title: `${tName.toUpperCase()} — TOP 8`,
+          subtitle: `${evName.toUpperCase()} · OFFLINE DEMO`,
+          entrantsCount: String(entCnt),
+          linkedProvider: 'demo',
+          linkedTournament: tName,
+          tournamentStatus: 'live',
+          standingsStatus: 'provisional',
+          lastSyncAt: Date.now(),
+          placements: demoPlacements,
+          ...clearAutoLogo(state.results),
+          introNonce: Date.now()
+        }
+      }
+    };
+  }
+
   function applyTournamentToLiveOverlays(data, silent = false) {
     if (!data) return false;
-    const demoGamePatch = (data.provider === 'demo' && data.gameId) ? data.gameId : '';
-    if (demoGamePatch) {
-      const chosenPack = syncPackSelectForGame(demoGamePatch, 'full');
-      const chosenResPack = syncResPackSelect(demoGamePatch, 'full');
-      failedRosterKeys.delete(`${demoGamePatch}/${chosenPack}`);
-      failedResRosterKeys.delete(`${demoGamePatch}/${chosenResPack}`);
-      commitState({
-        vs: { game: demoGamePatch, pack: chosenPack },
-        results: { game: demoGamePatch, pack: chosenResPack },
-        top8: { manualOverrides: {} }
-      }, true);
-      loadActiveRoster(demoGamePatch, chosenPack);
-      loadResultsRoster(demoGamePatch, chosenResPack);
+
+    // DEMO MODE: atomic 1-shot clean replacement so ZERO data from any previous real tournament (e.g. FF2) can EVER leak!
+    if (data.provider === 'demo') {
+      bkPreviewDraft = null;
+      const built = buildDemoOverlayStatePatch(data);
+      commitState(built.patch, true);
+      loadActiveRoster(built.demoGame, built.chosenPack);
+      loadResultsRoster(built.demoGame, built.chosenResPack);
+      renderResultsUI();
+      renderBracketsUI();
+      renderSyncedMatchPickers();
+      renderTournamentSyncBar();
+      return false;
     }
 
     const autoLogoUrl = data.tournament?.cachedLogoUrl || data.tournament?.logoUrl || '';
+    const tSlug = data.tournament?.slug || '';
     let logoApplied = false;
-    if (autoLogoUrl && state.vs?.autoEventLogo !== false) {
-      const isDifferentTourney = (data.tournament?.slug || '') !== (state.vs?.logoTournamentSlug || '');
-      const shouldApply = !silent || isDifferentTourney || state.vs?.logoSource !== 'manual';
-      if (shouldApply) {
-        commitState({
-          tournament: data.tournament?.name || state.tournament,
-          vs: {
-            logoUrl: autoLogoUrl,
-            showLogo: true,
-            logoSource: 'auto',
-            logoTournamentSlug: data.tournament?.slug || ''
+    if (state.vs?.autoEventLogo !== false) {
+      const isDifferentTourney = tSlug !== (state.vs?.logoTournamentSlug || '');
+      if (autoLogoUrl) {
+        const logoPatch = {
+          logoUrl: autoLogoUrl,
+          showLogo: true,
+          logoSource: 'auto',
+          logoTournamentSlug: tSlug
+        };
+        const stateUpdate = {};
+        if (!silent || isDifferentTourney || state.vs?.logoSource !== 'manual') {
+          stateUpdate.tournament = data.tournament?.name || state.tournament;
+          if (state.vs?.logoSource !== 'manual') stateUpdate.vs = logoPatch;
+          if (state.brackets?.logoSource !== 'manual') stateUpdate.brackets = logoPatch;
+          if (state.results?.logoSource !== 'manual') stateUpdate.results = logoPatch;
+          if (state.eventBar?.logoSource !== 'manual' && state.eventBar?.syncLogo !== false) {
+            stateUpdate.eventBar = { ...logoPatch, syncLogo: true };
           }
-        }, true);
-        logoApplied = true;
+          if (bkPreviewDraft?.brackets && bkPreviewDraft.brackets.logoSource !== 'manual') {
+            Object.assign(bkPreviewDraft.brackets, logoPatch);
+          }
+          commitState(stateUpdate, true);
+          logoApplied = true;
+        }
+      } else if (isDifferentTourney && tSlug) {
+        // New tournament has NO official logo — clear stale auto logos so old tournament branding never leaks!
+        const clearAuto = { logoUrl: '', logoSource: 'none', logoTournamentSlug: tSlug };
+        const stateUpdate = {};
+        if (data.tournament?.name && !silent) stateUpdate.tournament = data.tournament.name;
+        if (state.vs?.logoSource !== 'manual') stateUpdate.vs = clearAuto;
+        if (state.brackets?.logoSource !== 'manual') stateUpdate.brackets = clearAuto;
+        if (state.results?.logoSource !== 'manual') stateUpdate.results = clearAuto;
+        if (state.eventBar?.logoSource !== 'manual' && state.eventBar?.syncLogo !== false) {
+          stateUpdate.eventBar = { ...clearAuto, syncLogo: true };
+        }
+        if (bkPreviewDraft?.brackets && bkPreviewDraft.brackets.logoSource !== 'manual') {
+          Object.assign(bkPreviewDraft.brackets, clearAuto);
+        }
+        if (Object.keys(stateUpdate).length) commitState(stateUpdate, true);
+      } else if (data.tournament?.name && !silent) {
+        commitState({ tournament: data.tournament.name }, true);
       }
     } else if (data.tournament?.name && !silent) {
       commitState({ tournament: data.tournament.name }, true);
     }
 
-    if (state.results?.autoSyncTournament !== false || data.provider === 'demo') {
-      pullTournamentStandings(data.provider, true, demoGamePatch || undefined);
-    } else {
-      renderResultsUI();
+    // Real Start.gg / Challonge connections NEVER auto-overwrite Live OBS Brackets/Results — use explicit Apply / Load Into Overlays buttons!
+    renderResultsUI();
+    renderTournamentSyncBar();
+    if ($('bk-ctx-bar')) {
+      renderBracketsContextBar(getBracketsState());
+      renderBracketsRosterInspector(getBracketsState());
     }
     return logoApplied;
+  }
+
+  // 1-Click Tournament Organizer (TO) Launchpad Action:
+  // Loads the active synced tournament (Start.gg, Challonge, or Demo) across Scorebar metadata, VS Splash, Brackets & Results
+  // while preserving 100% of visual themes, designs, colors, fonts, framing & SFX!
+  async function applyFullTournamentToAllOverlays() {
+    if (trnState.activeLiveProvider === 'demo' && trnState.snapshots?.demo) {
+      applyTournamentToLiveOverlays(trnState.snapshots.demo, false);
+      toast(`🚀 Loaded Demo Tournament into all OBS overlays — visual designs preserved`);
+      return true;
+    }
+    const synced = trnSyncStore?.data;
+    if (!isLayer1Synced(synced)) {
+      toast('⚠️ Connect & Import a Start.gg, Challonge, or Demo tournament first');
+      return false;
+    }
+    bkPreviewDraft = null;
+    const tName = synced.tournament?.name || state.tournament || 'TOURNAMENT';
+    const nextCandidate = findNextQueueCandidate();
+    const vsLogoPatch = buildAutoLogoPatchForSurface(state.vs, synced);
+    const ebLogoPatch = (state.eventBar?.logoSource !== 'manual' && state.eventBar?.syncLogo !== false)
+      ? { ...buildAutoLogoPatchForSurface(state.eventBar, synced), syncLogo: true }
+      : {};
+
+    // 1. Update tournament title, official logo, clear stale activeMatch from other tournaments & set VS Up Next
+    const curAm = state.activeMatch;
+    const staleAm = curAm && (
+      (curAm.provider && curAm.provider !== synced.provider) ||
+      (curAm.tournamentSlug && synced.tournament?.slug && curAm.tournamentSlug !== synced.tournament.slug)
+    );
+    commitState({
+      tournament: tName,
+      ...(staleAm ? { activeMatch: null } : {}),
+      vs: {
+        ...vsLogoPatch,
+        ...(nextCandidate ? { nextMatch: enrichSetForVs(nextCandidate) } : {})
+      },
+      ...(Object.keys(ebLogoPatch).length ? { eventBar: ebLogoPatch } : {})
+    }, true);
+
+    // 2. Publish ALL Brackets views (Bracket + Top 8 sourceSlots + Pools + Pool Tree + Standings + Entrants Roster)
+    applyAllSyncedViewsToBracketsObs();
+
+    // 3. Apply Top 8 / Top 12 Standings to Results (preserving portrait framing & design)
+    if (Array.isArray(synced.standings?.rows) && synced.standings.rows.length > 0) {
+      await applySyncedStandingsToResults({ silent: true });
+    }
+
+    renderTournamentWorkflowStrip();
+    toast(`🚀 Loaded "${tName}" across Scorebar, VS, Brackets & Results — all visual styles preserved`);
+    return true;
   }
 
   async function promoteProviderToLive(prov) {
@@ -5010,20 +6027,25 @@
     toast(`⚡ Live broadcast source switched to ${prov.toUpperCase()} (${snap.tournament?.name || prov})`);
   }
 
+  let trnClearModalTargetProv = 'startgg';
+
   function openClearTournamentModal() {
     const modal = $('trn-clear-modal');
     if (!modal) return;
-    const prov = trnState.provider;
-    const curSnap = trnState.snapshots?.[prov];
-    const loadedList = ['startgg', 'challonge', 'demo'].filter(p => Boolean(trnState.snapshots?.[p]));
+    const loadedList = ['startgg', 'challonge', 'demo'].filter(p => Boolean(trnState.snapshots?.[p] || (trnSyncStore?.data?.provider === p)));
+    const prov = trnState.snapshots?.[trnState.provider]
+      ? trnState.provider
+      : (trnSyncStore?.data?.provider || trnState.activeLiveProvider || loadedList[0] || trnState.provider);
+    trnClearModalTargetProv = prov;
+    const curSnap = trnState.snapshots?.[prov] || (trnSyncStore?.data?.provider === prov ? trnSyncStore.data : null);
     const provTitle = prov === 'startgg' ? 'Start.gg' : (prov === 'challonge' ? 'Challonge' : 'Demo');
     if ($('trn-clear-title')) $('trn-clear-title').textContent = `🧹 Clean / Disconnect — ${provTitle}`;
     if ($('trn-clear-summary')) {
       const curDesc = curSnap
-        ? `Currently viewing <b>${provTitle}</b>: "${curSnap.tournament?.name || provTitle}" (${trnState.activeLiveProvider === prov ? '🔒 LIVE SOURCE' : '🛡️ Isolated Standby'}).`
-        : `No active <b>${provTitle}</b> bracket is loaded right now.`;
+        ? `Target provider: <b>${provTitle}</b> — "${curSnap.tournament?.name || provTitle}" (${trnState.activeLiveProvider === prov || trnSyncStore?.data?.provider === prov ? '🔒 ACTIVE TOURNAMENT' : '🛡️ Isolated Standby'}).`
+        : `No active <b>${provTitle}</b> tournament connected right now (you can still wipe leftover overlay data cleanly below).`;
       const otherLoaded = loadedList.filter(p => p !== prov).map(p => p.toUpperCase());
-      $('trn-clear-summary').innerHTML = `${curDesc}${otherLoaded.length ? `<br/><span style="color:#fde68a;">Also loaded in isolated memory: <b>${otherLoaded.join(', ')}</b> (protected unless you choose Clear ALL).</span>` : ''}`;
+      $('trn-clear-summary').innerHTML = `${curDesc}${otherLoaded.length ? `<br/><span style="color:#fde68a;">Also loaded in memory: <b>${otherLoaded.join(', ')}</b> (protected unless you choose Wipe ALL).</span>` : ''}`;
     }
     modal.classList.add('open');
   }
@@ -5032,30 +6054,140 @@
     $('trn-clear-modal')?.classList.remove('open');
   }
 
-  async function clearTournamentSession(scope = 'current', resetLiveData = false) {
-    const targetProv = scope === 'all' ? 'all' : trnState.provider;
+  function buildCleanTournamentDataResetClient(cur) {
+    const emptySlots = {};
+    for (const def of (window.FGC_TOP8_ENGINE?.TOP8_SLOT_DEFS || [])) {
+      emptySlots[def.id] = {
+        id: def.id,
+        roundText: def.label.toUpperCase(),
+        state: 'open',
+        winnerSide: null,
+        p1: { name: 'TBD', sponsor: '', flag: '', region: '', seed: '', character: '', avatar: '', handle: '', score: 0 },
+        p2: { name: 'TBD', sponsor: '', flag: '', region: '', seed: '', character: '', avatar: '', handle: '', score: 0 }
+      };
+    }
+    const keepOrClearLogo = (surf) => surf?.logoSource === 'manual' ? {} : { logoUrl: '', logoSource: '', logoTournamentSlug: '' };
+    return {
+      tournament: 'FGC OPEN CHAMPIONSHIP',
+      round: 'WINNERS FINALS',
+      activeMatch: null,
+      p1: { name: 'PLAYER 1', sponsor: '', flag: '', region: '', seed: '', bracket: '', score: 0, avatar: '', handle: '', pronouns: '' },
+      p2: { name: 'PLAYER 2', sponsor: '', flag: '', region: '', seed: '', bracket: '', score: 0, avatar: '', handle: '', pronouns: '' },
+      vs: { nextMatch: null, ...keepOrClearLogo(cur?.vs) },
+      eventBar: { ...keepOrClearLogo(cur?.eventBar) },
+      results: {
+        title: 'TOP 8 RESULTS',
+        subtitle: 'TOURNAMENT FINALS',
+        entrantsCount: '',
+        linkedProvider: '',
+        linkedTournament: '',
+        tournamentStatus: '',
+        standingsStatus: 'provisional',
+        lastSyncAt: 0,
+        placements: structuredClone(DEFAULT_RESULTS.placements),
+        ...keepOrClearLogo(cur?.results)
+      },
+      top8: { sourceSlots: { __replace: true, ...emptySlots }, manualOverrides: {}, lastBracketSyncAt: 0 },
+      brackets: {
+        mode: 'top8-de',
+        bracketCut: 8,
+        bracketSide: 'both',
+        poolView: 'overview',
+        title: '',
+        subtitle: '',
+        badgeText: '',
+        bracketPhaseId: '',
+        bracketPhaseName: '',
+        bracketTree: null,
+        availablePhases: [],
+        pools: [],
+        poolsPhaseId: '',
+        poolsPage: 0,
+        poolTreePoolId: '',
+        poolTreeTitle: '',
+        poolTreeData: null,
+        poolTreeSlots: {},
+        top16Rows: [],
+        standingsPage: 0,
+        standingsStatus: 'provisional',
+        entrants: [],
+        entrantsCount: 0,
+        rosterFilterPool: '',
+        rosterFilterStatus: 'all',
+        rosterSearch: '',
+        dataOrigin: 'local',
+        lifecycleState: '',
+        bracketNotice: '',
+        ...keepOrClearLogo(cur?.brackets)
+      }
+    };
+  }
+
+  async function clearTournamentSession(scope = 'current', resetLiveData = true) {
+    const targetProv = scope === 'all' ? 'all' : (trnClearModalTargetProv || trnState.provider);
     const clearUrl = Boolean($('chk-trn-clear-url')?.checked);
     const targets = targetProv === 'all' ? ['startgg', 'challonge', 'demo'] : [targetProv];
     const clearedSlugs = new Set(targets.map(p => trnState.snapshots?.[p]?.tournament?.slug).filter(Boolean));
+    if (trnSyncStore?.data?.tournament?.slug && (targetProv === 'all' || targets.includes(trnSyncStore.data.provider))) {
+      clearedSlugs.add(trnSyncStore.data.tournament.slug);
+    }
 
-    // Invalidate any in-flight connect/auto-sync requests so they cannot resurrect cleared state!
+    // 1. Invalidate any in-flight connect/sync requests & immediately wipe local preview draft + caches!
     trnState.requestSeq++;
+    bkPreviewDraft = null;
+    lpSyncedMeta = null;
+    matchNavStack.length = 0;
 
+    let serverResp = null;
     if (isHttp) {
       try {
-        await fetch('/api/tournament/clear', {
+        const resp = await fetch('/api/tournament/clear', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ provider: targetProv, clearUrl })
+          body: JSON.stringify({ provider: targetProv, clearUrl, resetLiveData })
         });
+        if (resp.ok) serverResp = await resp.json();
         const cfg = await fetch('/api/integrations').then(r => r.json());
         trnState.config = cfg;
       } catch {}
     }
 
+    // 2. Clear client-side provider snapshots & centralized Layer 1 store immediately
     for (const p of targets) {
       trnState.snapshots[p] = null;
     }
+    if (serverResp?.tournamentSync) {
+      applyTournamentSyncSnapshot(serverResp.tournamentSync);
+      if (bc) bc.postMessage({ type: 'tournament', payload: serverResp.tournamentSync });
+    } else if (targetProv === 'all' || targets.includes(trnSyncStore?.data?.provider) || targets.includes(trnSyncStore?.syncMeta?.provider)) {
+      const cleanSync = {
+        version: 1,
+        syncMeta: {
+          status: 'idle',
+          syncing: false,
+          provider: 'startgg',
+          tournamentId: '',
+          tournamentName: '',
+          tournamentSlug: '',
+          eventId: '',
+          eventName: '',
+          entrantsCount: 0,
+          lifecycleState: '',
+          lifecycleLabel: '',
+          standingsStatus: '',
+          excludedSidePhases: [],
+          capabilities: null,
+          lastAttemptAt: null,
+          lastSyncAt: null,
+          error: '',
+          warnings: []
+        },
+        data: null
+      };
+      applyTournamentSyncSnapshot(cleanSync);
+      if (bc) bc.postMessage({ type: 'tournament', payload: cleanSync });
+    }
+
     if (!trnState.activeLiveProvider || targets.includes(trnState.activeLiveProvider)) {
       trnState.activeLiveProvider = ['startgg', 'challonge', 'demo'].find(p => Boolean(trnState.snapshots[p])) || null;
     }
@@ -5064,51 +6196,49 @@
       trnState.autoSyncTimer = null;
       if ($('chk-trn-autosync')) $('chk-trn-autosync').checked = false;
     }
-
     trnState.snapshot = trnState.snapshots[trnState.provider] || null;
-    const statePatch = {};
-    const amBelongs = state.activeMatch?.provider && targets.includes(state.activeMatch.provider);
-    if (amBelongs || resetLiveData) {
-      statePatch.activeMatch = null;
-      statePatch.vs = { ...(statePatch.vs || {}), nextMatch: null };
-    }
-    if (state.vs?.logoSource === 'auto' && (resetLiveData || clearedSlugs.has(state.vs?.logoTournamentSlug || ''))) {
-      statePatch.vs = { ...(statePatch.vs || {}), logoUrl: '', logoTournamentSlug: '' };
-    }
+
+    // 3. Synchronize cleaned live state atomically across Panel, localStorage, BroadcastChannel & Preview Iframes
     if (resetLiveData) {
-      statePatch.tournament = 'FGC OPEN CHAMPIONSHIP';
-      statePatch.p1 = { score: 0, seed: '', bracket: '' };
-      statePatch.p2 = { score: 0, seed: '', bracket: '' };
-      statePatch.results = {
-        linkedProvider: '',
-        linkedTournament: '',
-        entrantsCount: '',
-        placements: structuredClone(DEFAULT_RESULTS.placements)
-      };
-      const emptySlots = {};
-      for (const def of (window.FGC_TOP8_ENGINE?.TOP8_SLOT_DEFS || [])) {
-        emptySlots[def.id] = {
-          id: def.id,
-          roundText: def.label.toUpperCase(),
-          state: 'open',
-          winnerSide: null,
-          p1: { name: 'TBD', sponsor: '', flag: '', region: '', seed: '', character: '', avatar: '', handle: '', score: 0 },
-          p2: { name: 'TBD', sponsor: '', flag: '', region: '', seed: '', character: '', avatar: '', handle: '', score: 0 }
-        };
+      if (serverResp?.state && typeof serverResp.state === 'object') {
+        state = serverResp.state;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        if (bc) bc.postMessage({ type: 'state', payload: state });
+        renderUI();
+        pushPreviewConfig();
+      } else {
+        commitState(buildCleanTournamentDataResetClient(state), true);
       }
-      statePatch.top8 = { sourceSlots: emptySlots, manualOverrides: {} };
-    }
-    if (Object.keys(statePatch).length) {
-      commitState(statePatch, true);
+    } else {
+      // Disconnect API Only: clear activeMatch & auto-synced logo for cleared provider, keep graphics on OBS!
+      const statePatch = {};
+      const amBelongs = state.activeMatch?.provider && targets.includes(state.activeMatch.provider);
+      if (amBelongs) {
+        statePatch.activeMatch = null;
+        statePatch.vs = { ...(statePatch.vs || {}), nextMatch: null };
+      }
+      if (state.vs?.logoSource === 'auto' && clearedSlugs.has(state.vs?.logoTournamentSlug || '')) {
+        statePatch.vs = { ...(statePatch.vs || {}), logoUrl: '', logoSource: '', logoTournamentSlug: '' };
+      }
+      if (state.brackets?.logoSource === 'auto' && clearedSlugs.has(state.brackets?.logoTournamentSlug || '')) {
+        statePatch.brackets = { ...(statePatch.brackets || {}), logoUrl: '', logoSource: '', logoTournamentSlug: '' };
+      }
+      if (state.results?.logoSource === 'auto' && clearedSlugs.has(state.results?.logoTournamentSlug || '')) {
+        statePatch.results = { ...(statePatch.results || {}), logoUrl: '', logoSource: '', logoTournamentSlug: '' };
+      }
+      if (Object.keys(statePatch).length) commitState(statePatch, true);
     }
 
     closeClearTournamentModal();
     updateProviderFormUI();
     renderTournamentSets();
+    renderTournamentSyncBar();
+    renderSyncedMatchPickers();
     renderResultsUI();
+    renderBracketsUI();
     toast(targetProv === 'all'
-      ? '🧹 All loaded tournaments cleared cleanly'
-      : `🧹 ${targetProv.toUpperCase()} tournament cleared${resetLiveData ? ' (+ live match & Top 8 reset)' : ''}`);
+      ? '🧹 All tournaments & overlay data wiped cleanly (visual designs & tokens preserved)'
+      : `🧹 ${targetProv.toUpperCase()} cleared${resetLiveData ? ' — all tournament data reset (designs & tokens preserved)' : ' (API disconnected · OBS graphics kept)'}`);
   }
 
   async function connectTournament(silent = false, targetProvOverride = null) {
@@ -5117,7 +6247,7 @@
     const reqSeq = ++trnState.requestSeq;
     const btn = $('btn-trn-connect');
     const isViewingTarget = reqProvider === trnState.provider;
-    if (!silent && isViewingTarget) { btn.disabled = true; btn.textContent = '⏳ Connecting...'; }
+    if (!silent && isViewingTarget) { btn.disabled = true; btn.textContent = '⏳ Importing...'; }
     try {
       const otherLiveProv = (trnState.activeLiveProvider && trnState.activeLiveProvider !== reqProvider && trnState.snapshots?.[trnState.activeLiveProvider])
         ? trnState.activeLiveProvider
@@ -5139,8 +6269,14 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Connection error');
-      // Drop stale response if user cleared or fired a newer request while this one was in flight!
-      if (reqSeq !== trnState.requestSeq && silent) return;
+      // ALWAYS drop stale response if user cleared or fired a newer request while this one was in flight!
+      if (reqSeq !== trnState.requestSeq) return;
+
+      const prevSlug = trnState.snapshots[reqProvider]?.tournament?.slug || '';
+      const newSlug = data?.tournament?.slug || '';
+      if (prevSlug && newSlug && prevSlug !== newSlug) {
+        bkPreviewDraft = null;
+      }
 
       trnState.snapshots[reqProvider] = data;
       if (!isolated || !trnState.activeLiveProvider) {
@@ -5170,56 +6306,127 @@
         return;
       }
 
+      // Hydrate Layer 1 unified store directly from unified Connect+Sync response (ZERO redundant double API fetch!)
+      if (data._tournamentSync?.syncMeta) {
+        applyTournamentSyncSnapshot(data._tournamentSync);
+        if (bc) bc.postMessage({ type: 'tournament', payload: data._tournamentSync });
+      } else if (reqProvider === 'startgg' && !data._synced) {
+        syncStartGGData({ provider: 'startgg', silentToast: true });
+      } else {
+        renderSyncedMatchPickers();
+        renderTournamentSyncBar();
+      }
+
       const logoApplied = applyTournamentToLiveOverlays(data, silent);
-      if (!silent) toast(`🏆 Connected: ${data.tournament.name}${data.provider === 'demo' ? ' (64 entrants)' : ''}${logoApplied ? ' · Logo & Top 8 synced' : ''}`);
+      renderTournamentWorkflowStrip();
+      if (!silent) {
+        toast(`🏆 Imported: ${data.tournament.name}${data.provider === 'demo' ? ' (64 entrants)' : ''}${logoApplied ? ' · Logo synced' : ''} — click 🚀 Load Into Overlays when ready`);
+      }
     } catch (err) {
       if (!silent) toast(`⚠️ ${err.message}`);
     } finally {
-      if (!silent && isViewingTarget) { btn.disabled = false; btn.textContent = '🔌 Connect'; }
+      if (!silent && isViewingTarget) { btn.disabled = false; btn.textContent = '🔌 Connect & Import'; }
     }
   }
 
-  async function syncEventLogoFromTournament(silent = false) {
+  function resolveSyncedTournamentLogo(syncedOverride = null) {
+    const data = syncedOverride || trnSyncStore?.data || trnState.snapshot || null;
+    const t = data?.tournament || null;
+    return {
+      url: String(t?.cachedLogoUrl || t?.logoUrl || '').trim(),
+      slug: String(t?.slug || '').trim(),
+      name: String(t?.name || '').trim(),
+      provider: String(data?.provider || trnSyncStore?.syncMeta?.provider || trnState.provider || '').trim()
+    };
+  }
+
+  function buildAutoLogoPatchForSurface(curSurface, syncedOverride = null) {
+    if (curSurface?.logoSource === 'manual') return {};
+    const info = resolveSyncedTournamentLogo(syncedOverride);
+    if (info.url) {
+      return {
+        logoUrl: info.url,
+        logoSource: 'auto',
+        logoTournamentSlug: info.slug,
+        showLogo: curSurface?.showLogo !== false
+      };
+    }
+    return {
+      logoUrl: '',
+      logoSource: 'none',
+      logoTournamentSlug: info.slug
+    };
+  }
+
+  async function syncEventLogoFromTournament(silent = false, opts = {}) {
     if (!isHttp) return !silent && toast('Start the local server first');
     const syncBtn = $('btn-vs-sync-logo');
+    const forceRefresh = Boolean(opts.forceRefresh);
+    const applyTarget = opts.applyTarget || 'vs';
     if (!silent && syncBtn) { syncBtn.disabled = true; syncBtn.textContent = '⏳ Pulling...'; }
     try {
-      const snapLogo = trnState.snapshot?.tournament?.cachedLogoUrl || trnState.snapshot?.tournament?.logoUrl || '';
-      if (snapLogo) {
-        commitState({
-          tournament: trnState.snapshot.tournament.name || state.tournament,
-          vs: {
-            logoUrl: snapLogo,
-            showLogo: true,
-            logoSource: 'auto',
-            logoTournamentSlug: trnState.snapshot.tournament.slug || ''
-          }
-        }, true);
-        if (!silent) toast(`🏷️ Event logo loaded (${trnState.snapshot.tournament.name})`);
-        return true;
-      }
-      const res = await fetch('/api/tournament/logo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: trnState.provider || trnState.config?.provider || 'startgg',
-          url: $('trn-url-input')?.value?.trim() || '',
-          token: $('trn-token-input')?.value?.trim() || '__KEEP__'
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not fetch event logo');
-      commitState({
-        tournament: data.tournamentName || state.tournament,
-        vs: {
-          logoUrl: data.logoUrl,
-          showLogo: true,
-          logoSource: 'auto',
-          logoTournamentSlug: data.tournamentSlug || ''
+      const syncedInfo = resolveSyncedTournamentLogo();
+      let finalLogo = !forceRefresh ? syncedInfo.url : '';
+      let finalName = syncedInfo.name;
+      let finalSlug = syncedInfo.slug;
+      let finalProv = syncedInfo.provider || trnState.provider || trnState.config?.provider || 'startgg';
+
+      if (!finalLogo) {
+        const res = await fetch('/api/tournament/logo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider: finalProv,
+            url: $('trn-url-input')?.value?.trim() || '',
+            token: $('trn-token-input')?.value?.trim() || '__KEEP__',
+            forceRefresh
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not fetch event logo');
+        finalLogo = data.logoUrl || '';
+        finalName = data.tournamentName || finalName;
+        finalSlug = data.tournamentSlug || finalSlug;
+        finalProv = data.provider || finalProv;
+        if (trnSyncStore?.data?.tournament && (!finalSlug || trnSyncStore.data.tournament.slug === finalSlug)) {
+          trnSyncStore.data.tournament.cachedLogoUrl = finalLogo;
         }
-      }, true);
-      if (!silent) toast(`🏷️ Event logo loaded (${data.tournamentName || data.provider.toUpperCase()})`);
-      return true;
+      }
+
+      const autoPatch = {
+        logoUrl: finalLogo,
+        showLogo: true,
+        logoSource: finalLogo ? 'auto' : 'none',
+        logoTournamentSlug: finalSlug
+      };
+      if (applyTarget === 'none') {
+        return { ok: true, logoUrl: finalLogo, tournamentName: finalName, tournamentSlug: finalSlug, provider: finalProv };
+      }
+      if (applyTarget === 'all') {
+        const patch = {
+          tournament: finalName || state.tournament,
+          vs: autoPatch,
+          results: autoPatch,
+          brackets: autoPatch,
+          eventBar: { ...autoPatch, syncLogo: true }
+        };
+        if (bkPreviewDraft?.brackets) Object.assign(bkPreviewDraft.brackets, autoPatch);
+        commitState(patch, true);
+      } else {
+        const patch = { tournament: finalName || state.tournament, vs: autoPatch };
+        // Also keep Brackets / Results auto-synced if they aren't manually overridden!
+        if (state.brackets?.logoSource !== 'manual') patch.brackets = autoPatch;
+        if (state.results?.logoSource !== 'manual') patch.results = autoPatch;
+        if (state.eventBar?.logoSource !== 'manual' && state.eventBar?.syncLogo !== false) {
+          patch.eventBar = { ...autoPatch, syncLogo: true };
+        }
+        if (bkPreviewDraft?.brackets && bkPreviewDraft.brackets.logoSource !== 'manual') {
+          Object.assign(bkPreviewDraft.brackets, autoPatch);
+        }
+        commitState(patch, true);
+      }
+      if (!silent) toast(`🏷️ Event logo loaded (${finalName || finalProv.toUpperCase()})`);
+      return { ok: true, logoUrl: finalLogo, tournamentName: finalName, tournamentSlug: finalSlug, provider: finalProv };
     } catch (err) {
       if (!silent) toast(`⚠️ ${err.message}`);
       return false;
@@ -5299,8 +6506,12 @@
         toast(`📡 Live score synced (${origP1Score}-${origP2Score})`);
       } else {
         await recordCurrentMatchToHistory(am.provider);
-        toast(`✅ Result reported to ${am.provider.toUpperCase()}: ${winnerName} wins`);
-        if (trnState.provider === am.provider) await connectTournament(true);
+        toast(`✅ Result reported to ${am.provider.toUpperCase()}: ${winnerName} wins — refreshing queue & bracket...`);
+        if (am.provider === 'startgg' || am.provider === 'challonge') {
+          await syncStartGGData({ provider: am.provider, silentToast: true });
+        } else if (trnState.provider === am.provider) {
+          await connectTournament(true);
+        }
       }
     } catch (err) {
       toast(`⚠️ ${err.message}`);
@@ -5308,13 +6519,38 @@
   }
 
   function loadNextQueuedSet() {
-    const snap = trnState.snapshot;
-    if (!snap) return toast('Connect a tournament first');
-    const pool = (snap.streamQueue?.length ? snap.streamQueue : snap.sets || []).filter(s => s.state !== 'complete');
-    if (!pool.length) return toast('No remaining open sets in queue');
-    const curIdx = pool.findIndex(s => s.id === state.activeMatch?.setId);
-    const next = pool[(curIdx + 1) % pool.length];
+    const next = findNextQueueCandidate();
+    if (!next) {
+      const hasAny = Boolean(trnSyncStore?.data || trnState.snapshot);
+      return toast(hasAny ? 'No remaining open sets in queue' : 'Press Sync Data or connect a tournament first');
+    }
     loadSetToScorebar(next);
+  }
+
+  function loadPreviousQueuedSet() {
+    const tgt = findPreviousMatchTarget();
+    if (!tgt) {
+      return toast('⏮ No previous match available to return to');
+    }
+    if (tgt.fromHistory) {
+      const prev = matchNavStack.pop();
+      const freshSet = findSetById(prev.setId);
+      const nextCandidate = findNextQueueCandidate(prev.setId);
+      commitState({
+        round: prev.roundText || freshSet?.roundText || state.round,
+        p1: prev.p1,
+        p2: prev.p2,
+        activeMatch: prev.activeMatch,
+        ...(nextCandidate ? { vs: { nextMatch: enrichSetForVs(nextCandidate) } } : {})
+      }, true);
+      renderTournamentSets();
+      renderSyncedMatchPickers();
+      toast(`⏮ Returned to previous match: ${prev.p1?.name || 'P1'} ${prev.p1?.score ?? 0}-${prev.p2?.score ?? 0} ${prev.p2?.name || 'P2'} (${prev.roundText})`);
+      return;
+    }
+    if (tgt.set) {
+      loadSetToScorebar(tgt.set, { fromPrevNav: true });
+    }
   }
 
   function bindTournamentEvents() {
@@ -5333,6 +6569,26 @@
     });
     $('btn-trn-connect').addEventListener('click', () => connectTournament(false));
     $('btn-trn-refresh').addEventListener('click', () => connectTournament(false));
+    $('btn-global-sync-data')?.addEventListener('click', () => syncStartGGData());
+    $('btn-global-apply-all')?.addEventListener('click', () => applyFullTournamentToAllOverlays());
+    $('btn-global-sync-clear')?.addEventListener('click', openClearTournamentModal);
+    $('btn-wf-apply-all')?.addEventListener('click', () => applyFullTournamentToAllOverlays());
+    $('btn-wf-next-match')?.addEventListener('click', () => {
+      loadNextQueuedSet();
+      renderTournamentWorkflowStrip();
+    });
+    $('btn-wf-go-scorebar')?.addEventListener('click', () => setActiveWorkspace('scorebars'));
+    $('btn-wf-clear')?.addEventListener('click', openClearTournamentModal);
+    $('btn-global-sync-connect')?.addEventListener('click', () => {
+      setActiveWorkspace('tournaments');
+      if (trnState.provider !== 'startgg') {
+        trnState.provider = 'startgg';
+        trnState.snapshot = trnState.snapshots?.startgg || null;
+        updateProviderFormUI();
+        renderTournamentSets();
+      }
+      $('trn-url-input')?.focus();
+    });
     $('btn-trn-clear')?.addEventListener('click', openClearTournamentModal);
     $('btn-trn-banner-clear')?.addEventListener('click', openClearTournamentModal);
     $('btn-close-trn-clear')?.addEventListener('click', closeClearTournamentModal);
@@ -5381,28 +6637,38 @@
       } catch {}
     });
     $('btn-trn-to-results').addEventListener('click', async () => {
-      await pullTournamentStandings(trnState.snapshot?.provider || trnState.provider, false);
+      if (isLayer1Synced(trnSyncStore?.data)) {
+        await applySyncedStandingsToResults({ silent: false });
+      } else {
+        await pullTournamentStandings(trnState.snapshot?.provider || trnState.provider, false);
+      }
       setActiveWorkspace('results');
     });
     $('trn-event-select').addEventListener('change', async (e) => {
+      const nextEvId = e.target.value;
       try {
+        if (trnState.provider === 'startgg') {
+          if (trnState.snapshot) trnState.snapshot.selectedEventId = nextEvId;
+          bkPreviewDraft = null;
+          await syncStartGGData({ provider: 'startgg', eventId: nextEvId, silentToast: true });
+          renderTournamentSets();
+          toast('🏆 Switched event & synced all sets, pools, brackets & entrants');
+          return;
+        }
         const res = await fetch('/api/tournament/sets', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ provider: trnState.provider, eventId: e.target.value })
+          body: JSON.stringify({ provider: trnState.provider, eventId: nextEvId })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
         if (trnState.snapshot) {
-          trnState.snapshot.selectedEventId = e.target.value;
+          trnState.snapshot.selectedEventId = nextEvId;
           trnState.snapshot.sets = data.sets || [];
           if (data.phases) trnState.snapshot.phases = data.phases;
           if (data.selectedPhaseId !== undefined) trnState.snapshot.selectedPhaseId = data.selectedPhaseId;
           if (data.seedingAvailable !== undefined) trnState.snapshot.seedingAvailable = data.seedingAvailable;
           if (data.seeds) trnState.snapshot.seeds = data.seeds;
           renderTournamentSets();
-        }
-        if (state.results?.autoSyncTournament !== false) {
-          pullTournamentStandings(trnState.provider, true);
         }
         toast('Event updated');
       } catch (err) {
@@ -5508,12 +6774,112 @@
     // Active Match Bar actions
     $('btn-am-report').addEventListener('click', () => reportActiveMatch(false));
     $('btn-am-sync-live').addEventListener('click', () => reportActiveMatch(true));
+    $('btn-am-prev')?.addEventListener('click', loadPreviousQueuedSet);
     $('btn-am-next').addEventListener('click', loadNextQueuedSet);
+    $('btn-am-to-vs')?.addEventListener('click', () => {
+      commitState({ vs: { viewMode: '1v1', source: 'current', introNonce: Date.now() } }, true);
+      toast(`⚔️ Active Scorebar match live on VS Splash (${state.p1?.name || 'P1'} vs ${state.p2?.name || 'P2'})`);
+    });
     $('btn-am-save-hist').addEventListener('click', () => recordCurrentMatchToHistory());
     $('btn-am-unlink').addEventListener('click', () => {
       commitState({ activeMatch: null }, true);
       renderTournamentSets();
       toast('🔓 Tournament set unlinked');
+    });
+
+    // Scorebar Layer 1 Visual Synced Match Picker (Explicit Apply — preserves Scorebar theme & colors!)
+    $('btn-sb-apply-match')?.addEventListener('click', () => {
+      const selId = $('sb-sync-match-select')?.value || mpState.scorebar.selectedId;
+      if (!selId) return toast('⚠️ Press Sync Data above first to load tournament matches');
+      const setObj = findSetById(selId);
+      if (!setObj) return toast('⚠️ Selected match is no longer available — press Sync Data');
+      loadSetToScorebar(setObj);
+      toggleMatchPickerDrawer('scorebar', false);
+    });
+    $('btn-sb-prev-match')?.addEventListener('click', loadPreviousQueuedSet);
+    $('btn-sb-next-match')?.addEventListener('click', loadNextQueuedSet);
+
+    // Visual Match Picker Drawers (Scorebar & VS Splash)
+    for (const [scope, prefix] of [['scorebar', 'sb'], ['vs', 'vs']]) {
+      $(`${prefix}-mp-trigger`)?.addEventListener('click', () => toggleMatchPickerDrawer(scope));
+      $(`${prefix}-mp-filters`)?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-mp-flt]');
+        if (!btn) return;
+        mpState[scope].filter = btn.dataset.mpFlt;
+        renderMatchPickerDrawer(scope);
+      });
+      $(`${prefix}-mp-search`)?.addEventListener('input', (e) => {
+        mpState[scope].search = e.target.value;
+        renderMatchPickerDrawer(scope);
+      });
+      $(`${prefix}-mp-drawer`)?.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('[data-mp-close]');
+        if (closeBtn) { toggleMatchPickerDrawer(scope, false); return; }
+
+        const actBtn = e.target.closest('[data-mp-action]');
+        if (actBtn) {
+          toggleMatchPickerDrawer(scope, false);
+          if (actBtn.dataset.mpAction === 'connect') {
+            setActiveWorkspace('tournaments');
+            $('trn-url-input')?.focus();
+          } else if (actBtn.dataset.mpAction === 'demo') {
+            trnState.provider = 'demo';
+            updateProviderFormUI();
+            connectTournament(false, 'demo');
+          }
+          return;
+        }
+
+        const sbBtn = e.target.closest('[data-mp-send-sb]');
+        if (sbBtn) {
+          e.stopPropagation();
+          const setObj = findSetById(sbBtn.dataset.mpSendSb);
+          if (setObj) {
+            mpState[scope].selectedId = String(setObj.id);
+            loadSetToScorebar(setObj);
+            renderSyncedMatchPickers();
+            toggleMatchPickerDrawer(scope, false);
+          }
+          return;
+        }
+
+        const vsBtn = e.target.closest('[data-mp-send-vs]');
+        if (vsBtn) {
+          e.stopPropagation();
+          const setObj = findSetById(vsBtn.dataset.mpSendVs);
+          if (setObj) {
+            mpState[scope].selectedId = String(setObj.id);
+            sendSetToVsSplash(setObj);
+            renderSyncedMatchPickers();
+            toggleMatchPickerDrawer(scope, false);
+          }
+          return;
+        }
+
+        const card = e.target.closest('[data-mp-pick]');
+        if (card) {
+          const sid = card.dataset.mpPick;
+          const setObj = findSetById(sid);
+          if (!setObj) return;
+          mpState[scope].selectedId = String(sid);
+          const selEl = $(scope === 'vs' ? 'vs-sync-match-select' : 'sb-sync-match-select');
+          if (selEl) selEl.value = String(sid);
+          if (scope === 'vs') sendSetToVsSplash(setObj);
+          else loadSetToScorebar(setObj);
+          renderSyncedMatchPickers();
+          toggleMatchPickerDrawer(scope, false);
+        }
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (mpState.scorebar.open && !e.target.closest('#sb-sync-match-bar')) toggleMatchPickerDrawer('scorebar', false);
+      if (mpState.vs.open && !e.target.closest('#vs-sync-match-bar')) toggleMatchPickerDrawer('vs', false);
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (mpState.scorebar.open) toggleMatchPickerDrawer('scorebar', false);
+        if (mpState.vs.open) toggleMatchPickerDrawer('vs', false);
+      }
     });
 
     // History tab actions
@@ -5603,12 +6969,15 @@
   }
 
   function findNextQueueCandidate(excludeSetId) {
-    const snap = trnState.snapshot;
+    const synced = trnSyncStore?.data;
+    const snap = (synced && (synced.provider === 'startgg' || synced.provider === 'challonge'))
+      ? synced
+      : (trnState.snapshot || synced);
     if (!snap) return null;
     const pool = (snap.streamQueue?.length ? snap.streamQueue : snap.sets || []).filter(s => s.state !== 'complete');
     if (!pool.length) return null;
     const refId = excludeSetId ?? state.activeMatch?.setId;
-    const curIdx = pool.findIndex(s => s.id === refId);
+    const curIdx = pool.findIndex(s => String(s.id) === String(refId));
     if (curIdx >= 0 && pool.length > 1) return pool[(curIdx + 1) % pool.length];
     return pool[0];
   }
@@ -5742,13 +7111,173 @@
     if ($('rng-vs-mu-allScale')) { $('rng-vs-mu-allScale').value = gSc; $('val-vs-mu-allScale').textContent = `${gSc}%`; }
   }
 
+  // Independent VS Splash 1v1 <-> Matchups 2x2 style preservation & contextual UI adaptation
+  const VS_MODE_SHARED_KEYS = [
+    'design', 'bgMode', 'bgColor1', 'bgColor2', 'p1Color', 'p2Color', 'accentColor',
+    'pattern', 'patternSpeed', 'patternDir', 'patternOpacity', 'patternScale',
+    'frameStyle', 'frameColor', 'frameAccent', 'frameThickness', 'frameInset', 'frameOpacity', 'frameGlow',
+    'bandTop', 'bandBottom', 'bandLeft', 'bandRight', 'bandStyle', 'bandColor', 'bandAccent',
+    'bandDualSideColor', 'bandThickness', 'bandOpacity', 'bandGlow', 'bandAnim',
+    'entryAnim', 'entrySpeed', 'ambientAnim'
+  ];
+  let lastVs1v1Tab = 'backdrop';
+
+  function extractVsModeProfile(vsObj) {
+    const out = {};
+    const src = { ...DEFAULT_VS, ...(vsObj || {}) };
+    for (const k of VS_MODE_SHARED_KEYS) {
+      if (src[k] !== undefined) out[k] = src[k];
+    }
+    return out;
+  }
+
+  function openVsStyleTab(tabName) {
+    const target = tabName || 'backdrop';
+    if (target !== 'matchups' && target !== 'teambattle') lastVs1v1Tab = target;
+    $('vs-insp-tabs')?.querySelectorAll('button[data-vspane]').forEach(b => {
+      b.classList.toggle('active-chip', b.dataset.vspane === target);
+    });
+    document.querySelectorAll('.vs-insp-pane').forEach(p => {
+      p.classList.toggle('active', p.id === `vspane-${target}`);
+    });
+    updateVsModeScopeNotice();
+  }
+
+  function getEffectiveVsUiMode(vsObj) {
+    if (window.FGC_TB_PANEL?.isVsPreviewMode?.()) return 'team-battle';
+    const vm = (vsObj || state.vs)?.viewMode;
+    if (vm === 'team-battle') return 'team-battle';
+    return vm === 'matchup-2x2' ? 'matchup-2x2' : '1v1';
+  }
+
+  function updateVsModeScopeNotice() {
+    const notice = $('vs-mode-scope-notice');
+    if (!notice) return;
+    const effMode = getEffectiveVsUiMode();
+    const isMu2x2 = effMode === 'matchup-2x2';
+    const isTb = effMode === 'team-battle';
+    const activeBtn = $('vs-insp-tabs')?.querySelector('button.active-chip[data-vspane]');
+    const scope = activeBtn?.dataset.vscope || 'both';
+    if (isTb && scope !== 'tb') {
+      notice.style.display = 'flex';
+      notice.innerHTML = `<span>ℹ️ <b>Team Battle Active:</b> Use the <b>🛡️ Team Battle</b> tab for Team Battle rosters, scores &amp; visual designs (your 1v1 and 2×2 styles remain safely preserved).</span><button type="button" id="btn-vs-notice-switch-tb" style="padding:2px 8px;font-size:10.5px;">Open 🛡️ Team Battle</button>`;
+      $('btn-vs-notice-switch-tb')?.addEventListener('click', () => openVsStyleTab('teambattle'));
+    } else if (!isTb && scope === 'tb') {
+      notice.style.display = 'flex';
+      notice.innerHTML = `<span>ℹ️ <b>Team Battle Mode:</b> Switch VS preview to <b>🛡️ Team Battle</b> to see live changes (OBS stays untouched until you click Publish).</span><button type="button" id="btn-vs-notice-enter-tb" style="padding:2px 8px;font-size:10.5px;">Preview 🛡️ Team Battle</button>`;
+      $('btn-vs-notice-enter-tb')?.addEventListener('click', () => switchVsViewMode('team-battle'));
+    } else if (isMu2x2 && scope === '1v1') {
+      notice.style.display = 'flex';
+      notice.innerHTML = `<span>ℹ️ <b>1v1 VS Controls:</b> These settings apply to <b>⚔️ 1v1 VS</b> mode (preserved safely when you switch back).</span><button type="button" id="btn-vs-notice-switch-1v1" style="padding:2px 8px;font-size:10.5px;">Switch to ⚔️ 1v1 VS</button>`;
+      $('btn-vs-notice-switch-1v1')?.addEventListener('click', () => switchVsViewMode('1v1'));
+    } else if (!isMu2x2 && !isTb && scope === '2x2') {
+      notice.style.display = 'flex';
+      notice.innerHTML = `<span>ℹ️ <b>Matchups 2×2 Controls:</b> These settings configure the 4-match <b>🧩 Matchups 2×2</b> board (your 1v1 styles stay untouched).</span><button type="button" id="btn-vs-notice-switch-2x2" style="padding:2px 8px;font-size:10.5px;">Switch to 🧩 Matchups 2×2</button>`;
+      $('btn-vs-notice-switch-2x2')?.addEventListener('click', () => switchVsViewMode('matchup-2x2'));
+    } else {
+      notice.style.display = 'none';
+      notice.innerHTML = '';
+    }
+  }
+
+  function syncVsModeUI(vs) {
+    const effMode = getEffectiveVsUiMode(vs);
+    const isMu2x2 = effMode === 'matchup-2x2';
+    const isTb = effMode === 'team-battle';
+    const modePill = $('vs-studio-mode-pill');
+    if (modePill) {
+      modePill.dataset.vsmode = effMode;
+      modePill.textContent = isTb ? '🛡️ Team Battle Mode' : (isMu2x2 ? '🧩 Matchups 2×2 Mode' : '⚔️ 1v1 VS Mode');
+    }
+    // Hide 1v1-only data source & sync bars cleanly when in Team Battle mode
+    $('ws-vs')?.classList.toggle('vs-tb-active', isTb);
+    if ($('seg-vs-source')) $('seg-vs-source').style.display = (isMu2x2 || isTb) ? 'none' : '';
+    if ($('vs-sync-match-bar')) $('vs-sync-match-bar').style.display = isTb ? 'none' : '';
+    if ($('vs-sel-bar')) $('vs-sel-bar').style.display = '';
+    if ($('vs-sel-jumps')) $('vs-sel-jumps').style.display = isTb ? 'none' : '';
+    if ($('vs-tb-sel-jumps')) $('vs-tb-sel-jumps').style.display = isTb ? '' : 'none';
+    if (isTb && $('vs-sel-label') && !$('vs-sel-label').dataset.tbPinned) {
+      $('vs-sel-label').textContent = '🎯 Click any Team Battle element above (Header, Teams, Score, Cards, Backdrop) to edit it directly';
+    }
+    // Highlight relevant Style Studio tabs and subtly dim tabs belonging to inactive modes
+    $('vs-insp-tabs')?.querySelectorAll('button[data-vspane]').forEach(b => {
+      const sc = b.dataset.vscope || 'both';
+      const dimmed = isTb
+        ? (sc !== 'tb')
+        : ((isMu2x2 && (sc === '1v1' || sc === 'tb')) || (!isMu2x2 && (sc === '2x2' || sc === 'tb')));
+      b.classList.toggle('is-mode-dimmed', dimmed);
+    });
+    // Adapt quick-jump pills under the preview canvas
+    $('vs-sel-jumps')?.querySelectorAll('button[data-vs-jump]').forEach(b => {
+      const j = b.dataset.vsJump;
+      const is1v1Only = j === 'divider' || j === 'emblem' || j === 'p1-char' || j === 'p2-char' || j === 'p1-plate' || j === 'flags';
+      b.style.display = ((isMu2x2 || isTb) && is1v1Only) ? 'none' : '';
+    });
+    updateVsModeScopeNotice();
+  }
+
+  function switchVsViewMode(nextMode) {
+    const curVs = { ...DEFAULT_VS, ...(state.vs || {}) };
+    const prevMode = curVs.viewMode === 'matchup-2x2' ? 'matchup-2x2' : (curVs.viewMode === 'team-battle' ? 'team-battle' : '1v1');
+    const existingProfiles = (curVs.modeProfiles && typeof curVs.modeProfiles === 'object')
+      ? structuredClone(curVs.modeProfiles)
+      : {};
+    if (nextMode === 'team-battle') {
+      // Real-time live switch to Team Battle on VS Splash OBS (zero Publish clicks!)
+      if (prevMode === '1v1' || prevMode === 'matchup-2x2') {
+        existingProfiles[prevMode] = extractVsModeProfile(curVs);
+      }
+      window.FGC_TB_PANEL?.setVsPreviewMode?.(true);
+      $('seg-vs-viewMode')?.querySelectorAll('button[data-val]').forEach(b => b.classList.toggle('active-chip', b.dataset.val === 'team-battle'));
+      if (prevMode !== 'team-battle') {
+        commitState({ vs: { viewMode: 'team-battle', modeProfiles: existingProfiles } }, true);
+      }
+      syncVsModeUI(state.vs || DEFAULT_VS);
+      openVsStyleTab('teambattle');
+      return;
+    }
+    const wasTbPreview = Boolean(window.FGC_TB_PANEL?.isVsPreviewMode?.());
+    if (wasTbPreview) {
+      window.FGC_TB_PANEL?.setVsPreviewMode?.(false);
+    }
+    const targetMode = nextMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1';
+    if (targetMode === prevMode) {
+      $('seg-vs-viewMode')?.querySelectorAll('button[data-val]').forEach(b => b.classList.toggle('active-chip', b.dataset.val === targetMode));
+      syncVsModeUI(curVs);
+      if (targetMode === 'matchup-2x2') openVsStyleTab('matchups');
+      else openVsStyleTab(lastVs1v1Tab || 'backdrop');
+      return;
+    }
+    // Save outgoing mode's shared visual overrides (only for 1v1 / 2x2) so switching modes NEVER overwrites them!
+    if (prevMode === '1v1' || prevMode === 'matchup-2x2') {
+      existingProfiles[prevMode] = extractVsModeProfile(curVs);
+    }
+    const restored = existingProfiles[targetMode] && typeof existingProfiles[targetMode] === 'object'
+      ? structuredClone(existingProfiles[targetMode])
+      : {};
+    commitState({
+      vs: {
+        ...restored,
+        viewMode: targetMode,
+        modeProfiles: existingProfiles
+      }
+    }, true);
+    if (targetMode === 'matchup-2x2') {
+      openVsStyleTab('matchups');
+    } else {
+      openVsStyleTab(lastVs1v1Tab || 'backdrop');
+    }
+  }
+
   function renderVsUI() {
     const vs = { ...DEFAULT_VS, ...(state.vs || {}) };
     const syncSeg = (id, val) => {
       $(id)?.querySelectorAll('button[data-val]').forEach(b => b.classList.toggle('active-chip', b.dataset.val === val));
     };
-    const isMu2x2 = vs.viewMode === 'matchup-2x2';
-    syncSeg('seg-vs-viewMode', isMu2x2 ? 'matchup-2x2' : '1v1');
+    const effMode = getEffectiveVsUiMode(vs);
+    const isMu2x2 = effMode === 'matchup-2x2';
+    syncSeg('seg-vs-viewMode', effMode);
+    syncVsModeUI(vs);
     const resetBtn = $('btn-vs-reset-all');
     if (resetBtn) {
       resetBtn.textContent = isMu2x2 ? tr('↺ Reset Matchup') : tr('↺ Reset VS');
@@ -5815,8 +7344,8 @@
       c.classList.toggle('active', c.dataset.vsDesign === vs.design);
     });
 
-    $('vs-next-bar').classList.toggle('visible', vs.source === 'next');
-    $('vs-custom-bar').classList.toggle('visible', vs.source === 'custom');
+    $('vs-next-bar').classList.toggle('visible', !isMu2x2 && effMode !== 'team-battle' && vs.source === 'next');
+    $('vs-custom-bar').classList.toggle('visible', !isMu2x2 && effMode !== 'team-battle' && vs.source === 'custom');
 
     if (vs.nextMatch?.p1?.name) {
       $('vs-next-summary').textContent = `${vs.nextMatch.roundText || 'UP NEXT'} · ${vs.nextMatch.p1.name} vs ${vs.nextMatch.p2.name}`;
@@ -6029,15 +7558,48 @@
     $('rng-vs-h2hY').value = vs.h2hOffsetY ?? 84;
     $('val-vs-h2hY').textContent = `${vs.h2hOffsetY ?? 84} px`;
 
-    // Character Framing
+    // Character Framing & Custom 1v1 Images
+    for (const side of ['p1', 'p2']) {
+      const customUrl = side === 'p1' ? (vs.p1CustomImage || '') : (vs.p2CustomImage || '');
+      const row = $(`vs-${side}-custom-row`);
+      const thumb = $(`vs-${side}-custom-thumb`);
+      const empty = $(`vs-${side}-custom-empty`);
+      const status = $(`vs-${side}-custom-status`);
+      const clearBtn = $(`btn-vs-${side}-art-clear`);
+      if (row) row.classList.toggle('has-custom', Boolean(customUrl));
+      if (thumb) {
+        if (customUrl) {
+          if (thumb.getAttribute('src') !== customUrl) thumb.src = customUrl;
+          thumb.style.display = 'block';
+        } else {
+          thumb.style.display = 'none';
+          thumb.removeAttribute('src');
+        }
+      }
+      if (empty) empty.style.display = customUrl ? 'none' : 'inline';
+      if (status) {
+        status.textContent = customUrl
+          ? tr('✅ Custom 1v1 image active')
+          : tr('Using active game character render');
+      }
+      if (clearBtn) clearBtn.style.display = customUrl ? 'inline-flex' : 'none';
+    }
     $('btn-vs-p1-flip').classList.toggle('active-chip', Boolean(vs.p1Flip));
     $('btn-vs-p2-flip').classList.toggle('active-chip', vs.p2Flip !== false);
     $('rng-vs-charShadow').value = vs.charShadow ?? 60;
     $('val-vs-charShadow').textContent = `${vs.charShadow ?? 60}%`;
-    $('rng-vs-p1Zoom').value = vs.p1Zoom ?? 100;
-    $('val-vs-p1Zoom').textContent = `${vs.p1Zoom ?? 100}%`;
-    $('rng-vs-p2Zoom').value = vs.p2Zoom ?? 100;
-    $('val-vs-p2Zoom').textContent = `${vs.p2Zoom ?? 100}%`;
+    const p1z = Number(vs.p1Zoom ?? 150);
+    const p2z = Number(vs.p2Zoom ?? 150);
+    const avgZ = Math.round((p1z + p2z) / 2);
+    if ($('rng-vs-allZoom')) $('rng-vs-allZoom').value = avgZ;
+    if ($('val-vs-allZoom')) $('val-vs-allZoom').textContent = p1z === p2z ? `${p1z}%` : `${p1z}% / ${p2z}%`;
+    $('seg-vs-zoom-presets')?.querySelectorAll('button[data-zoom]').forEach(b => {
+      b.classList.toggle('active-chip', p1z === p2z && Number(b.dataset.zoom) === p1z);
+    });
+    $('rng-vs-p1Zoom').value = p1z;
+    $('val-vs-p1Zoom').textContent = `${p1z}%`;
+    $('rng-vs-p2Zoom').value = p2z;
+    $('val-vs-p2Zoom').textContent = `${p2z}%`;
     $('rng-vs-p1X').value = vs.p1OffsetX ?? 0;
     $('val-vs-p1X').textContent = `${vs.p1OffsetX ?? 0} px`;
     $('rng-vs-p2X').value = vs.p2OffsetX ?? 0;
@@ -6047,22 +7609,122 @@
     $('rng-vs-p2Y').value = vs.p2OffsetY ?? 0;
     $('val-vs-p2Y').textContent = `${vs.p2OffsetY ?? 0} px`;
 
+    const isCustomActive = isCustomPackGameId(vs.game);
+    if ($('vs-pack-select-wrap')) $('vs-pack-select-wrap').style.display = isCustomActive ? 'none' : '';
+    if ($('btn-dl-pack')) $('btn-dl-pack').style.display = isCustomActive ? 'none' : '';
+    if ($('btn-clear-pack')) $('btn-clear-pack').style.display = isCustomActive ? 'none' : '';
+    if ($('vs-pack-source-note')) {
+      $('vs-pack-source-note').innerHTML = isCustomActive
+        ? tr('Source: <b>Local Custom Pack</b> · stored offline in <code>data/assets/_custom_packs/</code>')
+        : tr('Source: community <code>StreamHelperAssets</code> · cached locally in <code>data/assets/</code>');
+    }
+    $('vs-custom-packs-list')?.querySelectorAll('.cp-card[data-cp-id]').forEach(card => {
+      card.classList.toggle('is-active', card.dataset.cpId === vs.game);
+    });
+
     if ($('vs-game-select')?.options.length && vs.game) {
       $('vs-game-select').value = vs.game;
-      const wantPack = vs.pack || 'full';
+      const wantPack = isCustomActive ? 'custom' : (vs.pack || 'full');
       const wantKey = `${vs.game}/${wantPack}`;
       if ((activeRoster.game !== vs.game || activeRoster.pack !== wantPack) && rosterLoadingKey !== wantKey && !failedRosterKeys.has(wantKey)) {
         syncPackSelectForGame(vs.game, wantPack);
         loadActiveRoster(vs.game, wantPack);
       }
     }
-    if (activeRoster.characters?.length) renderRosterStrip();
+    if (activeRoster.characters?.length || isCustomActive) renderRosterStrip();
+  }
+
+  function isCustomPackGameId(id) {
+    return /^custom_[a-z0-9_-]{1,64}$/i.test(String(id || '').trim());
+  }
+
+  function cleanCharNameFromFilenameClient(rawName) {
+    const base = String(rawName || '').replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
+    let cleaned = base
+      .replace(/^chara[_-]?\d+[_-]?/i, '')
+      .replace(/^(render|portrait|full|art|char|fighter|splash|img)[_-]+/i, '')
+      .replace(/^\d{1,3}[_\s.-]+(?=[a-zA-Z])/, '')
+      .replace(/[_-]+(0?\d|render|portrait|full|art|splash|vs|hd|4k|cutout|transparent)$/i, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) cleaned = base.replace(/[_-]+/g, ' ').trim() || 'Character';
+    if (cleaned === cleaned.toLowerCase() || cleaned === cleaned.toUpperCase()) {
+      cleaned = cleaned.toLowerCase().replace(/\b([a-z])/g, (_, ch) => ch.toUpperCase());
+    }
+    return cleaned.slice(0, 60);
+  }
+
+  function buildGameOptionsHtml(data, includeAll = false, { includeCustom = true } = {}) {
+    const customPacks = includeCustom ? (data?.customPacks || []) : [];
+    const featured = (data?.featured || []).filter(g => !g.isCustomPack);
+    const others = includeAll
+      ? (data?.all || []).filter(g => !g.isCustomPack && !g.featured)
+      : [];
+    const escOpt = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    let html = '';
+    if (customPacks.length) {
+      html += `<optgroup label="${escOpt(tr('✨ Custom Packs'))}">`;
+      html += customPacks.map(p => `<option value="${escOpt(p.id)}">✨ ${escOpt(p.name)} (${p.charCount || 0})</option>`).join('');
+      html += '</optgroup>';
+    }
+    if (featured.length) {
+      html += `<optgroup label="${escOpt(tr('★ Featured Games'))}">`;
+      html += featured.map(g => `<option value="${escOpt(g.id)}">★ ${escOpt(g.name)}</option>`).join('');
+      html += '</optgroup>';
+    }
+    if (others.length) {
+      html += `<optgroup label="${escOpt(tr('🎮 All Catalog Games'))}">`;
+      html += others.map(g => `<option value="${escOpt(g.id)}">${escOpt(g.name)}</option>`).join('');
+      html += '</optgroup>';
+    }
+    return html;
+  }
+
+  function renderCustomPacksList() {
+    const host = $('vs-custom-packs-list');
+    const countEl = $('vs-custom-packs-count');
+    const packs = gamesCatalog.customPacks || [];
+    if (countEl) countEl.textContent = `${packs.length} ${packs.length === 1 ? tr('pack') : tr('packs')}`;
+    if (!host) return;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    if (!packs.length) {
+      host.innerHTML = `<div class="cp-empty-note">${esc(tr('No Custom Packs yet — click "➕ New Custom Pack" or "📁 Import Folder" to build an offline roster for any game or mod.'))}</div>`;
+      return;
+    }
+    const activeGame = state.vs?.game || '';
+    host.innerHTML = packs.map(p => {
+      const isActive = activeGame === p.id;
+      const thumbs = (p.previewUrls || []).slice(0, 4).map(u => `<img src="${esc(u)}" alt="" loading="lazy" />`).join('');
+      return `
+        <div class="cp-card ${isActive ? 'is-active' : ''}" data-cp-id="${esc(p.id)}">
+          <div class="cp-card-top">
+            <div>
+              <div class="cp-card-title">✨ ${esc(p.name)}</div>
+              <div class="cp-card-sub">${p.charCount || 0} ${tr('characters')}${p.description ? ` · ${esc(p.description)}` : ''}</div>
+            </div>
+            ${isActive ? `<span class="designs-count-pill" style="background:rgba(168,85,247,0.28);color:#f3e8ff;">${esc(tr('Active'))}</span>` : ''}
+          </div>
+          <div class="cp-thumbs">${thumbs || `<span style="font-size:10px;color:var(--muted);">${esc(tr('Empty pack — import images'))}</span>`}</div>
+          <div class="cp-card-actions">
+            <button type="button" class="${isActive ? 'active-chip' : 'primary'}" data-cp-use="${esc(p.id)}">${isActive ? '✓ ' + esc(tr('Active')) : '▶ ' + esc(tr('Use'))}</button>
+            <button type="button" data-cp-import="${esc(p.id)}" title="${esc(tr('Bulk-import folder/files into this pack'))}">📁 ${esc(tr('Import'))}</button>
+            <button type="button" data-cp-add="${esc(p.id)}" title="${esc(tr('Add single character PNG'))}">⬆ PNG</button>
+            <button type="button" data-cp-rename="${esc(p.id)}" title="${esc(tr('Rename pack'))}">✏</button>
+            <button type="button" class="roster-chip-del" data-cp-del="${esc(p.id)}" title="${esc(tr('Delete Custom Pack'))}">🗑</button>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function syncPackSelectForGame(gameId, preferredPack) {
-    const list = gamesCatalog.all?.length ? gamesCatalog.all : gamesCatalog.featured;
+    const list = [
+      ...(gamesCatalog.customPacks || []),
+      ...(gamesCatalog.all?.length ? gamesCatalog.all : gamesCatalog.featured)
+    ];
     const g = list.find(x => x.id === gameId);
-    const packs = g?.packs?.length ? g.packs : [{ id: 'full', name: 'Full Renders', cachedCount: 0 }];
+    const packs = g?.packs?.length ? g.packs : [{ id: isCustomPackGameId(gameId) ? 'custom' : 'full', name: isCustomPackGameId(gameId) ? 'Custom Pack' : 'Full Renders', cachedCount: 0 }];
     const sel = $('vs-pack-select');
     sel.innerHTML = packs.map(p => `<option value="${p.id}">${p.name}${p.cachedCount ? ` (${p.cachedCount} cached)` : ''}</option>`).join('');
     const chosen = packs.some(p => p.id === preferredPack) ? preferredPack : (g?.defaultPack || packs[0].id);
@@ -6073,35 +7735,36 @@
   async function loadGamesCatalog(includeAll = false) {
     if (!isHttp) return;
     try {
-      const res = await fetch(`/api/assets/games${includeAll ? '?all=1' : ''}`);
+      const res = await fetch(`/api/assets/games${includeAll ? '?all=1' : ''}`, { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      gamesCatalog = { ...data, loadedAll: includeAll };
-      const list = includeAll ? data.all : data.featured;
-      const gameOptsHtml = list.map(g => `<option value="${g.id}">${g.featured ? '★ ' : ''}${g.name}</option>`).join('');
+      gamesCatalog = { ...data, customPacks: data.customPacks || [], loadedAll: includeAll };
+      const allList = includeAll ? (data.all || []) : [...(data.customPacks || []), ...(data.featured || [])];
+      const gameOptsHtml = buildGameOptionsHtml(gamesCatalog, includeAll, { includeCustom: true });
       const sel = $('vs-game-select');
       sel.innerHTML = gameOptsHtml;
       const activeGame = state.vs?.game || 'tekken8';
-      if (list.some(g => g.id === activeGame)) sel.value = activeGame;
+      if (allList.some(g => g.id === activeGame)) sel.value = activeGame;
       const muGameSel = $('vs-mu-game');
       if (muGameSel) {
         muGameSel.innerHTML = gameOptsHtml;
-        if (list.some(g => g.id === activeGame)) muGameSel.value = activeGame;
+        if (allList.some(g => g.id === activeGame)) muGameSel.value = activeGame;
       }
-      const chosenPack = syncPackSelectForGame(sel.value, state.vs?.pack || 'full');
-      if (includeAll) {
+      const chosenPack = syncPackSelectForGame(sel.value, state.vs?.pack || (isCustomPackGameId(sel.value) ? 'custom' : 'full'));
+      if (includeAll && $('btn-load-all-games')) {
         $('btn-load-all-games').textContent = `${data.totalCatalogGames} Games Loaded`;
         $('btn-load-all-games').disabled = true;
       }
-      // Also populate Tournament Results game/pack selectors
+      // Also populate Tournament Results game/pack selectors (including Custom Packs!)
       const resSel = $('res-game-select');
       if (resSel) {
         resSel.innerHTML = gameOptsHtml;
         const activeResGame = state.results?.game || state.vs?.game || 'tekken8';
-        if (list.some(g => g.id === activeResGame)) resSel.value = activeResGame;
-        const chosenResPack = syncResPackSelect(resSel.value, state.results?.pack || 'full');
+        if (allList.some(g => g.id === activeResGame)) resSel.value = activeResGame;
+        const chosenResPack = syncResPackSelect(resSel.value, state.results?.pack || (isCustomPackGameId(resSel.value) ? 'custom' : 'full'));
         loadResultsRoster(resSel.value, chosenResPack);
       }
+      renderCustomPacksList();
       await loadActiveRoster(sel.value, chosenPack);
     } catch {}
   }
@@ -6109,11 +7772,11 @@
   async function loadActiveRoster(gameId, packId) {
     if (!isHttp) return;
     const g = gameId || 'tekken8';
-    const p = packId || 'full';
+    const p = isCustomPackGameId(g) ? 'custom' : (packId || 'full');
     const key = `${g}/${p}`;
     rosterLoadingKey = key;
     try {
-      const res = await fetch(`/api/assets/roster?game=${encodeURIComponent(g)}&pack=${encodeURIComponent(p)}`);
+      const res = await fetch(`/api/assets/roster?game=${encodeURIComponent(g)}&pack=${encodeURIComponent(p)}`, { cache: 'no-store' });
       if (!res.ok) {
         failedRosterKeys.add(key);
         return;
@@ -6126,7 +7789,14 @@
       if ($('vs-c-p1-char')) $('vs-c-p1-char').value = state.vs?.customMatch?.p1?.character || '';
       if ($('vs-c-p2-char')) $('vs-c-p2-char').value = state.vs?.customMatch?.p2?.character || '';
       renderMatchupFramingUI({ ...DEFAULT_VS, ...(state.vs || {}) });
-      $('vs-cache-status').textContent = `${activeRoster.cachedCount} / ${activeRoster.total} cached offline`;
+      if ($('vs-cache-status')) {
+        if (activeRoster.isCustomPack) {
+          $('vs-cache-status').textContent = `✨ ${activeRoster.total} ${tr('custom renders (offline)')}`;
+        } else {
+          const customNote = activeRoster.customCount ? ` · ${activeRoster.customCount} custom` : '';
+          $('vs-cache-status').textContent = `${activeRoster.cachedCount} / ${activeRoster.total} cached offline${customNote}`;
+        }
+      }
       renderRosterStrip(true);
     } catch {
       failedRosterKeys.add(key);
@@ -6151,9 +7821,10 @@
     const cur = getActiveVsChars();
     const curP1 = normText(cur.p1);
     const curP2 = normText(cur.p2);
-    const sig = `${activeRoster.game}|${activeRoster.pack}|${activeRoster.cachedCount}|${activeRoster.total}|${q}|${curP1}|${curP2}`;
+    const sig = `${activeRoster.game}|${activeRoster.pack}|${activeRoster.cachedCount}|${activeRoster.customCount || 0}|${activeRoster.total}|${q}|${curP1}|${curP2}`;
     if (!force && sig === lastRosterSig) return;
     lastRosterSig = sig;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const chars = (activeRoster.characters || []).filter(c => !q || normText(`${c.name} ${c.shortName} ${c.codename}`).includes(q));
     $('vs-roster-strip').innerHTML = chars.map(c => {
       const cn = normText(c.name);
@@ -6165,17 +7836,29 @@
       const p2Style = isP2
         ? 'border-color:var(--p2);background:var(--p2);color:#fff;font-weight:900;'
         : 'border-color:var(--p2);';
+      const thumbHtml = c.thumbUrl
+        ? `<img class="roster-chip-thumb" src="${esc(c.thumbUrl)}" alt="" loading="lazy" />`
+        : '';
+      const customBadge = (c.custom && !activeRoster.isCustomPack) ? `<span class="roster-chip-custom-tag" title="Custom PNG">★</span>` : '';
+      const delBtn = c.custom
+        ? `<button type="button" class="roster-chip-del" data-char-del="${esc(c.name)}" title="${esc(c.customOnly ? tr('Delete custom character') : tr('Remove custom PNG override (revert to official)'))}">✕</button>`
+        : '';
       return `
-      <div class="roster-chip ${c.cached ? 'cached' : ''}">
-        <span class="roster-chip-name" title="${c.name}${c.cached ? ' (Cached Offline)' : ' (Auto-downloads on select)'}">
-          ${c.cached ? '✅ ' : ''}${c.name}
+      <div class="roster-chip ${c.cached ? 'cached' : ''} ${c.custom ? 'is-custom' : ''}">
+        <span class="roster-chip-left">
+          ${thumbHtml}
+          <span class="roster-chip-name" title="${esc(c.name)}${c.custom ? ' (Custom PNG)' : (c.cached ? ' (Cached Offline)' : ' (Auto-downloads on select)')}">
+            ${!c.thumbUrl && c.cached ? '✅ ' : ''}${esc(c.name)}
+          </span>
+          ${customBadge}
         </span>
         <span class="roster-chip-btns">
-          <button type="button" data-char-p1="${c.name.replace(/"/g, '&quot;')}" style="${p1Style}">P1</button>
-          <button type="button" data-char-p2="${c.name.replace(/"/g, '&quot;')}" style="${p2Style}">P2</button>
+          <button type="button" data-char-p1="${esc(c.name)}" style="${p1Style}">P1</button>
+          <button type="button" data-char-p2="${esc(c.name)}" style="${p2Style}">P2</button>
+          ${delBtn}
         </span>
       </div>`;
-    }).join('') || '<div style="grid-column:1/-1;color:var(--muted);font-size:11px;padding:8px;">No characters matched.</div>';
+    }).join('') || `<div style="grid-column:1/-1;color:var(--muted);font-size:11px;padding:8px;">${activeRoster.isCustomPack ? esc(tr('This Custom Pack has no characters yet — click "📁 Import Folder" or "⬆ Custom PNG" above.')) : esc(tr('No characters matched.'))}</div>`;
   }
 
   function pollDownloadStatus() {
@@ -6430,19 +8113,20 @@
           { label: '🎨 Box Colors & Surface', fn: () => { switchScorebarTab('tweaks', 'colors'); flashScorebarTarget('card-center-text'); } }
         ] },
         'smash-logo':  { label: '🏷️ Center Medallion Logo', tab: 'tweaks', sub: 'shape', focus: 'seg-smashLogoMode', jump: 'eb-bar', actions: [
+          { label: '🎨 Choose Logo', fn: () => openLogoPickerModal('eventBar') },
           { label: '🔴 Smash Emblem', fn: () => commitState({ style: { smashLogoMode: 'smash-ball' } }, true) },
           { label: '🚫 Hide Box', fn: () => commitState({ style: { smashLogoMode: 'hidden' } }, true) },
-          { label: '🔄 Sync Start.gg', fn: () => { switchScorebarTab('casters', 'eventbar', 'eb'); $('btn-eb-pull-logo')?.click(); } },
-          { label: '⬆ Upload Logo', fn: () => { switchScorebarTab('casters', 'eventbar', 'eb'); flashScorebarTarget('eb-logo-thumb'); $('btn-eb-upload-logo')?.click(); } }
+          { label: '🔄 Sync Start.gg', fn: () => { switchScorebarTab('casters', 'eventbar', 'eb'); $('btn-eb-pull-logo')?.click(); } }
         ] },
         'fonts':       { label: '🔤 Typography (Fonts)', tab: 'tweaks', sub: 'fonts', focus: 'st-font-name', input: true, jump: 'fonts' },
         // Event Bar Pinpoint Controls
         'eb-bar':      { label: '🏷️ Event Bar Style & Position', tab: 'casters', sub: 'eventbar', subType: 'eb', focus: 'eb-style', input: true, jump: 'eb-bar', uncrop: true, actions: [
           { label: '📝 Title', fn: () => flashScorebarTarget('eb-title', true) },
-          { label: '🏷️ Logo', fn: () => flashScorebarTarget('eb-logo-thumb') },
+          { label: '🎨 Choose Logo', fn: () => openLogoPickerModal('eventBar') },
           { label: '🎨 Colors', fn: () => flashScorebarTarget('eb-color-row') }
         ] },
         'eb-logo':     { label: '🏷️ Event Bar Logo', tab: 'casters', sub: 'eventbar', subType: 'eb', focus: 'eb-logo-thumb', jump: 'eb-bar', actions: [
+          { label: '🎨 Choose Logo', fn: () => openLogoPickerModal('eventBar') },
           { label: '🔄 Sync Start.gg', fn: () => $('btn-eb-pull-logo')?.click() },
           { label: '⬆ Upload', fn: () => $('btn-eb-upload-logo')?.click() },
           { label: '📍 Placement', fn: () => flashScorebarTarget('eb-logo-pos', true) }
@@ -6566,6 +8250,12 @@
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'vs-select-element' && msg.element) {
         openVsInspectorForElement(msg.element, msg.label);
+      } else if (msg.type === 'tb-select-element' && msg.element) {
+        window.FGC_TB_PANEL?.selectElement?.(msg.element, msg.label);
+      } else if (msg.type === 'tb-drag-patch' && msg.elemKey && msg.pos) {
+        window.FGC_TB_PANEL?.handleVsDragPatch?.(msg.elemKey, msg.pos, Boolean(msg.commit));
+      } else if (msg.type === 'tb-sb-drag-patch') {
+        window.FGC_TB_PANEL?.handleSbDragPatch?.(msg.offsetX, msg.offsetY, Boolean(msg.commit));
       } else if (msg.type === 'vs-drag-patch' && msg.patch) {
         commitState({ vs: msg.patch }, Boolean(msg.commit));
       } else if (msg.type === 'vs-mu-art-patch' && msg.key && msg.pos) {
@@ -6610,10 +8300,18 @@
     });
     $('btn-vs-clear-sel').addEventListener('click', () => {
       vsSelectedEl = '';
+      if ($('vs-sel-label')) delete $('vs-sel-label').dataset.tbPinned;
       $('vs-sel-label').textContent = '🎯 Click any element above to inspect & edit';
       $('btn-vs-clear-sel').style.display = 'none';
       $('vs-sel-jumps')?.querySelectorAll('button').forEach(b => b.classList.remove('active-chip'));
+      $('vs-tb-sel-jumps')?.querySelectorAll('button').forEach(b => b.classList.remove('active-chip'));
       vsPreviewFrame?.contentWindow?.postMessage({ type: 'vs-highlight-element', element: '' }, '*');
+      vsPreviewFrame?.contentWindow?.postMessage({ type: 'vs-tb-highlight', element: '' }, '*');
+    });
+    $('vs-tb-sel-jumps')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-tb-jump]');
+      if (!btn) return;
+      window.FGC_TB_PANEL?.selectElement?.(btn.dataset.tbJump, btn.textContent.trim());
     });
     $('vs-sel-jumps').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-vs-jump]');
@@ -6623,8 +8321,7 @@
     $('vs-insp-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-vspane]');
       if (!btn) return;
-      $('vs-insp-tabs').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b === btn));
-      document.querySelectorAll('.vs-insp-pane').forEach(p => p.classList.toggle('active', p.id === `vspane-${btn.dataset.vspane}`));
+      openVsStyleTab(btn.dataset.vspane);
     });
     $('btn-vs-reset-all').addEventListener('click', () => {
       if (state.vs?.viewMode === 'matchup-2x2') {
@@ -6657,7 +8354,8 @@
       const curGame = state.vs?.game || 'tekken8';
       const curPack = state.vs?.pack || 'full';
       const curLogo = state.vs?.logoUrl || '';
-      commitState({ vs: { ...structuredClone(DEFAULT_VS), design: curDesign, game: curGame, pack: curPack, logoUrl: curLogo } }, true);
+      const preserved2x2 = state.vs?.modeProfiles?.['matchup-2x2'] ? { 'matchup-2x2': structuredClone(state.vs.modeProfiles['matchup-2x2']) } : {};
+      commitState({ vs: { ...structuredClone(DEFAULT_VS), design: curDesign, game: curGame, pack: curPack, logoUrl: curLogo, modeProfiles: preserved2x2 } }, true);
       toast('↺ VS Splash reset to active design defaults');
     });
 
@@ -6688,18 +8386,14 @@
         });
       }
     }
-    bindVsSeg('seg-vs-viewMode', 'viewMode');
     $('seg-vs-viewMode')?.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-val]');
       if (!btn) return;
-      if (btn.dataset.val === 'matchup-2x2') {
-        $('vs-insp-tabs')?.querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b.dataset.vspane === 'matchups'));
-        document.querySelectorAll('.vs-insp-pane').forEach(p => p.classList.toggle('active', p.id === 'vspane-matchups'));
-      }
+      switchVsViewMode(btn.dataset.val);
     });
     $('btn-copy-vs-mode')?.addEventListener('click', () => {
       const base = ($('vs-url-text')?.textContent || 'http://localhost:8787/vs.html').replace(/\/vs\.html$/, '/vs');
-      const vm = state.vs?.viewMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1';
+      const vm = getEffectiveVsUiMode();
       const url = `${base}?mode=${vm}`;
       navigator.clipboard?.writeText(url).then(() => toast(`📋 Copied ${url}`)).catch(() => toast(url));
     });
@@ -6871,7 +8565,55 @@
     $('chk-vs-mu-score')?.addEventListener('change', (e) => commitState({ vs: { matchupShowScore: e.target.checked } }, true));
     $('chk-vs-mu-seeds')?.addEventListener('change', (e) => commitState({ vs: { matchupShowSeeds: e.target.checked } }, true));
     $('chk-vs-mu-handles')?.addEventListener('change', (e) => commitState({ vs: { matchupShowHandles: e.target.checked } }, true));
-    $('btn-vs-mu-pull')?.addEventListener('click', () => pullTournamentBracket(undefined, false));
+
+    // VS Splash Layer 1 Consumers (Explicit Apply — NEVER overwrites Scorebar, matchupArtPos, or VS styles!)
+    const applySyncedTop8ToMatchups = async (switchToMatchups = false) => {
+      const synced = trnSyncStore?.data;
+      const slice8 = synced?.bracket?.byCut?.[8] || synced?.bracket?.byCut?.['8'] || synced?.bracket;
+      if (isLayer1Synced(synced) && slice8?.slots && Object.keys(slice8.slots).length) {
+        const nextSlots = structuredClone(slice8.slots);
+        const findSaved = (name) => playersDb.find(p => normText(p.name).trim() === normText(name || '').trim());
+        for (const sl of Object.values(nextSlots)) {
+          for (const side of ['p1', 'p2']) {
+            const p = sl?.[side];
+            if (!p || !p.name || p.name === 'TBD') continue;
+            const dbp = findSaved(p.name);
+            if (dbp) {
+              if (!p.character && dbp.character) p.character = dbp.character;
+              if (!p.avatar && dbp.avatar) p.avatar = dbp.avatar;
+              if (!p.flag && dbp.flag) p.flag = dbp.flag;
+              if (!p.region && dbp.region) p.region = dbp.region;
+              if (!p.sponsor && dbp.sponsor) p.sponsor = dbp.sponsor;
+            }
+          }
+        }
+        const patch = {
+          top8: {
+            sourceSlots: nextSlots,
+            lastBracketSyncAt: synced.syncedAt || Date.now()
+          }
+        };
+        if (switchToMatchups || state.vs?.viewMode === 'matchup-2x2') {
+          patch.vs = { viewMode: 'matchup-2x2', introNonce: Date.now() };
+        }
+        commitState(patch, true);
+        const provLbl = synced.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+        toast(`🧩 Applied Synced Top 8 Matchups (${synced.tournament?.name || provLbl}) — styles & framing preserved`);
+        return true;
+      }
+      await pullTournamentBracket(undefined, false);
+      if (switchToMatchups) commitState({ vs: { viewMode: 'matchup-2x2', introNonce: Date.now() } }, true);
+      return true;
+    };
+    $('btn-vs-mu-pull')?.addEventListener('click', () => applySyncedTop8ToMatchups(false));
+    $('btn-vs-apply-top8-quick')?.addEventListener('click', () => applySyncedTop8ToMatchups(true));
+    $('btn-vs-apply-match')?.addEventListener('click', () => {
+      const selId = $('vs-sync-match-select')?.value || mpState.vs.selectedId;
+      if (!selId) return toast('⚠️ Press Sync Data above first to load tournament matches');
+      const setObj = findSetById(selId);
+      sendSetToVsSplash(setObj);
+      toggleMatchPickerDrawer('vs', false);
+    });
     $('btn-vs-mu-demo')?.addEventListener('click', () => pullTournamentBracket('demo', false));
     $('btn-vs-mu-edit-slots')?.addEventListener('click', () => setActiveWorkspace('brackets'));
     bindVsSeg('seg-vs-source', 'source');
@@ -6920,25 +8662,46 @@
     function buildBuiltInVsResetPatch(designId) {
       const cur = state.vs || {};
       const fresh = structuredClone(DEFAULT_VS);
+      const is2x2 = cur.viewMode === 'matchup-2x2';
+      // When changing design in 2x2 mode, keep 1v1-only styling intact; when in 1v1 mode, keep 2x2 board styling intact!
+      const keepOtherMode = {};
+      if (is2x2) {
+        for (const k of Object.keys(fresh)) {
+          if (/^(p1Zoom|p2Zoom|p1Offset|p2Offset|p1Flip|p2Flip|charShadow|charIdleAnim|plate|divider|emblem|splitOverride|header|flag|showFlags|showSponsor|showBracket|showSeed|showCharName|showScore|showH2H|h2hOffsetY|fontDisplay|nameScale|sponsorScale|charNameScale|scoreScale)/.test(k) && cur[k] !== undefined) {
+            keepOtherMode[k] = cur[k];
+          }
+        }
+      } else {
+        for (const k of Object.keys(fresh)) {
+          if (/^matchup/.test(k) && cur[k] !== undefined) {
+            keepOtherMode[k] = typeof cur[k] === 'object' && cur[k] !== null ? structuredClone(cur[k]) : cur[k];
+          }
+        }
+      }
       return {
         _silentAudio: true,
         vs: {
           ...fresh,
+          ...keepOtherMode,
           design: designId,
           visible: cur.visible !== false,
-          viewMode: cur.viewMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1',
+          viewMode: is2x2 ? 'matchup-2x2' : '1v1',
+          modeProfiles: cur.modeProfiles ? structuredClone(cur.modeProfiles) : {},
           source: cur.source || fresh.source,
           game: cur.game || fresh.game,
           pack: cur.pack || fresh.pack,
           matchupBoardPreset: cur.matchupBoardPreset || fresh.matchupBoardPreset,
           matchupCustomSlots: Array.isArray(cur.matchupCustomSlots) ? cur.matchupCustomSlots : fresh.matchupCustomSlots,
-          matchupArtPos: null,
+          matchupArtPos: is2x2 ? (cur.matchupArtPos ? structuredClone(cur.matchupArtPos) : null) : (cur.matchupArtPos ? structuredClone(cur.matchupArtPos) : null),
           eyebrow: cur.eyebrow !== undefined ? cur.eyebrow : fresh.eyebrow,
           subtitle: cur.subtitle !== undefined ? cur.subtitle : fresh.subtitle,
           logoUrl: cur.logoUrl || '',
           logoSource: cur.logoSource || '',
           logoTournamentSlug: cur.logoTournamentSlug || '',
           autoEventLogo: cur.autoEventLogo !== false,
+          p1CustomImage: cur.p1CustomImage || '',
+          p2CustomImage: cur.p2CustomImage || '',
+          assetVersion: cur.assetVersion || 0,
           customMatch: cur.customMatch ? structuredClone(cur.customMatch) : fresh.customMatch,
           nextMatch: cur.nextMatch !== undefined ? structuredClone(cur.nextMatch) : null,
           introNonce: cur.introNonce || 0
@@ -6951,6 +8714,13 @@
       if (!card) return;
       const id = card.dataset.vsDesign;
       const d = VS_DESIGNS.find(x => x.id === id);
+      if (getEffectiveVsUiMode() === 'team-battle' && window.FGC_TB_PANEL?.applyVsDesignToTeamBattle) {
+        window.FGC_TB_PANEL.applyVsDesignToTeamBattle(id, d?.name || id);
+        $('vs-design-grid')?.querySelectorAll('[data-vs-design]').forEach(c => {
+          c.classList.toggle('active', c.dataset.vsDesign === id);
+        });
+        return;
+      }
       const wasSame = state.vs?.design === id;
       // Always restore pristine factory defaults for the selected built-in VS design (never carry over tweaks from previous preset!)
       commitState(buildBuiltInVsResetPatch(id), true);
@@ -7011,10 +8781,18 @@
       }
     };
     $('btn-sb-export-png')?.addEventListener('click', () => {
-      window._fgcDownloadPng('scorebar', previewBg, $('btn-sb-export-png'), null, null, { bg: previewBg, guides: previewGuides });
+      const isSbTb = Boolean(window.FGC_TB_PANEL?.isScorebarPreviewMode?.());
+      window._fgcDownloadPng('scorebar', previewBg, $('btn-sb-export-png'), null, null, {
+        bg: previewBg,
+        guides: previewGuides,
+        tbDraft: isSbTb,
+        skipStateFlush: isSbTb
+      });
     });
     $('btn-vs-export-png').addEventListener('click', () => {
-      window._fgcDownloadPng('vs', state.vs?.viewMode || '1v1', $('btn-vs-export-png'), vsPreviewFrame, 'export-vs-png');
+      const effMode = getEffectiveVsUiMode();
+      const extra = effMode === 'team-battle' ? { tbDraft: true, skipStateFlush: true } : null;
+      window._fgcDownloadPng('vs', effMode, $('btn-vs-export-png'), vsPreviewFrame, 'export-vs-png', extra);
     });
 
     $('btn-vs-sync-next').addEventListener('click', () => {
@@ -7031,10 +8809,67 @@
       else commitState({ round: nm.roundText || state.round, p1: { ...nm.p1, score: 0 }, p2: { ...nm.p2, score: 0 } }, true);
     });
 
-    // Custom VS match inputs
+    // Custom VS match inputs (with live Players DB autocomplete & Save to DB!)
     $('vs-c-round').addEventListener('input', (e) => commitState({ vs: { customMatch: { round: e.target.value } } }));
-    $('vs-c-p1-name').addEventListener('input', (e) => commitState({ vs: { customMatch: { p1: { name: e.target.value } } } }));
-    $('vs-c-p2-name').addEventListener('input', (e) => commitState({ vs: { customMatch: { p2: { name: e.target.value } } } }));
+    const bindVsCustomCombo = (slotKey, side) => {
+      const inp = $(`${slotKey}-name`);
+      const caret = $(`${slotKey}-combo-btn`);
+      const pop = $(`${slotKey}-popover`);
+      if (!inp) return;
+      inp.addEventListener('focus', () => { if (pop) openPlayerPopover(slotKey, ''); });
+      inp.addEventListener('input', (e) => {
+        const val = e.target.value;
+        commitState({ vs: { customMatch: { [side]: { name: val } } } });
+        if (pop) {
+          if (comboOpenSide !== slotKey) openPlayerPopover(slotKey, val);
+          else { comboHighlight = 0; renderPlayerPopover(slotKey, val); }
+        }
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (comboOpenSide !== slotKey) return;
+        const list = getFilteredPlayers(comboQuery);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          comboHighlight = Math.min(list.length - 1, comboHighlight + 1);
+          renderPlayerPopover(slotKey, comboQuery);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          comboHighlight = Math.max(0, comboHighlight - 1);
+          renderPlayerPopover(slotKey, comboQuery);
+        } else if (e.key === 'Enter' && list[comboHighlight]) {
+          e.preventDefault();
+          applyPlayerToSide(slotKey, list[comboHighlight]);
+        } else if (e.key === 'Escape') {
+          closePlayerPopover();
+        }
+      });
+      caret?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (comboOpenSide === slotKey) closePlayerPopover();
+        else { openPlayerPopover(slotKey, ''); inp.focus(); }
+      });
+      pop?.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const item = e.target.closest('[data-pop-name]');
+        const clr = e.target.closest('[data-pop-clear]');
+        const sav = e.target.closest('[data-pop-save]');
+        if (item) {
+          const found = playersDb.find(p => p.name === item.dataset.popName);
+          if (found) applyPlayerToSide(slotKey, found);
+        } else if (clr) {
+          comboHighlight = 0;
+          renderPlayerPopover(slotKey, '');
+        } else if (sav) {
+          savePlayer(state.vs?.customMatch?.[side] || { name: inp.value });
+          closePlayerPopover();
+        }
+      });
+      $(`save-${slotKey}`)?.addEventListener('click', () => {
+        savePlayer(state.vs?.customMatch?.[side] || { name: inp.value, character: $(`${slotKey}-char`)?.value || '' });
+      });
+    };
+    bindVsCustomCombo('vs-c-p1', 'p1');
+    bindVsCustomCombo('vs-c-p2', 'p2');
     $('vs-c-p1-char').addEventListener('change', (e) => commitState({ vs: { customMatch: { p1: { character: e.target.value } } } }, true));
     $('vs-c-p2-char').addEventListener('change', (e) => commitState({ vs: { customMatch: { p2: { character: e.target.value } } } }, true));
 
@@ -7071,14 +8906,14 @@
     $('btn-vs-sync-logo').addEventListener('click', () => syncEventLogoFromTournament(false));
     $('btn-vs-logo-upload').addEventListener('click', () => $('file-vs-logo').click());
     $('btn-vs-logo-clear').addEventListener('click', () => {
-      commitState({ vs: { logoUrl: '', logoSource: 'manual' } }, true);
-      toast('Event logo removed');
+      commitState({ vs: { logoUrl: '', logoSource: 'none' } }, true);
+      toast('Event logo cleared');
     });
     $('file-vs-logo').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const url = await uploadLocalImage(file, 'logo', 'tournament');
+        const url = await uploadLocalImage(file, 'logo', file.name || 'tournament');
         commitState({ vs: { logoUrl: url, showLogo: true, logoSource: 'manual' } }, true);
         toast('🏷️ Custom tournament logo uploaded');
       } catch (err) {
@@ -7207,6 +9042,16 @@
     bindVsRange('rng-vs-logoScale', 'logoScale');
     bindVsRange('rng-vs-h2hY', 'h2hOffsetY');
     bindVsRange('rng-vs-charShadow', 'charShadow');
+    $('rng-vs-allZoom')?.addEventListener('input', (e) => {
+      const z = Number(e.target.value);
+      commitState({ vs: { p1Zoom: z, p2Zoom: z } });
+    });
+    $('seg-vs-zoom-presets')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-zoom]');
+      if (!btn) return;
+      const z = Number(btn.dataset.zoom);
+      commitState({ vs: { p1Zoom: z, p2Zoom: z } }, true);
+    });
     bindVsRange('rng-vs-p1Zoom', 'p1Zoom');
     bindVsRange('rng-vs-p2Zoom', 'p2Zoom');
     bindVsRange('rng-vs-p1X', 'p1OffsetX');
@@ -7217,8 +9062,8 @@
     $('btn-vs-p1-flip').addEventListener('click', () => commitState({ vs: { p1Flip: !state.vs?.p1Flip } }, true));
     $('btn-vs-p2-flip').addEventListener('click', () => commitState({ vs: { p2Flip: state.vs?.p2Flip === false } }, true));
     $('btn-vs-reset-frame').addEventListener('click', () => {
-      commitState({ vs: { p1Flip: false, p2Flip: true, p1Zoom: 100, p2Zoom: 100, p1OffsetX: 0, p2OffsetX: 0, p1OffsetY: 0, p2OffsetY: 0, charShadow: 60, charIdleAnim: 'none' } }, true);
-      toast('↺ Character framing reset');
+      commitState({ vs: { p1Flip: false, p2Flip: true, p1Zoom: 150, p2Zoom: 150, p1OffsetX: 0, p2OffsetX: 0, p1OffsetY: 0, p2OffsetY: 0, charShadow: 60, charIdleAnim: 'none' } }, true);
+      toast('↺ Character framing reset (150%)');
     });
 
     // Multi-Game Asset Manager controls
@@ -7260,55 +9105,747 @@
       }
     });
     $('btn-clear-pack').addEventListener('click', async () => {
+      const btn = $('btn-clear-pack');
       const game = $('vs-game-select').value || 'tekken8';
       const pack = $('vs-pack-select').value || 'full';
-      if (!window.confirm(tr(`Clear local cached renders for ${game}/${pack}?`))) return;
+      if (isCustomPackGameId(game)) return toast(tr('Use 🗑 inside My Custom Packs to delete a Custom Pack'));
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        const prevTxt = btn.textContent;
+        btn.textContent = tr('Confirm?');
+        btn.classList.add('is-arming');
+        clearTimeout(btn._armTimer);
+        btn._armTimer = setTimeout(() => {
+          btn.dataset.armed = '0';
+          btn.textContent = prevTxt;
+          btn.classList.remove('is-arming');
+        }, 3200);
+        return;
+      }
+      clearTimeout(btn._armTimer);
+      btn.dataset.armed = '0';
+      btn.textContent = '🗑';
+      btn.classList.remove('is-arming');
       await fetch('/api/assets/clear-pack', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ game, pack })
       });
       await loadActiveRoster(game, pack);
-      toast(`🗑 Cleared cache for ${game}/${pack}`);
+      toast(`🗑 ${tr('Cleared cache for')} ${game}/${pack}`);
     });
-    $('btn-upload-custom-char').addEventListener('click', () => $('file-custom-char').click());
-    $('file-custom-char').addEventListener('change', async (e) => {
+
+    // Helper: bump vs.assetVersion so live OBS overlays (vs.html + results.html) refresh custom PNGs immediately
+    const bumpAssetVersion = () => {
+      const nextRev = (Number(state.vs?.assetVersion || 0) || 0) + 1;
+      commitState({ vs: { assetVersion: nextRev } }, true);
+    };
+
+    const assignCharacterToSide = (side, charName) => {
+      if (!side || !charName) return;
+      const src = state.vs?.source || 'current';
+      if (src === 'custom') {
+        commitState({ vs: { customMatch: { [side]: { character: charName } } } }, true);
+      } else if (src === 'next' && state.vs?.nextMatch?.p1) {
+        commitState({ vs: { nextMatch: { [side]: { character: charName } } } }, true);
+      } else {
+        commitState({ [side]: { character: charName } }, true);
+      }
+    };
+
+    // Helper: read a File into a Data URL
+    const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('Failed to read image file'));
+      fr.readAsDataURL(file);
+    });
+
+    // -------------------------------------------------------------------------
+    // 1. VS SPLASH 1v1 CUSTOM IMAGES (P1 / P2 Direct Upload + Saved Gallery)
+    // -------------------------------------------------------------------------
+    let vsArtModalSide = 'p1';
+    const renderVsArtGallery = async () => {
+      const grid = $('vs-art-gallery-grid');
+      if (!grid) return;
+      if (!isHttp) {
+        grid.innerHTML = `<div class="lp-gallery-empty">${tr('Start the local server to browse saved VS 1v1 images.')}</div>`;
+        return;
+      }
+      try {
+        const res = await fetch('/api/media/vs-art', { cache: 'no-store' });
+        const data = await res.json();
+        const list = data?.images || [];
+        const curUrl = vsArtModalSide === 'p1' ? (state.vs?.p1CustomImage || '') : (state.vs?.p2CustomImage || '');
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        if (!list.length) {
+          grid.innerHTML = `<div class="lp-gallery-empty">${tr('No saved VS 1v1 images yet — click "⬆ Upload New Image" above.')}</div>`;
+          return;
+        }
+        grid.innerHTML = list.map(img => {
+          const isAct = curUrl && curUrl.split('?')[0] === img.url.split('?')[0];
+          const kb = Math.max(1, Math.round((img.size || 0) / 1024));
+          return `
+            <div class="lp-tile ${isAct ? 'is-active' : ''}">
+              <div class="lp-tile-img-wrap lp-checker" data-vs-art-pick="${esc(img.url)}" title="${esc(tr('Click to apply to'))} ${vsArtModalSide.toUpperCase()}">
+                <img src="${esc(img.url)}" alt="${esc(img.label)}" loading="lazy" />
+              </div>
+              <div class="lp-tile-meta">
+                <strong title="${esc(img.label)}">${esc(img.label)}</strong>
+                <span>${esc(img.ext)} · ${kb} KB</span>
+              </div>
+              <div class="lp-tile-actions">
+                <button type="button" class="${isAct ? 'active-chip' : 'primary'}" data-vs-art-pick="${esc(img.url)}" style="flex:1;padding:3px 6px;font-size:10.5px;">${isAct ? '✓ ' + tr('Active') : tr('Apply') + ' ' + vsArtModalSide.toUpperCase()}</button>
+                <button type="button" class="roster-chip-del" data-vs-art-del="${esc(img.filename)}" title="${tr('Delete image from library')}">🗑</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        grid.innerHTML = `<div class="lp-gallery-empty">⚠️ ${err.message}</div>`;
+      }
+    };
+
+    const openVsArtGallery = (side = 'p1') => {
+      vsArtModalSide = side === 'p2' ? 'p2' : 'p1';
+      $('seg-vs-art-side')?.querySelectorAll('button[data-side]').forEach(b => {
+        b.classList.toggle('active-chip', b.dataset.side === vsArtModalSide);
+      });
+      $('vs-art-gallery-modal')?.classList.add('open');
+      renderVsArtGallery();
+    };
+
+    for (const side of ['p1', 'p2']) {
+      $(`btn-vs-${side}-art-upload`)?.addEventListener('click', () => $(`file-vs-${side}-art`)?.click());
+      $(`btn-vs-${side}-art-gallery`)?.addEventListener('click', () => openVsArtGallery(side));
+      $(`btn-vs-${side}-art-clear`)?.addEventListener('click', () => {
+        const key = side === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+        commitState({ vs: { [key]: '' } }, true);
+        toast(`↺ ${side.toUpperCase()} ${tr('reverted to active character render')}`);
+      });
+      $(`file-vs-${side}-art`)?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const url = await uploadLocalImage(file, 'vs-art', file.name.replace(/\.[^.]+$/, ''));
+          const key = side === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+          commitState({ vs: { [key]: url } }, true);
+          toast(`🖼️ ${side.toUpperCase()} ${tr('custom 1v1 image applied')}`);
+        } catch (err) {
+          toast(`⚠️ ${err.message}`);
+        }
+        e.target.value = '';
+      });
+    }
+
+    $('btn-vs-art-close')?.addEventListener('click', () => $('vs-art-gallery-modal')?.classList.remove('open'));
+    $('vs-art-gallery-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'vs-art-gallery-modal') $('vs-art-gallery-modal').classList.remove('open');
+    });
+    $('seg-vs-art-side')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-side]');
+      if (!btn) return;
+      vsArtModalSide = btn.dataset.side === 'p2' ? 'p2' : 'p1';
+      $('seg-vs-art-side').querySelectorAll('button[data-side]').forEach(b => b.classList.toggle('active-chip', b === btn));
+      renderVsArtGallery();
+    });
+    $('btn-vs-art-revert')?.addEventListener('click', () => {
+      const key = vsArtModalSide === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+      commitState({ vs: { [key]: '' } }, true);
+      toast(`↺ ${vsArtModalSide.toUpperCase()} ${tr('reverted to active character render')}`);
+      renderVsArtGallery();
+    });
+    $('btn-vs-art-upload-new')?.addEventListener('click', () => $('file-vs-art-modal')?.click());
+    $('file-vs-art-modal')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const game = $('vs-game-select').value || 'tekken8';
-      const charName = window.prompt(tr('Character name for this custom PNG:'), state.p1?.character || '');
-      if (!charName || !charName.trim()) { e.target.value = ''; return; }
       try {
-        await uploadLocalImage(file, 'character', charName.trim(), game);
-        await loadActiveRoster(game, $('vs-pack-select').value || 'full');
-        pushPreviewConfig();
-        toast(`⬆ Custom render saved for ${charName.trim()}`);
+        const url = await uploadLocalImage(file, 'vs-art', file.name.replace(/\.[^.]+$/, ''));
+        const key = vsArtModalSide === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+        commitState({ vs: { [key]: url } }, true);
+        toast(`🖼️ ${vsArtModalSide.toUpperCase()} ${tr('custom 1v1 image applied')}`);
+        renderVsArtGallery();
       } catch (err) {
         toast(`⚠️ ${err.message}`);
       }
       e.target.value = '';
     });
+    $('vs-art-gallery-grid')?.addEventListener('click', async (e) => {
+      const pickBtn = e.target.closest('[data-vs-art-pick]');
+      if (pickBtn) {
+        const url = pickBtn.dataset.vsArtPick;
+        const key = vsArtModalSide === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+        commitState({ vs: { [key]: url } }, true);
+        toast(`🖼️ ${vsArtModalSide.toUpperCase()} ${tr('custom 1v1 image applied')}`);
+        renderVsArtGallery();
+        return;
+      }
+      const delBtn = e.target.closest('[data-vs-art-del]');
+      if (delBtn) {
+        if (delBtn.dataset.armed !== '1') {
+          delBtn.dataset.armed = '1';
+          delBtn.textContent = '✓?';
+          delBtn.classList.add('is-arming');
+          setTimeout(() => { delBtn.dataset.armed = '0'; delBtn.textContent = '🗑'; delBtn.classList.remove('is-arming'); }, 3000);
+          return;
+        }
+        const fname = delBtn.dataset.vsArtDel;
+        try {
+          const resp = await fetch('/api/media/vs-art/delete', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: fname })
+          });
+          if (!resp.ok) throw new Error((await resp.json()).error || 'Delete failed');
+          const expectedUrl = `/media/vs-art/${encodeURIComponent(fname)}`;
+          const patch = {};
+          if (state.vs?.p1CustomImage?.split('?')[0] === expectedUrl) patch.p1CustomImage = '';
+          if (state.vs?.p2CustomImage?.split('?')[0] === expectedUrl) patch.p2CustomImage = '';
+          if (Object.keys(patch).length) commitState({ vs: patch }, true);
+          toast(`🗑 ${tr('Custom image deleted')}`);
+          renderVsArtGallery();
+        } catch (err) {
+          toast(`⚠️ ${err.message}`);
+        }
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. SINGLE CUSTOM CHARACTER UPLOAD MODAL (Replaces CEF-blocked window.prompt)
+    // -------------------------------------------------------------------------
+    let cuPendingFile = null;
+    let cuPendingDataUrl = '';
+
+    const updateCuSaveButton = () => {
+      const ok = Boolean(cuPendingDataUrl && $('cu-char-name')?.value.trim());
+      if ($('btn-cu-save')) $('btn-cu-save').disabled = !ok;
+    };
+
+    const populateCharUploadDatalist = () => {
+      const dl = $('char-upload-datalist');
+      if (!dl) return;
+      const esc = (s) => String(s || '').replace(/"/g, '&quot;');
+      dl.innerHTML = (activeRoster.characters || []).map(c => `<option value="${esc(c.name)}"></option>`).join('');
+    };
+
+    const setCuSelectedFile = async (file) => {
+      if (!file) return;
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        cuPendingFile = file;
+        cuPendingDataUrl = dataUrl;
+        if ($('cu-preview-img')) {
+          $('cu-preview-img').src = dataUrl;
+          $('cu-preview-img').style.display = 'block';
+        }
+        if ($('cu-preview-placeholder')) $('cu-preview-placeholder').style.display = 'none';
+        if ($('cu-file-meta')) $('cu-file-meta').textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+        if ($('cu-char-name') && !$('cu-char-name').value.trim()) {
+          $('cu-char-name').value = cleanCharNameFromFilenameClient(file.name);
+        }
+        updateCuSaveButton();
+      } catch (err) {
+        toast(`⚠️ ${err.message}`);
+      }
+    };
+
+    const openCharUploadModal = ({ targetGame = '', defaultName = '' } = {}) => {
+      cuPendingFile = null;
+      cuPendingDataUrl = '';
+      if ($('cu-preview-img')) { $('cu-preview-img').style.display = 'none'; $('cu-preview-img').removeAttribute('src'); }
+      if ($('cu-preview-placeholder')) $('cu-preview-placeholder').style.display = 'inline';
+      if ($('cu-file-meta')) $('cu-file-meta').textContent = tr('Max 6 MB · Transparent PNG recommended');
+      if ($('cu-target-select')) {
+        $('cu-target-select').innerHTML = buildGameOptionsHtml(gamesCatalog, Boolean(gamesCatalog.loadedAll), { includeCustom: true });
+        const want = targetGame || $('vs-game-select')?.value || state.vs?.game || 'tekken8';
+        $('cu-target-select').value = want;
+      }
+      if ($('cu-char-name')) $('cu-char-name').value = defaultName || '';
+      if ($('chk-cu-assign-p1')) $('chk-cu-assign-p1').checked = false;
+      if ($('chk-cu-assign-p2')) $('chk-cu-assign-p2').checked = false;
+      populateCharUploadDatalist();
+      updateCuSaveButton();
+      $('char-upload-modal')?.classList.add('open');
+    };
+
+    $('btn-upload-custom-char')?.addEventListener('click', () => openCharUploadModal({}));
+    $('btn-char-upload-close')?.addEventListener('click', () => $('char-upload-modal')?.classList.remove('open'));
+    $('btn-cu-cancel')?.addEventListener('click', () => $('char-upload-modal')?.classList.remove('open'));
+    $('char-upload-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'char-upload-modal') $('char-upload-modal').classList.remove('open');
+    });
+    $('btn-cu-pick-file')?.addEventListener('click', () => $('file-cu-single')?.click());
+    $('cu-preview-wrap')?.addEventListener('click', () => $('file-cu-single')?.click());
+    $('file-cu-single')?.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (f) await setCuSelectedFile(f);
+      e.target.value = '';
+    });
+    $('cu-dropzone')?.addEventListener('dragover', (e) => { e.preventDefault(); $('cu-dropzone').classList.add('is-dragover'); });
+    $('cu-dropzone')?.addEventListener('dragleave', () => $('cu-dropzone').classList.remove('is-dragover'));
+    $('cu-dropzone')?.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      $('cu-dropzone').classList.remove('is-dragover');
+      const f = Array.from(e.dataTransfer?.files || []).find(x => /^image\//i.test(x.type) || /\.(png|webp|jpe?g|svg)$/i.test(x.name));
+      if (f) await setCuSelectedFile(f);
+    });
+    $('cu-char-name')?.addEventListener('input', updateCuSaveButton);
+    $('btn-cu-save')?.addEventListener('click', async () => {
+      if (!isHttp) return toast('Start the local server first (Start_Scorebar.bat)');
+      const targetGame = $('cu-target-select')?.value || state.vs?.game || 'tekken8';
+      const charName = $('cu-char-name')?.value.trim();
+      if (!cuPendingDataUrl || !charName) return;
+      const saveBtn = $('btn-cu-save');
+      saveBtn.disabled = true;
+      try {
+        const resp = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'character', name: charName, dataUrl: cuPendingDataUrl, game: targetGame })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Upload failed');
+        const packToUse = isCustomPackGameId(targetGame) ? 'custom' : ($('vs-pack-select')?.value || 'full');
+        if (targetGame !== state.vs?.game) {
+          commitState({ vs: { game: targetGame, pack: packToUse } }, true);
+        }
+        await loadGamesCatalog(Boolean(gamesCatalog.loadedAll));
+        await loadActiveRoster(targetGame, packToUse);
+        if (state.results?.game === targetGame) await loadResultsRoster(targetGame, isCustomPackGameId(targetGame) ? 'custom' : (state.results?.pack || 'full'));
+        if ($('chk-cu-assign-p1')?.checked) assignCharacterToSide('p1', charName);
+        if ($('chk-cu-assign-p2')?.checked) assignCharacterToSide('p2', charName);
+        bumpAssetVersion();
+        pushPreviewConfig();
+        $('char-upload-modal')?.classList.remove('open');
+        toast(`⬆ ${tr('Custom render saved for')} ${charName}`);
+      } catch (err) {
+        toast(`⚠️ ${err.message}`);
+      } finally {
+        saveBtn.disabled = false;
+        updateCuSaveButton();
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // 3. CUSTOM PACK CREATE / RENAME / USE / DELETE (0 window.prompt/confirm)
+    // -------------------------------------------------------------------------
+    const openCustomPackModal = (editPack = null) => {
+      $('cp-modal-edit-id').value = editPack?.id || '';
+      $('cp-modal-title').textContent = editPack ? tr('✏ Rename Custom Pack') : tr('✨ New Custom Pack');
+      $('cp-modal-name').value = editPack?.name || '';
+      $('cp-modal-desc').value = editPack?.description || '';
+      $('custom-pack-modal')?.classList.add('open');
+      setTimeout(() => $('cp-modal-name')?.focus(), 40);
+    };
+
+    $('btn-new-custom-pack')?.addEventListener('click', () => openCustomPackModal(null));
+    $('btn-cp-modal-close')?.addEventListener('click', () => $('custom-pack-modal')?.classList.remove('open'));
+    $('btn-cp-modal-cancel')?.addEventListener('click', () => $('custom-pack-modal')?.classList.remove('open'));
+    $('custom-pack-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'custom-pack-modal') $('custom-pack-modal').classList.remove('open');
+    });
+    $('btn-cp-modal-save')?.addEventListener('click', async () => {
+      if (!isHttp) return toast('Start the local server first');
+      const editId = $('cp-modal-edit-id').value.trim();
+      const name = $('cp-modal-name').value.trim();
+      const description = $('cp-modal-desc').value.trim();
+      if (!name) return toast(`⚠️ ${tr('Please enter a pack name')}`);
+      try {
+        const endpoint = editId ? '/api/assets/custom-packs/rename' : '/api/assets/custom-packs/create';
+        const resp = await fetch(endpoint, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(editId ? { id: editId, name, description } : { name, description })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Failed to save Custom Pack');
+        $('custom-pack-modal')?.classList.remove('open');
+        await loadGamesCatalog(Boolean(gamesCatalog.loadedAll));
+        if (!editId && data.pack?.id) {
+          commitState({ vs: { game: data.pack.id, pack: 'custom' } }, true);
+          await loadActiveRoster(data.pack.id, 'custom');
+          toast(`✨ ${tr('Custom Pack created & activated')}: ${data.pack.name}`);
+        } else {
+          toast(`✅ ${tr('Custom Pack updated')}: ${name}`);
+        }
+      } catch (err) {
+        toast(`⚠️ ${err.message}`);
+      }
+    });
+
+    $('vs-custom-packs-list')?.addEventListener('click', async (e) => {
+      const useBtn = e.target.closest('[data-cp-use]');
+      if (useBtn) {
+        const pid = useBtn.dataset.cpUse;
+        if ($('vs-game-select')) $('vs-game-select').value = pid;
+        if ($('vs-mu-game')) $('vs-mu-game').value = pid;
+        commitState({ vs: { game: pid, pack: 'custom' } }, true);
+        await loadActiveRoster(pid, 'custom');
+        renderCustomPacksList();
+        const pk = (gamesCatalog.customPacks || []).find(x => x.id === pid);
+        toast(`✨ ${tr('Active Pack')} → ${pk?.name || pid}`);
+        return;
+      }
+      const impBtn = e.target.closest('[data-cp-import]');
+      if (impBtn) {
+        openBulkImportModal({ destMode: 'custom-pack', packId: impBtn.dataset.cpImport });
+        return;
+      }
+      const addBtn = e.target.closest('[data-cp-add]');
+      if (addBtn) {
+        openCharUploadModal({ targetGame: addBtn.dataset.cpAdd });
+        return;
+      }
+      const renBtn = e.target.closest('[data-cp-rename]');
+      if (renBtn) {
+        const pk = (gamesCatalog.customPacks || []).find(x => x.id === renBtn.dataset.cpRename);
+        if (pk) openCustomPackModal(pk);
+        return;
+      }
+      const delBtn = e.target.closest('[data-cp-del]');
+      if (delBtn) {
+        if (delBtn.dataset.armed !== '1') {
+          delBtn.dataset.armed = '1';
+          delBtn.textContent = tr('Confirm?');
+          delBtn.classList.add('is-arming');
+          setTimeout(() => { delBtn.dataset.armed = '0'; delBtn.textContent = '🗑'; delBtn.classList.remove('is-arming'); }, 3200);
+          return;
+        }
+        const pid = delBtn.dataset.cpDel;
+        try {
+          const resp = await fetch('/api/assets/custom-packs/delete', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: pid })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || 'Delete failed');
+          if (state.vs?.game === pid) {
+            commitState({ vs: { game: 'tekken8', pack: 'full' } }, true);
+          }
+          if (state.results?.game === pid) {
+            commitState({ results: { game: 'tekken8', pack: 'full' } }, true);
+          }
+          await loadGamesCatalog(Boolean(gamesCatalog.loadedAll));
+          toast(`🗑 ${tr('Custom Pack deleted')}`);
+        } catch (err) {
+          toast(`⚠️ ${err.message}`);
+        }
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // 4. BULK FOLDER / MULTI-FILE CHARACTER IMPORTER MODAL
+    // -------------------------------------------------------------------------
+    let bulkDestMode = 'new-pack';
+    let bulkItems = []; // [{ id, file, filename, name, checked, objectUrl, size }]
+
+    const revokeBulkObjectUrls = () => {
+      for (const it of bulkItems) {
+        if (it.objectUrl) { try { URL.revokeObjectURL(it.objectUrl); } catch {} }
+      }
+    };
+
+    const syncBulkDestUI = () => {
+      $('seg-bulk-dest')?.querySelectorAll('button[data-val]').forEach(b => {
+        b.classList.toggle('active-chip', b.dataset.val === bulkDestMode);
+      });
+      if ($('bulk-dest-new-wrap')) $('bulk-dest-new-wrap').style.display = bulkDestMode === 'new-pack' ? '' : 'none';
+      if ($('bulk-dest-existing-wrap')) $('bulk-dest-existing-wrap').style.display = bulkDestMode === 'custom-pack' ? '' : 'none';
+      if ($('bulk-dest-game-wrap')) $('bulk-dest-game-wrap').style.display = bulkDestMode === 'official-game' ? '' : 'none';
+      updateBulkRunButton();
+    };
+
+    const updateBulkRunButton = () => {
+      const checkedCount = bulkItems.filter(i => i.checked && i.name.trim()).length;
+      if ($('bulk-selected-count')) {
+        $('bulk-selected-count').textContent = `${checkedCount} / ${bulkItems.length} ${tr('images ready')}`;
+      }
+      if ($('btn-bulk-clear-list')) $('btn-bulk-clear-list').style.display = bulkItems.length ? 'inline-flex' : 'none';
+      const destOk =
+        bulkDestMode === 'new-pack' ? Boolean($('bulk-new-pack-name')?.value.trim()) :
+        bulkDestMode === 'custom-pack' ? Boolean($('bulk-existing-pack-select')?.value) :
+        Boolean($('bulk-game-select')?.value);
+      if ($('btn-bulk-run')) {
+        $('btn-bulk-run').disabled = checkedCount === 0 || !destOk;
+        $('btn-bulk-run').textContent = checkedCount > 0
+          ? `🚀 ${tr('Import')} ${checkedCount} ${tr('Images')}`
+          : `🚀 ${tr('Import Selected Images')}`;
+      }
+    };
+
+    const renderBulkPreviewGrid = () => {
+      const grid = $('bulk-preview-grid');
+      if (!grid) return;
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      if (!bulkItems.length) {
+        grid.innerHTML = `<div class="lp-gallery-empty">${esc(tr('Choose a folder or drop multiple character PNG/WebP/JPG/SVG files above to preview & edit names before importing.'))}</div>`;
+        updateBulkRunButton();
+        return;
+      }
+      grid.innerHTML = bulkItems.map((it, idx) => {
+        const kb = Math.max(1, Math.round((it.size || 0) / 1024));
+        return `
+          <div class="bulk-preview-card ${it.checked ? '' : 'is-unchecked'}" data-bulk-idx="${idx}">
+            <div class="bulk-preview-thumb lp-checker">
+              <img src="${esc(it.objectUrl)}" alt="" loading="lazy" />
+            </div>
+            <input type="text" data-bulk-name="${idx}" value="${esc(it.name)}" maxlength="64" placeholder="${esc(tr('Character name'))}" />
+            <div class="bulk-preview-foot">
+              <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;">
+                <input type="checkbox" data-bulk-chk="${idx}" ${it.checked ? 'checked' : ''} style="width:auto;" />
+                <span title="${esc(it.filename)}">${esc(it.filename)}</span>
+              </label>
+              <b>${kb}K</b>
+            </div>
+          </div>
+        `;
+      }).join('');
+      updateBulkRunButton();
+    };
+
+    const ingestBulkFiles = (fileList) => {
+      const files = Array.from(fileList || []).filter(f => {
+        if (!f || f.size < 12 || f.size > 6 * 1024 * 1024) return false;
+        return /^image\/(png|webp|jpeg|jpg|svg\+xml)$/i.test(f.type) || /\.(png|webp|jpe?g|svg)$/i.test(f.name);
+      });
+      if (!files.length) return toast(`⚠️ ${tr('No valid PNG/WebP/JPG/SVG images found (max 6 MB each)')}`);
+      // Auto-suggest folder name for new custom pack if uploaded via folder picker
+      const firstRel = files[0]?.webkitRelativePath || '';
+      if (firstRel.includes('/') && $('bulk-new-pack-name') && !$('bulk-new-pack-name').value.trim()) {
+        const folderName = firstRel.split('/')[0];
+        if (folderName) $('bulk-new-pack-name').value = cleanCharNameFromFilenameClient(folderName);
+      }
+      const existingNames = new Set(bulkItems.map(i => i.filename + ':' + i.size));
+      for (const f of files) {
+        const sig = f.name + ':' + f.size;
+        if (existingNames.has(sig)) continue;
+        existingNames.add(sig);
+        bulkItems.push({
+          file: f,
+          filename: f.name,
+          name: cleanCharNameFromFilenameClient(f.name),
+          checked: true,
+          objectUrl: URL.createObjectURL(f),
+          size: f.size
+        });
+      }
+      bulkItems.sort((a, b) => a.name.localeCompare(b.name));
+      renderBulkPreviewGrid();
+    };
+
+    const openBulkImportModal = ({ destMode = '', packId = '' } = {}) => {
+      revokeBulkObjectUrls();
+      bulkItems = [];
+      const existingPacks = gamesCatalog.customPacks || [];
+      if ($('bulk-existing-pack-select')) {
+        $('bulk-existing-pack-select').innerHTML = existingPacks.length
+          ? existingPacks.map(p => `<option value="${p.id}">✨ ${p.name} (${p.charCount || 0})</option>`).join('')
+          : `<option value="">— ${tr('No Custom Packs yet')} —</option>`;
+        if (packId && existingPacks.some(p => p.id === packId)) {
+          $('bulk-existing-pack-select').value = packId;
+        }
+      }
+      if ($('bulk-game-select')) {
+        $('bulk-game-select').innerHTML = buildGameOptionsHtml(gamesCatalog, Boolean(gamesCatalog.loadedAll), { includeCustom: false });
+        const curG = state.vs?.game || 'tekken8';
+        if (!isCustomPackGameId(curG)) $('bulk-game-select').value = curG;
+      }
+      if (destMode) {
+        bulkDestMode = destMode;
+      } else if (isCustomPackGameId(state.vs?.game) && existingPacks.some(p => p.id === state.vs.game)) {
+        bulkDestMode = 'custom-pack';
+        if ($('bulk-existing-pack-select')) $('bulk-existing-pack-select').value = state.vs.game;
+      } else {
+        bulkDestMode = 'new-pack';
+      }
+      if ($('bulk-new-pack-name')) $('bulk-new-pack-name').value = '';
+      if ($('bulk-progress-box')) $('bulk-progress-box').classList.remove('active');
+      syncBulkDestUI();
+      renderBulkPreviewGrid();
+      $('bulk-import-modal')?.classList.add('open');
+    };
+
+    const closeBulkImportModal = () => {
+      $('bulk-import-modal')?.classList.remove('open');
+      revokeBulkObjectUrls();
+      bulkItems = [];
+    };
+
+    $('btn-open-bulk-import')?.addEventListener('click', () => openBulkImportModal({}));
+    $('btn-bulk-close')?.addEventListener('click', closeBulkImportModal);
+    $('btn-bulk-cancel')?.addEventListener('click', closeBulkImportModal);
+    $('bulk-import-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'bulk-import-modal') closeBulkImportModal();
+    });
+    $('btn-bulk-pick-folder')?.addEventListener('click', () => $('file-bulk-folder')?.click());
+    $('btn-bulk-pick-files')?.addEventListener('click', () => $('file-bulk-files')?.click());
+    $('file-bulk-folder')?.addEventListener('change', (e) => { ingestBulkFiles(e.target.files); e.target.value = ''; });
+    $('file-bulk-files')?.addEventListener('change', (e) => { ingestBulkFiles(e.target.files); e.target.value = ''; });
+    $('btn-bulk-clear-list')?.addEventListener('click', () => { revokeBulkObjectUrls(); bulkItems = []; renderBulkPreviewGrid(); });
+    $('bulk-dropzone')?.addEventListener('dragover', (e) => { e.preventDefault(); $('bulk-dropzone').classList.add('is-dragover'); });
+    $('bulk-dropzone')?.addEventListener('dragleave', () => $('bulk-dropzone').classList.remove('is-dragover'));
+    $('bulk-dropzone')?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      $('bulk-dropzone').classList.remove('is-dragover');
+      ingestBulkFiles(e.dataTransfer?.files);
+    });
+    $('seg-bulk-dest')?.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-val]');
+      if (!b) return;
+      bulkDestMode = b.dataset.val;
+      syncBulkDestUI();
+    });
+    $('bulk-new-pack-name')?.addEventListener('input', updateBulkRunButton);
+    $('bulk-existing-pack-select')?.addEventListener('change', updateBulkRunButton);
+    $('bulk-game-select')?.addEventListener('change', updateBulkRunButton);
+    $('btn-bulk-select-all')?.addEventListener('click', () => { bulkItems.forEach(i => { i.checked = true; }); renderBulkPreviewGrid(); });
+    $('btn-bulk-select-none')?.addEventListener('click', () => { bulkItems.forEach(i => { i.checked = false; }); renderBulkPreviewGrid(); });
+    $('bulk-preview-grid')?.addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-bulk-name]');
+      if (!inp) return;
+      const idx = Number(inp.dataset.bulkName);
+      if (bulkItems[idx]) bulkItems[idx].name = inp.value;
+      updateBulkRunButton();
+    });
+    $('bulk-preview-grid')?.addEventListener('change', (e) => {
+      const chk = e.target.closest('[data-bulk-chk]');
+      if (!chk) return;
+      const idx = Number(chk.dataset.bulkChk);
+      if (bulkItems[idx]) {
+        bulkItems[idx].checked = chk.checked;
+        chk.closest('.bulk-preview-card')?.classList.toggle('is-unchecked', !chk.checked);
+      }
+      updateBulkRunButton();
+    });
+
+    $('btn-bulk-run')?.addEventListener('click', async () => {
+      if (!isHttp) return toast('Start the local server first');
+      const selected = bulkItems.filter(i => i.checked && i.name.trim());
+      if (!selected.length) return;
+      const runBtn = $('btn-bulk-run');
+      runBtn.disabled = true;
+      const progBox = $('bulk-progress-box');
+      const progFill = $('bulk-progress-fill');
+      const progPct = $('bulk-progress-pct');
+      const progTxt = $('bulk-progress-text');
+      if (progBox) progBox.classList.add('active');
+
+      const CHUNK = 6;
+      const overwrite = $('chk-bulk-overwrite')?.checked !== false;
+      const activateAfter = $('chk-bulk-activate')?.checked !== false;
+      let targetType = bulkDestMode;
+      let resolvedPackId = bulkDestMode === 'custom-pack' ? ($('bulk-existing-pack-select')?.value || '') : '';
+      let targetGame = bulkDestMode === 'official-game' ? ($('bulk-game-select')?.value || state.vs?.game || 'tekken8') : resolvedPackId;
+      const newPackName = $('bulk-new-pack-name')?.value.trim() || 'Custom Pack';
+
+      let totalImported = 0;
+      let totalSkipped = 0;
+      let totalFailed = 0;
+
+      try {
+        for (let offset = 0; offset < selected.length; offset += CHUNK) {
+          const slice = selected.slice(offset, offset + CHUNK);
+          const pctStart = Math.round((offset / selected.length) * 100);
+          if (progFill) progFill.style.width = `${pctStart}%`;
+          if (progPct) progPct.textContent = `${pctStart}%`;
+          if (progTxt) progTxt.textContent = `${tr('Importing')} ${offset + 1}–${Math.min(offset + slice.length, selected.length)} / ${selected.length}...`;
+
+          const payloadItems = await Promise.all(slice.map(async it => ({
+            name: it.name.trim(),
+            filename: it.filename,
+            dataUrl: await readFileAsDataUrl(it.file)
+          })));
+
+          const resp = await fetch('/api/assets/bulk-import', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              targetType,
+              game: targetGame,
+              packId: resolvedPackId,
+              newPackName: targetType === 'new-pack' ? newPackName : '',
+              overwrite,
+              items: payloadItems
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || 'Bulk import failed');
+          if (data.packId) {
+            resolvedPackId = data.packId;
+            targetGame = data.packId;
+            targetType = 'custom-pack';
+          }
+          totalImported += Number(data.imported || 0);
+          totalSkipped += Number(data.skipped || 0);
+          totalFailed += Array.isArray(data.failed) ? data.failed.length : 0;
+        }
+
+        if (progFill) progFill.style.width = '100%';
+        if (progPct) progPct.textContent = '100%';
+        if (progTxt) progTxt.textContent = `✅ ${totalImported} imported · ${totalSkipped} skipped${totalFailed ? ` · ${totalFailed} failed` : ''}`;
+
+        const finalGame = resolvedPackId || targetGame;
+        const finalPack = resolvedPackId ? 'custom' : ($('vs-pack-select')?.value || 'full');
+        await loadGamesCatalog(Boolean(gamesCatalog.loadedAll));
+        if (activateAfter && finalGame) {
+          if ($('vs-game-select')) $('vs-game-select').value = finalGame;
+          if ($('vs-mu-game')) $('vs-mu-game').value = finalGame;
+          commitState({ vs: { game: finalGame, pack: finalPack } }, true);
+          await loadActiveRoster(finalGame, finalPack);
+        } else {
+          await loadActiveRoster(state.vs?.game || 'tekken8', state.vs?.pack || 'full');
+        }
+        bumpAssetVersion();
+        pushPreviewConfig();
+        closeBulkImportModal();
+        toast(`📁 ${tr('Bulk import done')}: ${totalImported} ${tr('imported')}${totalSkipped ? `, ${totalSkipped} ${tr('skipped')}` : ''}`);
+      } catch (err) {
+        toast(`⚠️ ${err.message}`);
+        runBtn.disabled = false;
+      }
+    });
+
     $('vs-roster-search').addEventListener('input', (e) => {
       rosterSearch = e.target.value;
       renderRosterStrip();
     });
-    $('vs-roster-strip').addEventListener('click', (e) => {
+    $('vs-roster-strip').addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('[data-char-del]');
+      if (delBtn) {
+        if (delBtn.dataset.armed !== '1') {
+          delBtn.dataset.armed = '1';
+          delBtn.textContent = '?';
+          delBtn.classList.add('is-arming');
+          setTimeout(() => { delBtn.dataset.armed = '0'; delBtn.textContent = '✕'; delBtn.classList.remove('is-arming'); }, 3000);
+          return;
+        }
+        const chName = delBtn.dataset.charDel;
+        const g = activeRoster.game || state.vs?.game || 'tekken8';
+        try {
+          const endpoint = isCustomPackGameId(g) ? '/api/assets/custom-packs/delete-char' : '/api/assets/custom-char/delete';
+          const resp = await fetch(endpoint, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(isCustomPackGameId(g) ? { packId: g, name: chName } : { game: g, name: chName })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || 'Delete failed');
+          await loadGamesCatalog(Boolean(gamesCatalog.loadedAll));
+          await loadActiveRoster(g, isCustomPackGameId(g) ? 'custom' : (state.vs?.pack || 'full'));
+          bumpAssetVersion();
+          pushPreviewConfig();
+          toast(`🗑 ${tr('Custom render removed')}: ${chName}`);
+        } catch (err) {
+          toast(`⚠️ ${err.message}`);
+        }
+        return;
+      }
       const b1 = e.target.closest('[data-char-p1]');
       const b2 = e.target.closest('[data-char-p2]');
       const side = b1 ? 'p1' : (b2 ? 'p2' : '');
       if (!side) return;
       const ch = b1 ? b1.dataset.charP1 : b2.dataset.charP2;
-      const src = state.vs?.source || 'current';
-      if (src === 'custom') {
-        commitState({ vs: { customMatch: { [side]: { character: ch } } } }, true);
-      } else if (src === 'next' && state.vs?.nextMatch?.p1) {
-        commitState({ vs: { nextMatch: { [side]: { character: ch } } } }, true);
-      } else {
-        commitState({ [side]: { character: ch } }, true);
-      }
+      assignCharacterToSide(side, ch);
       toast(`${side.toUpperCase()} Character → ${ch}`);
       // If render wasn't cached yet, refresh cached badge count once auto-download completes
       const entry = (activeRoster.characters || []).find(c => c.name === ch);
-      if (isHttp && entry && !entry.cached) {
+      if (isHttp && entry && !entry.cached && !isCustomPackGameId(activeRoster.game)) {
         clearTimeout(rosterRefreshTimer);
         rosterRefreshTimer = setTimeout(() => {
           loadActiveRoster(state.vs?.game || 'tekken8', state.vs?.pack || 'full');
@@ -7321,6 +9858,7 @@
      WORKSPACE 4: TOURNAMENT FINAL RESULTS (TOP 8 / TOP 4 / PODIUM) CONTROLLER
      ========================================================================= */
   const RES_LAYOUT_LABELS = {
+    'winner-1p': '👑 WINNER 1P',
     'champ-left': 'TOP 8 HERO',
     'podium-top': 'PODIUM + 5',
     'esports-grid': '4x2 GRID',
@@ -7407,14 +9945,15 @@
     const q = normText(resDesignSearch.trim());
     const list = RESULTS_DESIGNS.filter(d => {
       if (q) return normText(`${d.name} ${d.desc} ${d.cat} ${d.tier} ${d.layout} ${d.cardStyle} ${d.ambient} ${d.defaultAspect || ''}`).includes(q);
-      if (resDesignCat === 'vertical') return d.defaultAspect === '4:5';
+      if (resDesignCat === 'winner') return d.cat === 'winner' || d.layout === 'winner-1p';
+      if (resDesignCat === 'vertical') return ['4:5', '1:1', '9:16'].includes(d.defaultAspect);
       return resDesignCat === 'all' || d.cat === resDesignCat;
     });
     if ($('res-design-count')) $('res-design-count').textContent = list.length;
     const curId = state.results?.design || 'res-evo-gold';
     grid.innerHTML = list.map(d => `
       <button type="button" class="vs-design-card ${curId === d.id ? 'active' : ''}" data-res-design="${d.id}">
-        <div class="vs-design-swatch" style="background:${d.swatch || d.bg}">${RES_LAYOUT_LABELS[d.layout] || 'TOP 8'}${d.defaultAspect === '4:5' ? ' · 4:5' : ''}</div>
+        <div class="vs-design-swatch" style="background:${d.swatch || d.bg}">${RES_LAYOUT_LABELS[d.layout] || 'TOP 8'}${d.defaultAspect && d.defaultAspect !== '16:9' ? ` · ${d.defaultAspect}` : ''}</div>
         <div class="vs-design-head">
           <strong>${d.name}</strong>
           <span style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
@@ -7599,14 +10138,23 @@
     }
   }
 
-  async function pullTournamentBracket(forceProvider, silent = false, demoGameOverride = null) {
+  function normalizeBkCut(v) {
+    const n = Number(v || 8);
+    if (n >= 32) return 32;
+    if (n >= 16) return 16;
+    return 8;
+  }
+
+  async function pullTournamentBracket(forceProvider, silent = false, demoGameOverride = null, extraOpts = {}) {
     if (!isHttp) return !silent && toast('Start the local server first (Start_Scorebar.bat)');
-    const provider = forceProvider || trnState.snapshot?.provider || trnState.provider || 'startgg';
-    const btn = $('btn-t8-sync-bracket') || $('btn-t8-pull-bracket');
+    const provider = forceProvider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider || 'startgg';
+    const btn = $('btn-bk-apply-active') || $('btn-t8-sync-bracket') || $('btn-t8-pull-bracket');
     const origText = btn?.textContent || '';
-    if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Syncing...'; }
+    if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Applying...'; }
     try {
       const targetGame = demoGameOverride || state.vs?.game || state.results?.game || 'tekken8';
+      const cut = normalizeBkCut(extraOpts.cut ?? state.brackets?.bracketCut ?? 8);
+      const phaseId = extraOpts.phaseId !== undefined ? extraOpts.phaseId : (state.brackets?.bracketPhaseId || '');
       const resp = await fetch('/api/tournament/bracket', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -7614,19 +10162,39 @@
           provider,
           game: targetGame,
           demoGame: provider === 'demo' ? (demoGameOverride || state.vs?.game || getSelectedDemoGame()) : undefined,
+          cut,
+          phaseId: phaseId || undefined,
           autoFillChars: true,
           eventId: trnState.snapshot?.selectedEventId || undefined
         })
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Could not load Top 8 bracket');
+      if (!resp.ok) throw new Error(data.error || 'Could not load bracket');
       const top8Patch = {
         sourceSlots: data.slots || {},
         lastBracketSyncAt: Date.now()
       };
       if (provider === 'demo') top8Patch.manualOverrides = {};
+      const bkPatch = {
+        bracketCut: cut,
+        bracketPhaseId: extraOpts.phaseId !== undefined ? String(extraOpts.phaseId || '') : (state.brackets?.bracketPhaseId || ''),
+        bracketPhaseName: data.selectedPhaseName || '',
+        bracketTree: data.bracketTree || null,
+        dataOrigin: data.provider || provider,
+        lifecycleState: data.lifecycle?.state || (provider === 'demo' ? 'finals_live' : (state.brackets?.lifecycleState || '')),
+        standingsStatus: data.lifecycle?.standingsStatus || state.brackets?.standingsStatus || 'provisional',
+        bracketNotice: '',
+        introNonce: Date.now()
+      };
+      if (extraOpts.switchToBracket) bkPatch.mode = 'top8-de';
+      if (Array.isArray(data.phases) && data.phases.length) bkPatch.availablePhases = data.phases;
+      if (data.tournamentName) bkPatch.title = `${data.tournamentName.toUpperCase()} — TOP ${cut}`;
+      if (data.eventName || data.selectedPhaseName) {
+        bkPatch.subtitle = [data.eventName, data.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
+      }
       commitState({
         top8: top8Patch,
+        brackets: bkPatch,
         results: {
           title: data.tournamentName ? `${data.tournamentName.toUpperCase()} — TOP 8` : (state.results?.title || 'TOP 8 RESULTS'),
           subtitle: data.eventName ? data.eventName.toUpperCase() : (state.results?.subtitle || 'TOURNAMENT FINALS'),
@@ -7635,8 +10203,9 @@
         }
       }, true);
       if (!silent) {
-        const autoTag = data.autoAssignedChars > 0 ? ` · 🎲 ${data.autoAssignedChars} random chars` : '';
-        toast(`🏆 Synced Top 8 Bracket (${(data.provider || provider).toUpperCase()} · ${data.matchedSets || 0} sets${autoTag})`);
+        const phTag = data.selectedPhaseName ? ` · ${data.selectedPhaseName}` : '';
+        const autoTag = data.autoAssignedChars > 0 ? ` · 🎲 ${data.autoAssignedChars} chars` : '';
+        toast(`🏆 Applied Top ${cut} Bracket (${(data.provider || provider).toUpperCase()}${phTag} · ${data.matchedSets || 0} sets${autoTag})`);
       }
     } catch (err) {
       if (!silent) toast(`⚠️ ${err.message}`);
@@ -7646,11 +10215,15 @@
   }
 
   function syncResPackSelect(gameId, preferredPack) {
-    const list = gamesCatalog.all?.length ? gamesCatalog.all : gamesCatalog.featured;
+    const list = [
+      ...(gamesCatalog.customPacks || []),
+      ...(gamesCatalog.all?.length ? gamesCatalog.all : gamesCatalog.featured)
+    ];
     const g = list.find(x => x.id === gameId);
-    const packs = g?.packs?.length ? g.packs : [{ id: 'full', name: 'Full Renders', cachedCount: 0 }];
+    const isCp = isCustomPackGameId(gameId);
+    const packs = g?.packs?.length ? g.packs : [{ id: isCp ? 'custom' : 'full', name: isCp ? 'Custom Pack' : 'Full Renders', cachedCount: 0 }];
     const sel = $('res-pack-select');
-    if (!sel) return preferredPack || 'full';
+    if (!sel) return preferredPack || (isCp ? 'custom' : 'full');
     sel.innerHTML = packs.map(p => `<option value="${p.id}">${p.name}${p.cachedCount ? ` (${p.cachedCount} cached)` : ''}</option>`).join('');
     const chosen = packs.some(p => p.id === preferredPack) ? preferredPack : (g?.defaultPack || packs[0].id);
     sel.value = chosen;
@@ -7660,11 +10233,11 @@
   async function loadResultsRoster(gameId, packId) {
     if (!isHttp) return;
     const g = gameId || 'tekken8';
-    const p = packId || 'full';
+    const p = isCustomPackGameId(g) ? 'custom' : (packId || 'full');
     const key = `${g}/${p}`;
     resRosterLoadingKey = key;
     try {
-      const res = await fetch(`/api/assets/roster?game=${encodeURIComponent(g)}&pack=${encodeURIComponent(p)}`);
+      const res = await fetch(`/api/assets/roster?game=${encodeURIComponent(g)}&pack=${encodeURIComponent(p)}`, { cache: 'no-store' });
       if (!res.ok) {
         failedResRosterKeys.add(key);
         return;
@@ -7690,12 +10263,65 @@
     };
 
     const viewMode = res.viewMode || 'normal';
-    const aspect = (res.aspect === '4:5' && viewMode === 'normal') ? '4:5' : '16:9';
+    const validAspects = new Set(['16:9', '4:5', '1:1', '9:16']);
+    const rawAspect = validAspects.has(res.aspect) ? res.aspect : '16:9';
+    const aspect = viewMode === 'normal' ? rawAspect : '16:9';
+    const activeResDesign = RESULTS_DESIGNS.find(x => x.id === res.design) || RESULTS_DESIGNS[0];
+    const effResLayout = (res.layoutOverride && res.layoutOverride !== 'theme') ? res.layoutOverride : (activeResDesign?.layout || 'champ-left');
+    const isWinner1p = effResLayout === 'winner-1p';
+
     syncSeg('seg-top8-viewMode', viewMode);
-    syncSeg('seg-res-aspect', res.aspect === '4:5' ? '4:5' : '16:9');
+    syncSeg('seg-res-aspect', rawAspect);
     if ($('seg-res-aspect')) $('seg-res-aspect').style.opacity = viewMode === 'normal' ? '1' : '0.42';
-    $('res-preview-stage')?.classList.toggle('is-vertical-4-5', aspect === '4:5');
+    const resStage = $('res-preview-stage');
+    if (resStage) {
+      resStage.classList.toggle('is-vertical-4-5', aspect === '4:5');
+      resStage.classList.toggle('is-square-1-1', aspect === '1:1');
+      resStage.classList.toggle('is-story-9-16', aspect === '9:16');
+      requestAnimationFrame(() => {
+        try { resultsPreviewFrame?.contentWindow?.dispatchEvent(new Event('resize')); } catch {}
+      });
+    }
+    if ($('btn-res-quick-winner')) {
+      $('btn-res-quick-winner').classList.toggle('active-chip', isWinner1p);
+      $('btn-res-quick-winner').textContent = isWinner1p ? tr('👑 Winner 1P ✓') : tr('👑 Winner 1P');
+    }
+    if ($('res-winner-studio-card')) {
+      $('res-winner-studio-card').style.display = isWinner1p ? 'block' : 'none';
+    }
+    const wIdx = Math.max(0, Math.min(7, Number(res.winnerPlayerIdx ?? 0) || 0));
+    if ($('res-winner-idx') && document.activeElement !== $('res-winner-idx')) {
+      $('res-winner-idx').value = String(wIdx);
+    }
+    syncSeg('seg-res-winner-comp', res.winnerComposition || 'theme');
+    setIfNotFocused($('res-winner-badge'), res.winnerBadge !== undefined ? res.winnerBadge : 'TOURNAMENT CHAMPION');
+    setIfNotFocused($('res-winner-tagline'), res.winnerTagline || '');
+    const wCustomImg = res.winnerCustomImage || '';
+    const wArtRow = $('res-winner-studio-card')?.querySelector('.res-wsc-art-row');
+    if (wArtRow) wArtRow.classList.toggle('has-custom', Boolean(wCustomImg));
+    if ($('res-winner-art-thumb')) {
+      if (wCustomImg) {
+        if ($('res-winner-art-thumb').getAttribute('src') !== wCustomImg) $('res-winner-art-thumb').src = wCustomImg;
+        $('res-winner-art-thumb').style.display = 'block';
+      } else {
+        $('res-winner-art-thumb').style.display = 'none';
+        $('res-winner-art-thumb').removeAttribute('src');
+      }
+    }
+    if ($('res-winner-art-empty')) $('res-winner-art-empty').style.display = wCustomImg ? 'none' : 'inline';
+    if ($('res-winner-art-status')) {
+      $('res-winner-art-status').textContent = wCustomImg
+        ? tr('✅ Custom winner image active')
+        : tr("Using spotlighted player's character render");
+    }
+    if ($('btn-res-winner-art-clear')) $('btn-res-winner-art-clear').style.display = wCustomImg ? 'inline-flex' : 'none';
+
     if ($('res-frame-bar')) $('res-frame-bar').style.display = viewMode === 'normal' ? 'flex' : 'none';
+    if ($('res-frame-jumps') && isWinner1p) {
+      $('res-frame-jumps').querySelectorAll('button[data-res-jump]').forEach(b => {
+        b.classList.toggle('active-chip', Number(b.dataset.resJump) === wIdx);
+      });
+    }
     if ($('chk-res-top12')) $('chk-res-top12').checked = Boolean(res.showTop12);
     $('res-players-editor')?.classList.toggle('show-top12', Boolean(res.showTop12));
     setIfNotFocused($('res-qualifyBadge'), res.qualifyBadge || '');
@@ -7904,17 +10530,27 @@
     setIfNotFocused($('res-subtitle'), res.subtitle || '');
     setIfNotFocused($('res-entrantsCount'), res.entrantsCount || '');
     setIfNotFocused($('res-footerText'), res.footerText || '');
-    const effLogo = res.logoUrl || state.vs?.logoUrl || '';
+    const effLogo = res.logoSource === 'none'
+      ? ''
+      : (res.logoUrl || (res.logoSource === 'manual' ? '' : (state.vs?.logoSource === 'none' ? '' : (state.vs?.logoUrl || ''))));
     const rLogoThumb = $('res-logo-thumb');
     if (effLogo) {
       if (rLogoThumb.getAttribute('src') !== effLogo) rLogoThumb.src = effLogo;
       rLogoThumb.style.display = 'block';
-      $('res-logo-status').textContent = res.logoUrl ? '✅ Custom / Standings Event Logo' : '🔗 Inherited from Connected Tournament / VS';
+      $('res-logo-status').textContent = res.logoSource === 'manual'
+        ? '🎨 Selected / Custom Results Logo'
+        : (res.logoSource === 'auto' ? '✅ Auto Tournament Event Logo' : '🔗 Inherited from Connected Tournament / VS');
     } else {
       rLogoThumb.style.display = 'none';
-      $('res-logo-status').textContent = 'Auto-inherits connected tournament / VS logo';
+      $('res-logo-status').textContent = res.logoSource === 'none'
+        ? '🚫 Hidden / No Event Logo'
+        : 'Auto-syncs with connected tournament logo';
     }
-    $('btn-res-logo-clear').style.display = res.logoUrl ? 'inline-flex' : 'none';
+    $('btn-res-logo-clear').style.display = (res.logoUrl || res.logoSource === 'manual') ? 'inline-flex' : 'none';
+    if ($('rng-res-logoScale')) {
+      $('rng-res-logoScale').value = res.logoScale ?? 100;
+      if ($('val-res-logoScale')) $('val-res-logoScale').textContent = `${res.logoScale ?? 100}%`;
+    }
 
     if ($('res-game-select')?.options.length && res.game) {
       $('res-game-select').value = res.game;
@@ -7925,7 +10561,69 @@
         loadResultsRoster(res.game, wantPack);
       }
     }
+    renderResultsSyncPill();
     renderTop8BracketEditorUI();
+  }
+
+  async function applySyncedStandingsToResults(opts = {}) {
+    const synced = trnSyncStore?.data;
+    const rows = synced?.standings?.rows;
+    if (isLayer1Synced(synced) && Array.isArray(rows) && rows.length > 0) {
+      const existing = getResPlacementsClone();
+      const defaultRanks = [1, 2, 3, 4, 5, 5, 7, 7, 9, 9, 9, 9];
+      const findSaved = (name) => playersDb.find(p => normText(p.name).trim() === normText(name || '').trim());
+      const placements = Array.from({ length: 12 }, (_, i) => {
+        const pl = rows[i] || {};
+        const prevMatch = pl.name ? existing.find(e => normText(e.name).trim() === normText(pl.name).trim()) : null;
+        const dbp = pl.name ? findSaved(pl.name) : null;
+        const seedVal = cleanValidSeed(pl.seed ?? pl.initialSeed ?? prevMatch?.seed ?? dbp?.seed);
+        return {
+          place: Number(pl.place || defaultRanks[i]),
+          name: pl.name || `PLAYER ${i + 1}`,
+          sponsor: pl.sponsor || prevMatch?.sponsor || dbp?.sponsor || '',
+          flag: pl.flag || prevMatch?.flag || dbp?.flag || '',
+          region: pl.region || prevMatch?.region || dbp?.region || '',
+          seed: seedVal ? String(seedVal) : '',
+          character: pl.character || prevMatch?.character || dbp?.character || '',
+          secondaryChars: Array.isArray(pl.secondaryChars) && pl.secondaryChars.length
+            ? pl.secondaryChars
+            : (prevMatch?.secondaryChars || []),
+          avatar: pl.avatar || prevMatch?.avatar || dbp?.avatar || '',
+          handle: pl.handle || prevMatch?.handle || dbp?.handle || '',
+          // Preserve custom per-player / per-slot portrait framing & card shapes
+          charZoom: prevMatch ? Number(prevMatch.charZoom ?? 100) : Number(existing[i]?.charZoom ?? 100),
+          charX: prevMatch ? Number(prevMatch.charX ?? 0) : Number(existing[i]?.charX ?? 0),
+          charY: prevMatch ? Number(prevMatch.charY ?? 0) : Number(existing[i]?.charY ?? 0),
+          charFlip: prevMatch ? Boolean(prevMatch.charFlip) : Boolean(existing[i]?.charFlip),
+          cardShape: existing[i]?.cardShape || prevMatch?.cardShape || 'global'
+        };
+      });
+      const lc = synced.lifecycle || {};
+      const stStatus = lc.standingsStatus || (synced.standings.isCompleted ? 'final' : 'provisional');
+      const trnStatus = stStatus === 'final' ? 'completed' : (lc.state === 'upcoming' ? 'upcoming' : 'live');
+      const patch = {
+        placements,
+        title: synced.tournament?.name ? `${synced.tournament.name.toUpperCase()} — TOP 8` : (state.results?.title || 'TOP 8 RESULTS'),
+        subtitle: synced.selectedEventName ? synced.selectedEventName.toUpperCase() : (state.results?.subtitle || 'TOURNAMENT FINALS'),
+        entrantsCount: synced.entrantsCount ? String(synced.entrantsCount) : (synced.entrants?.length ? String(synced.entrants.length) : (state.results?.entrantsCount || '')),
+        linkedProvider: synced.provider,
+        linkedTournament: synced.tournament?.name || '',
+        tournamentStatus: trnStatus,
+        standingsStatus: stStatus,
+        lastSyncAt: synced.syncedAt || Date.now(),
+        introNonce: opts.silent ? (state.results?.introNonce || 0) : Date.now(),
+        ...buildAutoLogoPatchForSurface(state.results, synced)
+      };
+      // STRICT ISOLATION: updates state.results ONLY — NEVER touches state.brackets, state.top8, or state.p1/p2!
+      commitState({ results: patch }, true);
+      if (!opts.silent) {
+        const stTag = stStatus === 'final' ? 'Final Results' : 'Provisional Standings';
+        toast(`🏅 Applied Top ${Math.min(12, rows.length)} ${stTag} (${synced.provider.toUpperCase()}) — framing & design preserved`);
+      }
+      return true;
+    }
+    await pullTournamentStandings(opts.forceProvider, Boolean(opts.silent));
+    return true;
   }
 
   async function pullTournamentStandings(forceProvider, silent = false, demoGameOverride = null) {
@@ -7981,6 +10679,7 @@
         linkedProvider: data.provider || provider,
         linkedTournament: data.tournamentName || '',
         tournamentStatus: data.status || (data.isCompleted ? 'completed' : 'live'),
+        standingsStatus: data.isCompleted ? 'final' : 'provisional',
         lastSyncAt: Date.now(),
         introNonce: silent ? (state.results?.introNonce || 0) : Date.now()
       };
@@ -7988,10 +10687,12 @@
         patch.logoUrl = data.cachedLogoUrl || data.logoUrl;
       }
       commitState({ results: patch }, true);
-      pullTournamentBracket(provider, true, demoGameOverride || (data.provider === 'demo' ? data.gameId : null));
+      if (provider === 'demo') {
+        pullTournamentBracket(provider, true, demoGameOverride || (data.provider === 'demo' ? data.gameId : null));
+      }
       if (!silent) {
         const stTag = patch.tournamentStatus === 'completed' ? 'Final Results' : 'Live Standings';
-        toast(`🏅 Synced Top ${Math.min(12, incoming.length || 8)} ${stTag} + Bracket (${provider.toUpperCase()})`);
+        toast(`🏅 Synced Top ${Math.min(12, incoming.length || 8)} ${stTag} (${provider.toUpperCase()})`);
       }
     } catch (err) {
       if (!silent) toast(`⚠️ ${err.message}`);
@@ -8001,13 +10702,20 @@
   }
 
   function bindResultsEvents() {
-    // Inspector Tabs
+    // Inspector Tabs (Operational Players tab + Unified Results Style Studio)
     $('res-insp-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-respane]');
       if (!btn) return;
       $('res-insp-tabs').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b === btn));
       document.querySelectorAll('.res-insp-pane').forEach(p => p.classList.toggle('active', p.id === `respane-${btn.dataset.respane}`));
     });
+    $('res-studio-subtabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-resst]');
+      if (!btn) return;
+      $('res-studio-subtabs').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b === btn));
+      document.querySelectorAll('.res-studio-pane').forEach(p => p.classList.toggle('active', p.id === `respane-${btn.dataset.resst}`));
+    });
+    $('btn-res-reset-studio')?.addEventListener('click', () => $('btn-res-reset')?.click());
 
     // Header & Preview Toolbar buttons
     $('btn-res-vis').addEventListener('click', () => commitState({ results: { visible: state.results?.visible === false } }, true));
@@ -8020,8 +10728,8 @@
     $('btn-res-test-anim').addEventListener('click', replayResultsIntro);
     $('btn-res-test-entry2').addEventListener('click', replayResultsIntro);
 
-    $('btn-res-pull').addEventListener('click', () => pullTournamentStandings(undefined, false));
-    $('btn-res-sync-now').addEventListener('click', () => pullTournamentStandings(undefined, false));
+    $('btn-res-pull').addEventListener('click', () => applySyncedStandingsToResults({ silent: false }));
+    $('btn-res-sync-now').addEventListener('click', () => applySyncedStandingsToResults({ silent: false }));
     $('btn-res-go-trn').addEventListener('click', () => setActiveWorkspace('tournaments'));
     $('chk-res-autosync').addEventListener('change', (e) => {
       const on = e.target.checked;
@@ -8034,6 +10742,16 @@
       const btn = e.target.closest('button[data-res-jump]');
       if (!btn) return;
       const idx = Number(btn.dataset.resJump);
+      const curD = RESULTS_DESIGNS.find(x => x.id === state.results?.design);
+      const curLay = (state.results?.layoutOverride && state.results.layoutOverride !== 'theme')
+        ? state.results.layoutOverride
+        : (curD?.layout || 'champ-left');
+      if (curLay === 'winner-1p') {
+        commitState({ results: { winnerPlayerIdx: idx } }, true);
+        selectResultsPlayerForFraming(idx, false);
+        toast(`👑 ${tr('Spotlighted player')} → #${idx + 1}`);
+        return;
+      }
       selectResultsPlayerForFraming(resSelectedIdx === idx ? -1 : idx, true);
     });
 
@@ -8314,6 +11032,52 @@
     bindResSeg('seg-top8-viewMode', 'viewMode');
     bindResSeg('seg-res-aspect', 'aspect');
 
+    // Phase 4: 1-Player / Winner Showcase controls
+    bindResSeg('seg-res-winner-comp', 'winnerComposition');
+    bindResTxt('res-winner-badge', 'winnerBadge');
+    bindResTxt('res-winner-tagline', 'winnerTagline');
+    $('res-winner-idx')?.addEventListener('change', (e) => {
+      const idx = Math.max(0, Math.min(7, Number(e.target.value) || 0));
+      commitState({ results: { winnerPlayerIdx: idx } }, true);
+    });
+    const toggleWinner1pMode = (forceExit = false) => {
+      const cur = state.results || {};
+      const curD = RESULTS_DESIGNS.find(x => x.id === cur.design);
+      const curLay = (cur.layoutOverride && cur.layoutOverride !== 'theme') ? cur.layoutOverride : (curD?.layout || 'champ-left');
+      if (forceExit || curLay === 'winner-1p') {
+        // Exit Winner 1P cleanly back to Top 8
+        const nextPatch = { layoutOverride: curD?.layout === 'winner-1p' ? 'champ-left' : 'theme' };
+        if (curD?.layout === 'winner-1p') {
+          nextPatch.design = 'res-evo-gold';
+          nextPatch.layoutOverride = 'theme';
+        }
+        commitState({ results: nextPatch }, true);
+        toast(`🏅 ${tr('Switched back to Top 8 Results')}`);
+      } else {
+        commitState({ results: { viewMode: 'normal', layoutOverride: 'winner-1p' } }, true);
+        toast(`👑 ${tr('1-Player / Winner Showcase active')}`);
+      }
+    };
+    $('btn-res-quick-winner')?.addEventListener('click', () => toggleWinner1pMode(false));
+    $('btn-res-exit-winner')?.addEventListener('click', () => toggleWinner1pMode(true));
+    $('btn-res-winner-art-upload')?.addEventListener('click', () => $('file-res-winner-art')?.click());
+    $('btn-res-winner-art-clear')?.addEventListener('click', () => {
+      commitState({ results: { winnerCustomImage: '' } }, true);
+      toast(`↺ ${tr("Reverted to spotlighted player's character render")}`);
+    });
+    $('file-res-winner-art')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const url = await uploadLocalImage(file, 'vs-art', `winner_${file.name.replace(/\.[^.]+$/, '')}`);
+        commitState({ results: { winnerCustomImage: url } }, true);
+        toast(`🏆 ${tr('Custom winner image applied')}`);
+      } catch (err) {
+        toast(`⚠️ ${err.message}`);
+      }
+      e.target.value = '';
+    });
+
     // Top 8 Element Layout & Framing Studio bindings
     bindResSeg('seg-res-infoAlign', 'infoAlign');
     bindResSeg('seg-res-infoVPos', 'infoVPos');
@@ -8475,23 +11239,28 @@
       toast(`↺ Reset ${t8EditingSlotId.toUpperCase()} back to synced bracket`);
     });
 
-    // Event Logo upload / clear
+    // Event Logo upload / clear / scale
     $('btn-res-logo-upload').addEventListener('click', () => $('file-res-logo').click());
     $('btn-res-logo-clear').addEventListener('click', () => {
-      commitState({ results: { logoUrl: '' } }, true);
-      toast('Results logo override cleared');
+      commitState({ results: { logoUrl: '', logoSource: 'none' } }, true);
+      toast('Results event logo cleared');
     });
     $('file-res-logo').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const url = await uploadLocalImage(file, 'branding', 'results-event-logo');
-        commitState({ results: { logoUrl: url, showLogo: true } }, true);
+        const url = await uploadLocalImage(file, 'logo', file.name || 'results-event-logo');
+        commitState({ results: { logoUrl: url, logoSource: 'manual', showLogo: true } }, true);
         toast('🏷️ Results event logo uploaded');
       } catch (err) {
         toast(`⚠️ ${err.message}`);
       }
       e.target.value = '';
+    });
+    $('rng-res-logoScale')?.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      if ($('val-res-logoScale')) $('val-res-logoScale').textContent = `${v}%`;
+      commitState({ results: { logoScale: v } });
     });
 
     // Game & Art Pack selector
@@ -8541,8 +11310,12 @@
           design: designId,
           visible: cur.visible !== false,
           viewMode: 'normal',
-          aspect: d?.defaultAspect === '4:5' ? '4:5' : '16:9',
+          aspect: ['16:9', '4:5', '1:1', '9:16'].includes(d?.defaultAspect) ? d.defaultAspect : '16:9',
           showTop12: Boolean(d?.defaultTop12),
+          winnerPlayerIdx: Number(cur.winnerPlayerIdx ?? 0) || 0,
+          winnerBadge: cur.winnerBadge !== undefined ? cur.winnerBadge : fresh.winnerBadge,
+          winnerTagline: cur.winnerTagline || '',
+          winnerCustomImage: cur.winnerCustomImage || '',
           game: cur.game || fresh.game,
           pack: cur.pack || fresh.pack,
           title: cur.title !== undefined ? cur.title : fresh.title,
@@ -8584,6 +11357,36 @@
   let bkDesignSearch = '';
   let bkActivePoolIdx = 0;
   let bkActivePtSlot = 'pqf1';
+  // Local Preview Draft for Brackets workspace (Safe Draft vs Instant Live OBS mode)
+  let bkPreviewDraft = null;
+  let bkLiveSyncMode = (() => {
+    try { return localStorage.getItem('fgc_bk_live_mode') === 'live' ? 'live' : 'safe'; } catch { return 'safe'; }
+  })();
+
+  function formatBkViewLabel(bkObj) {
+    const m = bkObj?.mode || 'top8-de';
+    if (m === 'pools-groups') return bkObj?.poolView === 'detail' ? (bkObj?.poolTreeTitle?.split('—')[0]?.trim() || 'Pool') : 'Pools';
+    if (m === 'top16-table') return 'Standings';
+    if (m === 'entrants') return 'Roster';
+    return `Top ${normalizeBkCut(bkObj?.bracketCut || 8)}`;
+  }
+
+  function deriveBracketModeTitle(curBk, mode, cut = 8, poolName = '', poolView = 'overview') {
+    const demoName = trnState.snapshots?.demo?.tournament?.name || '';
+    const rawTitle = String(curBk?.title || '').trim();
+    const stripped = rawTitle
+      .replace(/\s*[—–-]\s*(TOP\s*(?:8|16|32|64)(?:\s*\(DEMO\))?|POOLS?|POOL\s+[A-Z0-9_-]+|STANDINGS|ROSTER|TOURNAMENT\s+ROSTER)\s*$/i, '')
+      .trim();
+    const base = (curBk?.dataOrigin === 'demo' && demoName && (!stripped || /^FGC OPEN CHAMPIONSHIP$/i.test(stripped)))
+      ? demoName.toUpperCase()
+      : (stripped || demoName || String(state.tournament || '').trim() || 'TOURNAMENT').toUpperCase();
+    if (mode === 'pools-groups') {
+      return poolView === 'detail' && poolName ? `${base} — ${String(poolName).toUpperCase()}` : `${base} — POOLS`;
+    }
+    if (mode === 'top16-table') return `${base} — STANDINGS`;
+    if (mode === 'entrants') return `${base} — ROSTER`;
+    return `${base} — TOP ${normalizeBkCut(cut || 8)}`;
+  }
 
   const BK_PT_DEFS = [
     { id: 'pqf1', short: 'PQF 1', label: 'Pool QF 1' },
@@ -8599,21 +11402,91 @@
     { id: 'plf',  short: 'P-LF',  label: 'Pool Losers Final' }
   ];
 
-  function getBracketsState() {
+  function getLiveBracketsState() {
+    const rawOrigin = String(state.brackets?.dataOrigin || '');
+    const keepEmpty = rawOrigin === 'local' || rawOrigin === 'startgg' || rawOrigin === 'challonge';
     return {
       ...DEFAULT_BRACKETS,
       ...(state.brackets || {}),
       customColors: { ...DEFAULT_BRACKETS.customColors, ...(state.brackets?.customColors || {}) },
-      pools: Array.isArray(state.brackets?.pools) && state.brackets.pools.length
-        ? state.brackets.pools
+      pools: Array.isArray(state.brackets?.pools)
+        ? (state.brackets.pools.length || keepEmpty ? state.brackets.pools : structuredClone(DEFAULT_BRACKETS.pools))
         : structuredClone(DEFAULT_BRACKETS.pools),
       poolTreeSlots: (state.brackets?.poolTreeSlots && Object.keys(state.brackets.poolTreeSlots).length)
         ? state.brackets.poolTreeSlots
-        : structuredClone(DEFAULT_BRACKETS.poolTreeSlots),
-      top16Rows: Array.isArray(state.brackets?.top16Rows) && state.brackets.top16Rows.length
-        ? state.brackets.top16Rows
+        : (keepEmpty ? {} : structuredClone(DEFAULT_BRACKETS.poolTreeSlots)),
+      top16Rows: Array.isArray(state.brackets?.top16Rows)
+        ? (state.brackets.top16Rows.length || keepEmpty ? state.brackets.top16Rows : structuredClone(DEFAULT_BRACKETS.top16Rows))
         : structuredClone(DEFAULT_BRACKETS.top16Rows)
     };
+  }
+
+  function getBracketsState() {
+    const live = getLiveBracketsState();
+    if (!bkPreviewDraft?.brackets) return live;
+    return {
+      ...live,
+      ...bkPreviewDraft.brackets,
+      customColors: { ...live.customColors, ...(bkPreviewDraft.brackets.customColors || {}) }
+    };
+  }
+
+  function getEffectiveBracketsPreviewPayload() {
+    if (!bkPreviewDraft) return state;
+    return {
+      ...state,
+      brackets: getBracketsState(),
+      top8: bkPreviewDraft.top8 ? { ...(state.top8 || {}), ...bkPreviewDraft.top8 } : state.top8
+    };
+  }
+
+  function stageBracketsDraft(bkPatch = {}, top8Patch = null) {
+    if (bkLiveSyncMode === 'live') {
+      bkPreviewDraft = null;
+      const shouldAnimate = ('mode' in bkPatch) || ('bracketCut' in bkPatch) || ('poolView' in bkPatch) || ('poolTreePoolId' in bkPatch) || ('bracketTree' in bkPatch);
+      const patch = {
+        brackets: {
+          ...bkPatch,
+          ...(shouldAnimate ? { introNonce: Date.now() } : {})
+        }
+      };
+      if (top8Patch) patch.top8 = top8Patch;
+      commitState(patch, true);
+      return;
+    }
+    const prevBk = bkPreviewDraft?.brackets || {};
+    const prevT8 = bkPreviewDraft?.top8 || null;
+    bkPreviewDraft = {
+      brackets: { ...prevBk, ...bkPatch },
+      top8: top8Patch ? { ...(prevT8 || {}), ...top8Patch } : prevT8
+    };
+    renderBracketsUI();
+    pushPreviewConfig();
+  }
+
+  function setBracketsLiveSyncMode(nextMode, silent = false) {
+    const mode = nextMode === 'live' ? 'live' : 'safe';
+    bkLiveSyncMode = mode;
+    try { localStorage.setItem('fgc_bk_live_mode', mode); } catch {}
+    if (mode === 'live' && bkPreviewDraft) {
+      // Switching to Instant Live immediately syncs any pending preview draft to OBS so Preview === OBS!
+      publishBracketsDraftToObs();
+      if (!silent) toast('⚡ Live Mode ON: current preview sent to OBS — clicks now update OBS immediately');
+      return;
+    }
+    renderBracketsUI();
+    if (!silent) {
+      toast(mode === 'live'
+        ? '⚡ Live Mode ON: Bracket, Pools, Standings & Entrants clicks now update OBS immediately'
+        : '🛡️ Draft Mode ON: browse views in preview safely — OBS only updates when you click Send to OBS');
+    }
+  }
+
+  function discardBracketsDraft(silent = false) {
+    bkPreviewDraft = null;
+    renderBracketsUI();
+    pushPreviewConfig();
+    if (!silent) toast('↺ Preview returned to Live OBS state');
   }
 
   function renderBracketsDesignCards() {
@@ -8715,13 +11588,16 @@
     }
 
     const t16Host = $('bk-top16-list');
+    const stCut = Math.max(8, Math.min(64, Number(bk.standingsCut || 16)));
+    if ($('bk-st-count-badge')) $('bk-st-count-badge').textContent = `(TOP ${stCut})`;
     if (t16Host) {
-      const rows = bk.top16Rows || [];
-      const sig = `${rows.length}:${rows.map(r => r.flag || '').join(',')}`;
+      const rows = (bk.top16Rows || []).slice(0, stCut);
+      const sig = `${stCut}:${rows.length}:${rows.map(r => `${r.place || ''}:${r.name || ''}:${r.flag || ''}`).join('|')}`;
       if (t16Host.dataset.sig !== sig) {
         t16Host.dataset.sig = sig;
         t16Host.innerHTML = rows.map((r, i) => {
           const fItem = r.flag ? FLAGS_MAP[String(r.flag).toUpperCase()] : null;
+          const wlVal = (r.record && String(r.record).trim()) ? String(r.record).trim() : ((r.wins != null && r.losses != null) ? `${r.wins}-${r.losses}` : '');
           return `
           <div class="bk-top16-row" data-t16-row="${i}">
             <input type="text" data-t16f="place" data-ri="${i}" value="${String(r.place ?? (i + 1))}" maxlength="4" />
@@ -8729,17 +11605,329 @@
             <input type="text" data-t16f="name" data-ri="${i}" value="${(r.name || '').replace(/"/g, '&quot;')}" placeholder="Player ${i + 1}" maxlength="28" />
             <button type="button" class="res-mini-flag-btn" data-t16-flag="${i}" title="Pick Country Flag">${fItem ? fItem.svg : '🌍'}</button>
             <input type="text" data-t16f="seed" data-ri="${i}" value="${String(r.seed ?? '').replace(/"/g, '&quot;')}" placeholder="#" maxlength="4" />
-            <input type="text" data-t16f="record" data-ri="${i}" value="${(r.record || '').replace(/"/g, '&quot;')}" placeholder="4-1" maxlength="8" />
+            <input type="text" data-t16f="record" data-ri="${i}" value="${wlVal.replace(/"/g, '&quot;')}" placeholder="4-1" maxlength="8" />
             <select data-t16f="status" data-ri="${i}">
               <option value="winners" ${r.status === 'winners' ? 'selected' : ''}>🟢 Winners</option>
               <option value="losers" ${r.status === 'losers' ? 'selected' : ''}>🟡 Losers</option>
-              <option value="in" ${(!r.status || r.status === 'in') ? 'selected' : ''}>🔵 Active</option>
+              <option value="alive" ${(!r.status || r.status === 'alive' || r.status === 'in') ? 'selected' : ''}>🔵 Active</option>
               <option value="out" ${r.status === 'out' ? 'selected' : ''}>⚪ Out</option>
             </select>
             <input type="text" data-t16f="character" data-ri="${i}" value="${(r.character || '').replace(/"/g, '&quot;')}" placeholder="Char" maxlength="20" />
           </div>`;
         }).join('');
       }
+    }
+  }
+
+  function renderBracketsRosterInspector(bk) {
+    const list = Array.isArray(bk.entrants) ? bk.entrants : [];
+    if ($('bk-roster-count-badge')) $('bk-roster-count-badge').textContent = `(${list.length})`;
+
+    const colsVal = String(bk.rosterColumns || 'auto');
+    if ($('bk-roster-cols')) $('bk-roster-cols').value = colsVal;
+    if ($('bk-roster-cols-ctx')) $('bk-roster-cols-ctx').value = colsVal;
+
+    const sortVal = String(bk.rosterSort || 'seed');
+    if ($('bk-roster-sort')) $('bk-roster-sort').value = sortVal;
+    if ($('bk-roster-sort-ctx')) $('bk-roster-sort-ctx').value = sortVal;
+
+    setIfNotFocused($('bk-roster-search'), bk.rosterSearch || '');
+    if ($('bk-roster-filter-status')) $('bk-roster-filter-status').value = bk.rosterFilterStatus || 'all';
+
+    // Populate unique pool names from live entrants + synced entrants
+    const poolSel = $('bk-roster-filter-pool');
+    if (poolSel) {
+      const poolNames = [...new Set(list.map(e => String(e?.poolName || '').trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const sig = poolNames.join('|');
+      if (poolSel.dataset.sig !== sig) {
+        poolSel.dataset.sig = sig;
+        poolSel.innerHTML = '<option value="">All Pools</option>' + poolNames.map(p =>
+          `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`
+        ).join('');
+      }
+      poolSel.value = bk.rosterFilterPool || '';
+    }
+
+    const syncSeg = (id, val) => {
+      $(id)?.querySelectorAll('button[data-val]').forEach(b => b.classList.toggle('active-chip', String(b.dataset.val) === String(val)));
+    };
+    syncSeg('seg-bk-roster-scroll', bk.rosterScrollMode || 'auto');
+
+    const isPaused = Boolean(bk.rosterScrollPaused);
+    for (const pid of ['btn-bk-roster-pause', 'btn-bk-roster-pause-2']) {
+      if ($(pid)) {
+        $(pid).textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+        $(pid).classList.toggle('active-chip', isPaused);
+      }
+    }
+
+    if ($('rng-bk-roster-speed')) {
+      const sp = Number(bk.rosterScrollSpeed ?? 42);
+      $('rng-bk-roster-speed').value = sp;
+      if ($('val-bk-roster-speed')) $('val-bk-roster-speed').textContent = `${sp} px/s`;
+    }
+    if ($('rng-bk-roster-pstart')) {
+      const ps = Number(bk.rosterScrollPauseStart ?? 3.0);
+      $('rng-bk-roster-pstart').value = ps;
+      if ($('val-bk-roster-pstart')) $('val-bk-roster-pstart').textContent = `${ps.toFixed(1)}s`;
+    }
+    if ($('rng-bk-roster-pend')) {
+      const pe = Number(bk.rosterScrollPauseEnd ?? 3.5);
+      $('rng-bk-roster-pend').value = pe;
+      if ($('val-bk-roster-pend')) $('val-bk-roster-pend').textContent = `${pe.toFixed(1)}s`;
+    }
+
+    if ($('chk-bk-roster-seed')) $('chk-bk-roster-seed').checked = bk.rosterShowSeed !== false;
+    if ($('chk-bk-roster-pool')) $('chk-bk-roster-pool').checked = bk.rosterShowPool !== false;
+    if ($('chk-bk-roster-status')) $('chk-bk-roster-status').checked = bk.rosterShowStatus !== false;
+    if ($('chk-bk-roster-place')) $('chk-bk-roster-place').checked = Boolean(bk.rosterShowPlacement);
+    if ($('chk-bk-roster-compact')) $('chk-bk-roster-compact').checked = Boolean(bk.rosterCompact);
+
+    const syncedEnts = Array.isArray(trnSyncStore?.data?.entrants) ? trnSyncStore.data.entrants.length : 0;
+    if ($('bk-roster-sync-summary')) {
+      const provLabel = trnSyncStore.data?.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+      $('bk-roster-sync-summary').textContent = syncedEnts > 0
+        ? `Synced Layer 1 ready: ${syncedEnts} entrants (${trnSyncStore.data?.tournament?.name || provLabel}) · OBS currently showing ${list.length}P`
+        : `OBS showing ${list.length} entrants · Press Sync Data to load full Start.gg / Challonge roster`;
+    }
+  }
+
+  function renderBracketsContextBar(bk) {
+    const rawMode = bk.mode || 'top8-de';
+    // Treat legacy 'pool-tree' as unified 'pools-groups' in 'detail' view inside the panel UI
+    const mode = rawMode === 'pool-tree' ? 'pools-groups' : rawMode;
+    const poolView = (rawMode === 'pool-tree' || bk.poolView === 'detail') ? 'detail' : 'overview';
+    const effCut = normalizeBkCut(bk.bracketCut || 8);
+    const syncSeg = (id, val) => {
+      $(id)?.querySelectorAll('button[data-val]').forEach(b => b.classList.toggle('active-chip', String(b.dataset.val) === String(val)));
+    };
+    const showCtx = (id, active) => $(id)?.classList.toggle('active', active);
+    showCtx('bk-ctx-bracket', mode === 'top8-de');
+    showCtx('bk-ctx-pools', mode === 'pools-groups');
+    showCtx('bk-ctx-standings', mode === 'top16-table');
+    showCtx('bk-ctx-entrants', mode === 'entrants');
+
+    syncSeg('seg-bk-mode', mode);
+    syncSeg('seg-bk-cut', effCut);
+    syncSeg('seg-bk-side', bk.bracketSide || 'both');
+    syncSeg('seg-bk-pt-side', bk.bracketSide || 'both');
+    syncSeg('seg-bk-pool-view', poolView);
+    syncSeg('seg-bk-st-cut', bk.standingsCut || 16);
+    syncSeg('seg-bk-st-layout', bk.standingsLayout || 'pages');
+    syncSeg('seg-bk-roster-scroll', bk.rosterScrollMode || 'auto');
+    if ($('chk-bk-origin')) $('chk-bk-origin').checked = bk.showOrigin !== false;
+
+    // Live vs Preview Draft status pill & Discard button
+    const hasDraft = Boolean(bkPreviewDraft);
+    const orig = String(bk.dataOrigin || 'demo').toLowerCase();
+    const originEl = $('bk-origin-pill');
+    if (originEl) {
+      originEl.dataset.origin = orig;
+      originEl.classList.toggle('is-draft', hasDraft);
+      originEl.classList.toggle('is-live-instant', bkLiveSyncMode === 'live' && !hasDraft);
+      const provTxt = orig === 'startgg' ? 'START.GG' : orig === 'challonge' ? 'CHALLONGE' : orig === 'manual' ? 'MANUAL' : 'DEMO';
+      originEl.textContent = hasDraft
+        ? `🟡 DRAFT · ${provTxt}`
+        : (bkLiveSyncMode === 'live' ? `🔴 LIVE · ${provTxt}` : `● OBS · ${provTxt}`);
+    }
+    if ($('seg-bk-sync-mode')) {
+      $('seg-bk-sync-mode').querySelectorAll('button[data-val]').forEach(b => {
+        b.classList.toggle('active-chip', b.dataset.val === bkLiveSyncMode);
+      });
+    }
+    if ($('btn-bk-discard-draft')) {
+      $('btn-bk-discard-draft').style.display = hasDraft ? 'inline-flex' : 'none';
+    }
+    if ($('btn-bk-apply-all')) {
+      $('btn-bk-apply-all').style.display = hasDraft ? 'none' : 'inline-flex';
+    }
+
+    const syncedData = trnSyncStore?.data || null;
+    const hasLayer1 = isLayer1Synced(syncedData);
+    const caps = hasLayer1 ? (syncedData.capabilities || null) : null;
+    const availCuts = Array.isArray(caps?.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32];
+    const cutSet = new Set(availCuts);
+    const syncEntCnt = Number(syncedData?.entrantsCount || syncedData?.entrants?.length || 0);
+
+    // Adapt Bracket Cut chips visually to what this tournament actually has!
+    for (const c of [8, 16, 32]) {
+      const isAvail = !caps || cutSet.has(c);
+      const segBtn = $('seg-bk-cut')?.querySelector(`button[data-val="${c}"]`);
+      if (segBtn) {
+        segBtn.classList.toggle('bk-cut-unavail', !isAvail);
+        segBtn.title = isAvail
+          ? (bkLiveSyncMode === 'live'
+            ? `Switch live OBS to Top ${c} Bracket immediately`
+            : `Preview Top ${c} Bracket locally (Live OBS untouched until Send to OBS)`)
+          : `Tournament cuts to Top ${availCuts.join('/')} (${syncEntCnt} entrants) — no dedicated Top ${c} phase`;
+      }
+    }
+
+    const modeLbl = formatBkViewLabel(bk);
+    const liveViewLbl = formatBkViewLabel(state.brackets || {});
+    const applyTopBtn = $('btn-bk-apply-active');
+    if (applyTopBtn) {
+      if (bkLiveSyncMode === 'live' && !hasDraft) {
+        applyTopBtn.style.display = 'none';
+      } else {
+        applyTopBtn.style.display = 'inline-flex';
+        applyTopBtn.textContent = hasDraft ? `🚀 Send ${modeLbl} to OBS` : `✓ ${modeLbl} Live`;
+        applyTopBtn.classList.toggle('is-dirty', hasDraft);
+        applyTopBtn.classList.toggle('is-synced', !hasDraft);
+        applyTopBtn.title = hasDraft
+          ? `Send ${modeLbl} to Live OBS now (OBS currently shows ${liveViewLbl})`
+          : `${modeLbl} is already live in OBS — click to refresh its synced data`;
+      }
+    }
+    const selHint = $('bk-sel-hint');
+    if (selHint) {
+      selHint.classList.toggle('is-draft-mode', hasDraft);
+      selHint.classList.toggle('is-live-mode', bkLiveSyncMode === 'live' && !hasDraft);
+      if (hasDraft) {
+        selHint.textContent = `🟡 Preview Draft: ${modeLbl} (OBS still shows ${liveViewLbl}) — click 🚀 Send ${modeLbl} to OBS, or switch to ⚡ Live above`;
+      } else if (bkLiveSyncMode === 'live') {
+        selHint.textContent = `⚡ Instant Live Mode: every click on Bracket, Pools, Top 8/16/32, Standings or Entrants updates OBS immediately`;
+      } else {
+        selHint.textContent = `🛡️ Draft Mode: preview views safely without interrupting live OBS — switch to ⚡ Live above for instant OBS switching`;
+      }
+    }
+
+    // Populate Phase dropdowns ONLY when genuinely needed (avoid duplicating Top 8/16/32 & Grupos tabs!)
+    const phases = (Array.isArray(syncedData?.phases) && syncedData.phases.length)
+      ? syncedData.phases
+      : ((Array.isArray(bk.availablePhases) && bk.availablePhases.length)
+        ? bk.availablePhases
+        : (trnState.snapshot?.phases || []));
+    const roleTag = (ph) => ph.role === 'finals' ? '★ ' : ph.role === 'pools' ? '📊 ' : ph.role === 'side' ? '⚠ [Side/Redemption] ' : '';
+
+    const elimPhases = phases.filter(p => p.role !== 'pools' && !(Number(p.groupCount || 1) > 1));
+    const poolPhases = phases.filter(p => p.role === 'pools' || Number(p.groupCount || 1) > 1);
+
+    // Show the Elimination Phase dropdown ONLY if there are extra/side/Redemption phases or ambiguous cuts that Top 8/16/32 buttons don't already cover!
+    const elimCutBuckets = elimPhases.map(p => {
+      const n = Number(p.numSeeds || 0);
+      if (n <= 8) return '8';
+      if (n <= 16) return '16';
+      if (n <= 32) return '32';
+      return String(n);
+    });
+    const hasDuplicateCut = new Set(elimCutBuckets).size < elimCutBuckets.length;
+    const hasExtraElimPhase = elimPhases.some(p => p.role === 'side') || hasDuplicateCut || elimPhases.length > 3;
+
+    const populatePhaseSel = (selId, list, autoLabel, curVal, shouldShow) => {
+      const sel = $(selId);
+      if (!sel) return;
+      sel.style.display = shouldShow ? '' : 'none';
+      const sig = `${autoLabel}|${list.map(p => `${p.id}:${p.name}:${p.groupCount || 1}:${p.role || ''}`).join(',')}`;
+      if (sel.dataset.sig !== sig) {
+        sel.dataset.sig = sig;
+        sel.innerHTML = `<option value="">${autoLabel}</option>` + list.map(p => {
+          const cnt = Number(p.groupCount || 1) > 1 ? ` (${p.groupCount} pools)` : (p.numSeeds ? ` (${p.numSeeds}P)` : '');
+          return `<option value="${String(p.id).replace(/"/g, '&quot;')}">${roleTag(p)}${p.name}${cnt}</option>`;
+        }).join('');
+      }
+      sel.value = (shouldShow && curVal && list.some(p => String(p.id) === String(curVal))) ? curVal : '';
+    };
+    populatePhaseSel('bk-phase-select', elimPhases, `Phase: Auto${bk.bracketPhaseName ? ` (${bk.bracketPhaseName})` : ' (Main Finals)'}`, bk.bracketPhaseId || '', hasExtraElimPhase);
+    populatePhaseSel('bk-pools-phase-select', poolPhases, 'Pools Phase: Auto', bk.poolsPhaseId || '', poolPhases.length > 1);
+
+    // Bracket info hint
+    if ($('bk-ctx-bracket-info')) {
+      if (hasLayer1) {
+        const provTag = syncedData.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+        const lcLbl = syncedData.lifecycle?.label || 'SYNCED';
+        const poolFmt = syncedData.pools?.formatLabel ? ` ${syncedData.pools.formatLabel}` : '';
+        const capTag = `Top ${availCuts.join('/')}${caps?.hasPools ? ` · ${caps.poolsCount}${poolFmt} Pools` : ''}`;
+        const sideCnt = syncedData.lifecycle?.excludedSidePhases?.length || 0;
+        const sideNote = sideCnt ? ` · 🛡 ${sideCnt} Redemption/Side excluded` : '';
+        $('bk-ctx-bracket-info').textContent = `Synced (${provTag}): ${syncedData.tournament?.name || provTag} · ${capTag} · ${lcLbl}${sideNote}`;
+      } else if (orig === 'demo') {
+        const demoTitle = trnState.snapshots?.demo?.tournament?.name || 'Demo';
+        $('bk-ctx-bracket-info').textContent = `${demoTitle} · Top 8/16/32 · ${(bk.pools || []).length || 4} Pools`;
+      } else {
+        $('bk-ctx-bracket-info').textContent = bkLiveSyncMode === 'live'
+          ? 'Live Mode active — changes update OBS instantly'
+          : 'Draft Mode active — preview safely before sending to OBS';
+      }
+    }
+
+    // Populate Pool selector dropdowns & show/hide strictly contextual Pools controls!
+    const pools = (bk.pools && bk.pools.length) ? bk.pools : (syncedData?.pools?.list || []);
+    const populatePoolSel = (selId) => {
+      const sel = $(selId);
+      if (!sel) return;
+      const sig = pools.map(p => `${p.id}:${p.name}:${(p.players || []).length}:${p.bracketType || ''}`).join('|');
+      if (sel.dataset.sig !== sig) {
+        sel.dataset.sig = sig;
+        sel.innerHTML = pools.length
+          ? pools.map(p => {
+            const cnt = (p.players || []).length;
+            const bt = String(p.bracketType || '').toUpperCase();
+            const fmt = bt === 'ROUND_ROBIN' ? 'RR' : bt === 'SWISS' ? 'SWISS' : bt === 'SINGLE_ELIMINATION' ? 'SE' : bt === 'DOUBLE_ELIMINATION' ? 'DE' : '';
+            return `<option value="${String(p.id).replace(/"/g, '&quot;')}">${p.name}${cnt ? ` (${cnt}P${fmt ? ` · ${fmt}` : ''})` : ''}</option>`;
+          }).join('')
+          : '<option value="">No pools loaded</option>';
+      }
+      if (bk.poolTreePoolId && pools.some(p => String(p.id) === String(bk.poolTreePoolId))) {
+        sel.value = String(bk.poolTreePoolId);
+      } else if (pools[0]) {
+        sel.value = String(pools[0].id);
+      }
+    };
+    populatePoolSel('bk-pooltree-pool-select');
+    populatePoolSel('bk-pooltree-pool-select-2');
+
+    const selectedPoolObj = pools.find(p => String(p.id) === String(bk.poolTreePoolId)) || pools[0] || null;
+    const selPoolBt = String(selectedPoolObj?.bracketType || bk.poolTreeData?.bracketType || '').toUpperCase();
+    const isSelPoolElim = selPoolBt === 'DOUBLE_ELIMINATION' || selPoolBt === 'SINGLE_ELIMINATION'
+      || (bk.poolTreeData && bk.poolTreeData.type !== 'round-robin' && (bk.poolTreeData.losersRounds?.length > 0));
+
+    if ($('bk-pooltree-pool-select')) $('bk-pooltree-pool-select').style.display = poolView === 'detail' ? '' : 'none';
+    if ($('bk-ctx-pools-pager')) $('bk-ctx-pools-pager').style.display = poolView === 'overview' ? 'inline-flex' : 'none';
+    // NEVER show Winners/Losers filter for Round Robin pools!
+    if ($('seg-bk-pt-side')) $('seg-bk-pt-side').style.display = (poolView === 'detail' && isSelPoolElim) ? 'inline-flex' : 'none';
+
+    // Update Pools, Standings & Entrants readouts
+    const livePools = bk.pools || [];
+    const perPage = Math.max(1, Number(bk.poolsPerPage || 4));
+    const poolPages = Math.max(1, Math.ceil(livePools.length / perPage));
+    const poolPage = Math.min(poolPages - 1, Math.max(0, Number(bk.poolsPage || 0)));
+    if ($('bk-ctx-pool-page')) $('bk-ctx-pool-page').textContent = `Page ${poolPage + 1}/${poolPages}`;
+    if ($('bk-ctx-pools-info')) {
+      const sizes = [...new Set(livePools.map(p => (p.players || []).length).filter(n => n > 0))];
+      const fmtLbl = selectedPoolObj?.formatLabel || syncedData?.pools?.formatLabel || (selPoolBt === 'ROUND_ROBIN' ? 'ROUND ROBIN' : '');
+      const syncedPoolCnt = syncedData?.pools?.list?.length || 0;
+      if (poolView === 'detail' && selectedPoolObj) {
+        $('bk-ctx-pools-info').textContent = `${selectedPoolObj.name} · ${fmtLbl || 'GROUP'} · ${(selectedPoolObj.players || []).length}P`;
+      } else if (livePools.length) {
+        $('bk-ctx-pools-info').textContent = `${fmtLbl ? `${fmtLbl} · ` : ''}${livePools.length} pools${sizes.length ? ` (${sizes.join('/')}P)` : ''}`;
+      } else if (syncedPoolCnt) {
+        $('bk-ctx-pools-info').textContent = `${syncedPoolCnt} pools synced — ready to preview or publish`;
+      } else if (hasLayer1 && caps && !caps.hasPools) {
+        $('bk-ctx-pools-info').textContent = `No separate Pools phase in this tournament (${syncedData.tournament?.name || syncedData.provider.toUpperCase()})`;
+      } else {
+        $('bk-ctx-pools-info').textContent = 'Sync Data above to load tournament pools';
+      }
+    }
+
+    const stCut = Math.max(8, Math.min(64, Number(bk.standingsCut || 16)));
+    const stRows = Math.min(stCut, (bk.top16Rows || []).length);
+    const stPages = stCut <= 16 ? 1 : Math.max(1, Math.ceil(stRows / 16));
+    const stPage = Math.min(stPages - 1, Math.max(0, Number(bk.standingsPage || 0)));
+    if ($('bk-ctx-st-page')) $('bk-ctx-st-page').textContent = `Page ${stPage + 1}/${stPages}`;
+    if ($('bk-ctx-st-pager')) {
+      $('bk-ctx-st-pager').style.display = (bk.standingsLayout !== 'scroll' && stPages > 1) ? 'inline-flex' : 'none';
+    }
+    if ($('bk-ctx-st-status')) {
+      const isFin = bk.standingsStatus === 'final' || bk.lifecycleState === 'completed';
+      $('bk-ctx-st-status').textContent = isFin ? '✓ FINAL STANDINGS' : '● PROVISIONAL STANDINGS';
+    }
+
+    if ($('bk-ctx-entrants-info')) {
+      const liveEnt = Array.isArray(bk.entrants) ? bk.entrants.length : 0;
+      const syncEnt = Array.isArray(syncedData?.entrants) ? syncedData.entrants.length : 0;
+      $('bk-ctx-entrants-info').textContent = `${liveEnt} on OBS${syncEnt ? ` · ${syncEnt} synced ready` : ''}`;
     }
   }
 
@@ -8750,6 +11938,7 @@
       $(id)?.querySelectorAll('button[data-val]').forEach(b => b.classList.toggle('active-chip', b.dataset.val === val));
     };
     syncSeg('seg-bk-mode', bk.mode || 'top8-de');
+    renderBracketsContextBar(bk);
     syncSeg('seg-bk-bgMode', bk.bgMode || 'theme');
     syncSeg('seg-bk-pat', bk.pattern || 'theme');
     syncSeg('seg-bk-patDir', bk.patternDir || 'diag-dr');
@@ -8834,47 +12023,936 @@
     if ($('chk-bk-ticker')) $('chk-bk-ticker').checked = bk.showTicker !== false;
     setIfNotFocused($('bk-tickerText'), bk.tickerText || '');
 
-    const effLogo = bk.logoUrl || state.results?.logoUrl || state.vs?.logoUrl || '';
+    const effLogo = bk.logoSource === 'none'
+      ? ''
+      : (bk.logoUrl || (bk.logoSource === 'manual' ? '' : (state.results?.logoSource === 'none' ? '' : (state.results?.logoUrl || (state.vs?.logoSource === 'none' ? '' : (state.vs?.logoUrl || ''))))));
     const thumb = $('bk-logo-thumb');
     if (thumb) {
       if (effLogo) {
         if (thumb.getAttribute('src') !== effLogo) thumb.src = effLogo;
         thumb.style.display = 'block';
-        if ($('bk-logo-status')) $('bk-logo-status').textContent = bk.logoUrl ? '✅ Custom Brackets Event Logo' : '🔗 Inherited from Connected Tournament / VS';
+        if ($('bk-logo-status')) {
+          $('bk-logo-status').textContent = bk.logoSource === 'manual'
+            ? '🎨 Selected / Custom Brackets Logo'
+            : (bk.logoSource === 'auto' ? '✅ Auto Tournament Event Logo' : '🔗 Inherited from Connected Tournament / VS');
+        }
       } else {
         thumb.style.display = 'none';
-        if ($('bk-logo-status')) $('bk-logo-status').textContent = 'Auto-inherits connected tournament / VS logo';
+        if ($('bk-logo-status')) {
+          $('bk-logo-status').textContent = bk.logoSource === 'none'
+            ? '🚫 Hidden / No Event Logo'
+            : 'Auto-syncs with connected tournament logo';
+        }
       }
     }
-    if ($('btn-bk-logo-clr')) $('btn-bk-logo-clr').style.display = bk.logoUrl ? 'inline-flex' : 'none';
+    if ($('btn-bk-logo-clr')) $('btn-bk-logo-clr').style.display = (bk.logoUrl || bk.logoSource === 'manual') ? 'inline-flex' : 'none';
+    if ($('rng-bk-logoScale')) {
+      $('rng-bk-logoScale').value = bk.logoScale ?? 100;
+      if ($('val-bk-logoScale')) $('val-bk-logoScale').textContent = `${bk.logoScale ?? 100}%`;
+    }
 
     renderTop8BracketEditorUI();
     renderBracketsPoolsEditor(bk);
     renderBracketsPoolTreeAndTop16(bk);
+    renderBracketsRosterInspector(bk);
   }
 
-  async function pullTournamentPools(forceProvider, silent = false) {
+  /* =========================================================================
+     EXPLICIT APPLY ACTIONS — LAYER 1 (trnSyncStore) -> LAYER 2 (Live OBS state)
+     Supports BOTH Start.gg AND Challonge identically.
+     Never overwrites user visual customizations (design, colors, fonts, FX)!
+     ========================================================================= */
+  async function applySyncedBracketToObs(requestedCut = null, phaseIdOverride = undefined) {
+    const cut = normalizeBkCut(requestedCut ?? state.brackets?.bracketCut ?? 8);
+    const synced = trnSyncStore?.data;
+    const reqPhaseId = phaseIdOverride !== undefined ? String(phaseIdOverride || '') : String($('bk-phase-select')?.value || '');
+
+    // Fast-path: consume pre-synced Capa 1 data directly (Start.gg OR Challonge) with ZERO extra API calls!
+    const slice = synced?.bracket?.byCut?.[cut] || synced?.bracket?.byCut?.[String(cut)] || synced?.bracket;
+    const phaseMatchesSynced = !reqPhaseId || (slice && String(slice.selectedPhaseId || '') === reqPhaseId);
+    if (isLayer1Synced(synced) && slice && phaseMatchesSynced) {
+      const lc = synced.lifecycle || {};
+      const caps = synced.capabilities || {};
+      const availCuts = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32];
+      const cutAvailable = availCuts.includes(cut);
+      const entCnt = Number(synced.entrantsCount || synced.entrants?.length || 0);
+      const notice = !cutAvailable && entCnt > 0
+        ? `Tournament has ${entCnt} entrants — showing available structure (recommended: Top ${Math.max(...availCuts)})`
+        : '';
+      const bkPatch = {
+        mode: 'top8-de',
+        bracketCut: cut,
+        bracketPhaseId: reqPhaseId || String(slice.selectedPhaseId || ''),
+        bracketPhaseName: slice.selectedPhaseName || '',
+        bracketTree: slice.bracketTree || null,
+        availablePhases: Array.isArray(synced.phases) ? synced.phases : (state.brackets?.availablePhases || []),
+        dataOrigin: synced.provider,
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
+        lifecycleState: lc.state || '',
+        standingsStatus: lc.standingsStatus || 'provisional',
+        bracketNotice: notice,
+        introNonce: Date.now(),
+        ...buildAutoLogoPatchForSurface(state.brackets, synced)
+      };
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — TOP ${cut}`;
+      if (synced.selectedEventName || slice.selectedPhaseName) {
+        bkPatch.subtitle = [synced.selectedEventName, slice.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
+      }
+      const top8Slots = synced.bracket?.byCut?.[8]?.slots || synced.bracket?.byCut?.['8']?.slots || slice.slots || synced.bracket?.slots || {};
+      const patch = {
+        top8: {
+          sourceSlots: top8Slots,
+          lastBracketSyncAt: synced.syncedAt || Date.now()
+        },
+        brackets: bkPatch
+      };
+      commitState(patch, true);
+      const sideCnt = lc.excludedSidePhases?.length || 0;
+      const sideTxt = sideCnt ? ` · 🛡 ${sideCnt} Redemption/Side excluded` : '';
+      const provTag = synced.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+      toast(`🏆 Applied Synced Top ${cut} Bracket to OBS (${synced.tournament?.name || provTag}${sideTxt})`);
+      return true;
+    }
+
+    // Fallback: user picked a custom non-synced phase, or Demo without Layer 1 sync
+    const prov = synced?.provider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider;
+    if (!prov) {
+      toast('⚠️ Press Sync Data first (or click ⚡ Demo to test offline)');
+      return false;
+    }
+    await pullTournamentBracket(prov, false, null, { cut, phaseId: reqPhaseId, switchToBracket: true });
+    return true;
+  }
+
+  async function applySyncedPoolsToObs(phaseIdOverride = undefined) {
+    const synced = trnSyncStore?.data;
+    const reqPhaseId = phaseIdOverride !== undefined ? String(phaseIdOverride || '') : String($('bk-pools-phase-select')?.value || '');
+    const syncedPools = synced?.pools;
+    const phaseMatchesSynced = !reqPhaseId || (syncedPools && String(syncedPools.selectedPhaseId || '') === reqPhaseId);
+
+    if (isLayer1Synced(synced) && phaseMatchesSynced) {
+      if (!Array.isArray(syncedPools?.list) || syncedPools.list.length === 0) {
+        toast(`ℹ️ This tournament (${synced.tournament?.name || synced.provider.toUpperCase()}) has no separate Pools / Group Stage phase`);
+        return false;
+      }
+      const lc = synced.lifecycle || {};
+      const bkPatch = {
+        mode: 'pools-groups',
+        pools: syncedPools.list,
+        poolsPhaseId: reqPhaseId || String(syncedPools.selectedPhaseId || ''),
+        poolsPage: 0,
+        availablePhases: Array.isArray(synced.phases) ? synced.phases : (state.brackets?.availablePhases || []),
+        poolTreePoolId: syncedPools.poolTreePoolId || syncedPools.list[0]?.id || '',
+        poolTreeTitle: syncedPools.poolTreeTitle || '',
+        poolTreeData: syncedPools.poolTreeData || null,
+        dataOrigin: synced.provider,
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
+        lifecycleState: lc.state || '',
+        standingsStatus: lc.standingsStatus || 'provisional',
+        introNonce: Date.now(),
+        ...buildAutoLogoPatchForSurface(state.brackets, synced)
+      };
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — POOLS`;
+      if (synced.selectedEventName) bkPatch.subtitle = synced.selectedEventName.toUpperCase();
+      commitState({ brackets: bkPatch }, true);
+      const sizes = [...new Set(syncedPools.list.map(p => (p.players || []).length).filter(n => n > 0))];
+      toast(`📊 Applied ${syncedPools.list.length} Synced Pools${sizes.length ? ` (${sizes.join('/')}P)` : ''} to OBS (${synced.provider.toUpperCase()})`);
+      return true;
+    }
+
+    const prov = synced?.provider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider;
+    if (!prov) {
+      toast('⚠️ Press Sync Data first (or click ⚡ Demo to test offline)');
+      return false;
+    }
+    await pullTournamentPools(prov, false, { phaseId: reqPhaseId, switchToPools: true });
+    return true;
+  }
+
+  async function applySyncedPoolTreeToObs(poolId = '', switchToTree = true) {
+    const synced = trnSyncStore?.data;
+    const bk = getBracketsState();
+    const effPoolId = String(poolId || $('bk-pooltree-pool-select')?.value || bk.poolTreePoolId || synced?.pools?.poolTreePoolId || '').trim();
+    const cachedTree = effPoolId && synced?.pools?.treesByPoolId?.[effPoolId];
+    const cachedPool = effPoolId && synced?.pools?.list?.find(p => String(p.id) === effPoolId);
+
+    if (isLayer1Synced(synced) && cachedTree && cachedPool) {
+      const lc = synced.lifecycle || {};
+      const bkPatch = {
+        poolTreePoolId: effPoolId,
+        poolTreeTitle: `${cachedPool.name} — ${cachedPool.subtitle || 'POOLS'}`,
+        poolTreeData: cachedTree,
+        dataOrigin: synced.provider,
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
+        lifecycleState: lc.state || '',
+        introNonce: Date.now(),
+        ...buildAutoLogoPatchForSurface(state.brackets, synced)
+      };
+      if (switchToTree) bkPatch.mode = 'pool-tree';
+      commitState({ brackets: bkPatch }, true);
+      toast(`🌿 Applied Synced Pool Tree: ${bkPatch.poolTreeTitle}`);
+      return true;
+    }
+
+    await pullSinglePoolTree(effPoolId, false, switchToTree);
+    return true;
+  }
+
+  async function applySyncedStandingsToObs() {
+    const synced = trnSyncStore?.data;
+    if (isLayer1Synced(synced) && Array.isArray(synced.standings?.rows) && synced.standings.rows.length > 0) {
+      const lc = synced.lifecycle || {};
+      const stStatus = lc.standingsStatus || (synced.standings.isCompleted ? 'final' : 'provisional');
+      const bkPatch = {
+        mode: 'top16-table',
+        top16Rows: synced.standings.rows,
+        standingsPage: 0,
+        standingsStatus: stStatus,
+        lifecycleState: lc.state || '',
+        dataOrigin: synced.provider,
+        introNonce: Date.now(),
+        ...buildAutoLogoPatchForSurface(state.brackets, synced)
+      };
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — STANDINGS`;
+      if (synced.selectedEventName) bkPatch.subtitle = synced.selectedEventName.toUpperCase();
+      commitState({ brackets: bkPatch }, true);
+      toast(`📋 Applied ${synced.standings.rows.length} ${stStatus === 'final' ? 'Final' : 'Provisional'} Standings to OBS (${synced.provider.toUpperCase()})`);
+      return true;
+    }
+
+    const prov = synced?.provider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider;
+    if (!prov) {
+      toast('⚠️ Press Sync Data first (or click ⚡ Demo to test offline)');
+      return false;
+    }
+    await pullTournamentStandingsForBrackets(prov, false, { switchToStandings: true });
+    return true;
+  }
+
+  async function applySyncedEntrantsToObs() {
+    const synced = trnSyncStore?.data;
+    if (isLayer1Synced(synced) && Array.isArray(synced.entrants) && synced.entrants.length > 0) {
+      const lc = synced.lifecycle || {};
+      const bkPatch = {
+        mode: 'entrants',
+        entrants: synced.entrants,
+        rosterFilterPool: '',
+        dataOrigin: synced.provider,
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
+        lifecycleState: lc.state || '',
+        standingsStatus: lc.standingsStatus || 'provisional',
+        introNonce: Date.now(),
+        ...buildAutoLogoPatchForSurface(state.brackets, synced)
+      };
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — ROSTER`;
+      if (synced.selectedEventName) bkPatch.subtitle = `${synced.selectedEventName.toUpperCase()} · ${synced.entrants.length} ENTRANTS`;
+      commitState({ brackets: bkPatch }, true);
+      toast(`👥 Applied full Tournament Roster (${synced.entrants.length} entrants · ${synced.provider.toUpperCase()}) to OBS`);
+      return true;
+    }
+
+    if (!isHttp) return toast('Start the local server first (Start_Scorebar.bat)');
+    const prov = synced?.provider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider;
+    if (!prov) {
+      toast('⚠️ Press Sync Data first (or use Demo Roster buttons to test)');
+      return false;
+    }
+    const btn = $('btn-bk-apply-entrants');
+    const orig = btn?.textContent || '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Loading...'; }
+    try {
+      const resp = await fetch('/api/tournament/entrants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: prov,
+          eventId: trnState.snapshot?.selectedEventId || undefined,
+          demoGame: prov === 'demo' ? (state.vs?.game || getSelectedDemoGame()) : undefined
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Could not load entrants roster');
+      const list = Array.isArray(data.entrants) ? data.entrants : [];
+      const bkPatch = {
+        mode: 'entrants',
+        entrants: list,
+        rosterFilterPool: '',
+        dataOrigin: data.provider || prov,
+        lifecycleState: data.lifecycle?.state || state.brackets?.lifecycleState || '',
+        introNonce: Date.now()
+      };
+      if (data.tournamentName) bkPatch.title = `${data.tournamentName.toUpperCase()} — ROSTER`;
+      if (data.eventName) bkPatch.subtitle = `${data.eventName.toUpperCase()} · ${list.length} ENTRANTS`;
+      commitState({ brackets: bkPatch }, true);
+      toast(`👥 Applied Tournament Roster (${list.length} entrants · ${(data.provider || prov).toUpperCase()}) to OBS`);
+      return true;
+    } catch (err) {
+      toast(`⚠️ ${err.message}`);
+      return false;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+  }
+
+  // Atomic Explicit Apply of ALL synced tournament views into Brackets OBS (preserves 100% of visual styles!)
+  async function applyAllSyncedViewsToBracketsObs() {
+    const synced = trnSyncStore?.data;
+    if (!isLayer1Synced(synced)) {
+      const isDemoActive = trnState.activeLiveProvider === 'demo' || Boolean(trnState.snapshots?.demo) || getBracketsState().dataOrigin === 'demo';
+      if (isDemoActive && isHttp) {
+        try {
+          const curBk = getBracketsState();
+          const cut = normalizeBkCut(curBk.bracketCut || 8);
+          const demoGame = trnState.snapshots?.demo?.demoGame || state.vs?.game || getSelectedDemoGame();
+          const [bkRes, poolsRes, entRes] = await Promise.all([
+            fetch('/api/tournament/bracket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'demo', cut, demoGame }) }).then(r => r.json()),
+            fetch('/api/tournament/pools', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'demo', demoGame }) }).then(r => r.json()),
+            fetch('/api/tournament/entrants', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'demo', count: 64, demoGame }) }).then(r => r.json())
+          ]);
+          const mode = curBk.mode || 'top8-de';
+          const poolView = curBk.poolView || 'overview';
+          const poolsList = Array.isArray(poolsRes.pools) ? poolsRes.pools : [];
+          const targetPool = poolsList.find(p => String(p.id) === String(curBk.poolTreePoolId)) || poolsList[0] || null;
+          bkPreviewDraft = null;
+          commitState({
+            ...(bkRes.slots ? { top8: { sourceSlots: { ...bkRes.slots, __replace: true }, lastBracketSyncAt: Date.now() } } : {}),
+            brackets: {
+              mode,
+              poolView,
+              bracketCut: cut,
+              bracketPhaseId: '',
+              bracketPhaseName: bkRes.selectedPhaseName || `Top ${cut} Finals`,
+              bracketTree: bkRes.bracketTree || null,
+              pools: poolsList,
+              poolsPage: 0,
+              poolTreePoolId: targetPool?.id || poolsRes.poolTreePoolId || '',
+              poolTreeTitle: targetPool ? `${targetPool.name} — ${targetPool.subtitle || 'POOLS'}` : (poolsRes.poolTreeTitle || ''),
+              poolTreeData: poolsRes.poolTreeData || null,
+              top16Rows: Array.isArray(poolsRes.top16Rows) ? poolsRes.top16Rows : [],
+              standingsPage: 0,
+              standingsStatus: 'provisional',
+              entrants: Array.isArray(entRes.entrants) ? entRes.entrants : [],
+              rosterFilterPool: '',
+              dataOrigin: 'demo',
+              lifecycleState: 'finals_live',
+              title: deriveBracketModeTitle({ ...curBk, dataOrigin: 'demo' }, mode, cut, targetPool?.name || '', poolView),
+              introNonce: Date.now()
+            }
+          }, true);
+          toast(`↻ Updated ALL Demo views in OBS (Top 8/16/32 · ${poolsList.length} Pools · ${(poolsRes.top16Rows || []).length} Standings · ${(entRes.entrants || []).length} Entrants)`);
+          return true;
+        } catch (err) {
+          toast(`⚠️ ${err.message}`);
+          return false;
+        }
+      }
+      toast('⚠️ Press Sync Data above first (Start.gg, Challonge or Demo)');
+      return false;
+    }
+    const caps = synced.capabilities || {};
+    const availCuts = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8];
+    const curCut = normalizeBkCut(state.brackets?.bracketCut || 8);
+    const chosenCut = availCuts.includes(curCut) ? curCut : availCuts[availCuts.length - 1];
+    const activeSlice = synced.bracket?.byCut?.[chosenCut] || synced.bracket?.byCut?.[String(chosenCut)] || synced.bracket || {};
+    const top8Slots = synced.bracket?.byCut?.[8]?.slots || synced.bracket?.byCut?.['8']?.slots || activeSlice.slots || synced.bracket?.slots || {};
+    const syncedPools = Array.isArray(synced.pools?.list) ? synced.pools.list : [];
+    const firstPoolId = synced.pools?.poolTreePoolId || syncedPools[0]?.id || '';
+    const firstPoolTree = (firstPoolId && synced.pools?.treesByPoolId?.[firstPoolId]) || synced.pools?.poolTreeData || null;
+    const lc = synced.lifecycle || {};
+    const stStatus = lc.standingsStatus || (synced.standings?.isCompleted ? 'final' : 'provisional');
+
+    const bkPatch = {
+      bracketCut: chosenCut,
+      bracketPhaseId: String(activeSlice.selectedPhaseId || ''),
+      bracketPhaseName: activeSlice.selectedPhaseName || '',
+      bracketTree: activeSlice.bracketTree || null,
+      availablePhases: Array.isArray(synced.phases) ? synced.phases : [],
+      pools: syncedPools,
+      poolsPhaseId: String(synced.pools?.selectedPhaseId || ''),
+      poolsPage: 0,
+      poolTreePoolId: syncedPools.length ? firstPoolId : '',
+      poolTreeTitle: syncedPools.length ? (synced.pools?.poolTreeTitle || (syncedPools[0] ? `${syncedPools[0].name} — POOLS` : '')) : '',
+      poolTreeData: syncedPools.length ? firstPoolTree : null,
+      top16Rows: Array.isArray(synced.standings?.rows) ? synced.standings.rows : [],
+      standingsPage: 0,
+      standingsStatus: stStatus,
+      entrants: Array.isArray(synced.entrants) ? synced.entrants : [],
+      rosterFilterPool: '',
+      dataOrigin: synced.provider,
+      lifecycleState: lc.state || '',
+      bracketNotice: '',
+      introNonce: Date.now(),
+      ...buildAutoLogoPatchForSurface(getBracketsState(), synced)
+    };
+    if (synced.tournament?.name) {
+      const m = state.brackets?.mode || 'top8-de';
+      const suffix = m === 'pools-groups' ? 'POOLS' : m === 'top16-table' ? 'STANDINGS' : m === 'entrants' ? 'ROSTER' : `TOP ${chosenCut}`;
+      bkPatch.title = `${synced.tournament.name.toUpperCase()} — ${suffix}`;
+    }
+    if (synced.selectedEventName) {
+      bkPatch.subtitle = synced.selectedEventName.toUpperCase();
+    }
+
+    bkPreviewDraft = null;
+    commitState({
+      top8: {
+        sourceSlots: top8Slots,
+        lastBracketSyncAt: synced.syncedAt || Date.now()
+      },
+      brackets: bkPatch
+    }, true);
+
+    const parts = [
+      `Top ${availCuts.join('/')}`,
+      syncedPools.length ? `${syncedPools.length} Pools` : 'No Pools',
+      `${bkPatch.top16Rows.length} Standings`,
+      `${bkPatch.entrants.length} Entrants`
+    ];
+    toast(`🚀 Published ALL synced views to OBS (${synced.provider.toUpperCase()}): ${parts.join(' · ')} — styles preserved`);
+    return true;
+  }
+
+  /* =========================================================================
+     SAFE PREVIEW DRAFT STAGING (Section 9 — Live OBS Stays 100% Untouched!)
+     Browsing Bracket / Top 8 / 16 / 32 / Pools / Single Pool / Standings / Entrants / Demo
+     updates `bkPreviewDraft` locally and previews in `bracketsPreviewFrame` ONLY.
+     ========================================================================= */
+  async function stageBracketPreview(requestedCut = null, phaseIdOverride = undefined) {
+    const curBk = getBracketsState();
+    const cut = normalizeBkCut(requestedCut ?? curBk.bracketCut ?? 8);
+    const synced = trnSyncStore?.data;
+    const reqPhaseId = phaseIdOverride !== undefined ? String(phaseIdOverride || '') : '';
+
+    // 1. Fast-path from Layer 1 synced store (Start.gg or Challonge) — ZERO API calls, ZERO OBS writes!
+    const slice = synced?.bracket?.byCut?.[cut] || synced?.bracket?.byCut?.[String(cut)] || synced?.bracket;
+    const phaseMatchesSynced = !reqPhaseId || (slice && String(slice.selectedPhaseId || '') === reqPhaseId);
+    if (isLayer1Synced(synced) && slice && phaseMatchesSynced) {
+      const lc = synced.lifecycle || {};
+      const caps = synced.capabilities || {};
+      const availCuts = Array.isArray(caps.availableCuts) && caps.availableCuts.length ? caps.availableCuts.map(Number) : [8, 16, 32];
+      const cutAvailable = availCuts.includes(cut);
+      const entCnt = Number(synced.entrantsCount || synced.entrants?.length || 0);
+      const notice = !cutAvailable && entCnt > 0
+        ? `Tournament cuts to Top ${availCuts.join('/')} (${entCnt} entrants) — showing closest phase (${slice.selectedPhaseName || 'Main Bracket'})`
+        : '';
+      const bkPatch = {
+        mode: 'top8-de',
+        bracketCut: cut,
+        bracketPhaseId: reqPhaseId || String(slice.selectedPhaseId || ''),
+        bracketPhaseName: slice.selectedPhaseName || '',
+        bracketTree: slice.bracketTree || null,
+        availablePhases: Array.isArray(synced.phases) ? synced.phases : (curBk.availablePhases || []),
+        dataOrigin: synced.provider,
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
+        lifecycleState: lc.state || '',
+        standingsStatus: lc.standingsStatus || 'provisional',
+        bracketNotice: notice,
+        ...buildAutoLogoPatchForSurface(curBk, synced)
+      };
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — TOP ${cut}`;
+      if (synced.selectedEventName || slice.selectedPhaseName) {
+        bkPatch.subtitle = [synced.selectedEventName, slice.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
+      }
+      const top8Slots = synced.bracket?.byCut?.[8]?.slots || synced.bracket?.byCut?.['8']?.slots || slice.slots || synced.bracket?.slots || {};
+      stageBracketsDraft(bkPatch, { sourceSlots: top8Slots, lastBracketSyncAt: synced.syncedAt || Date.now() });
+      return true;
+    }
+
+    // 2. Fallback: operator selected a custom non-synced phase or Demo -> fetch into Preview Draft ONLY (NEVER commitState!)
+    if (!isHttp) {
+      stageBracketsDraft({ mode: 'top8-de', bracketCut: cut });
+      return true;
+    }
+    const prov = (curBk.dataOrigin === 'demo' && !isLayer1Synced(synced))
+      ? 'demo'
+      : (synced?.provider || trnState.snapshot?.provider || trnState.activeLiveProvider || 'demo');
+    try {
+      const resp = await fetch('/api/tournament/bracket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: prov,
+          cut,
+          phaseId: reqPhaseId || undefined,
+          eventId: trnState.snapshot?.selectedEventId || undefined,
+          demoGame: prov === 'demo' ? (state.vs?.game || getSelectedDemoGame()) : undefined
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Could not load bracket preview');
+      const bkPatch = {
+        mode: 'top8-de',
+        bracketCut: cut,
+        bracketPhaseId: String(data.selectedPhaseId || reqPhaseId || ''),
+        bracketPhaseName: data.selectedPhaseName || '',
+        bracketTree: data.bracketTree || null,
+        availablePhases: Array.isArray(data.phases) && data.phases.length ? data.phases : (curBk.availablePhases || []),
+        dataOrigin: data.provider || prov,
+        bracketNotice: ''
+      };
+      if (data.tournamentName && (data.provider || prov) !== 'demo') bkPatch.title = `${data.tournamentName.toUpperCase()} — TOP ${cut}`;
+      else bkPatch.title = deriveBracketModeTitle({ ...curBk, dataOrigin: bkPatch.dataOrigin }, 'top8-de', cut);
+      if (data.eventName || data.selectedPhaseName) {
+        bkPatch.subtitle = [data.eventName, data.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
+      }
+      stageBracketsDraft(bkPatch, data.slots ? { sourceSlots: data.slots, lastBracketSyncAt: Date.now() } : null);
+      return true;
+    } catch (err) {
+      toast(`⚠️ ${err.message}`);
+      return false;
+    }
+  }
+
+  async function stagePoolsPreview(poolView = 'overview', poolIdOverride = '', phaseIdOverride = undefined) {
+    const curBk = getBracketsState();
+    const synced = trnSyncStore?.data;
+    const reqPhaseId = phaseIdOverride !== undefined ? String(phaseIdOverride || '') : '';
+    const syncedPools = synced?.pools;
+    const phaseMatchesSynced = !reqPhaseId || (syncedPools && String(syncedPools.selectedPhaseId || '') === reqPhaseId);
+
+    // 1. Fast-path from Layer 1 synced Pools (Start.gg or Challonge)
+    if (isLayer1Synced(synced) && phaseMatchesSynced && Array.isArray(syncedPools?.list) && syncedPools.list.length > 0) {
+      const effPoolId = String(poolIdOverride || curBk.poolTreePoolId || syncedPools.poolTreePoolId || syncedPools.list[0]?.id || '');
+      const cachedPool = syncedPools.list.find(p => String(p.id) === effPoolId) || syncedPools.list[0];
+      let treeData = (cachedPool && syncedPools.treesByPoolId?.[cachedPool.id]) || syncedPools.poolTreeData || null;
+
+      // Lazy load detail for pools beyond the initial 16 hydrated groups (into Preview Draft ONLY!)
+      if (poolView === 'detail' && cachedPool && !treeData && isHttp) {
+        try {
+          const r = await fetch('/api/tournament/pool-tree', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              provider: synced.provider,
+              poolId: cachedPool.id,
+              displayIdentifier: cachedPool.displayIdentifier || cachedPool.name?.replace(/^POOL\s*/i, '') || '',
+              phaseName: cachedPool.phaseName || cachedPool.subtitle || 'POOLS',
+              bracketType: cachedPool.bracketType || ''
+            })
+          });
+          const d = await r.json();
+          if (r.ok && d.poolTreeData) treeData = d.poolTreeData;
+        } catch {}
+      }
+
+      const lc = synced.lifecycle || {};
+      const bkPatch = {
+        mode: 'pools-groups',
+        poolView: poolView === 'detail' ? 'detail' : 'overview',
+        pools: syncedPools.list,
+        poolsPhaseId: reqPhaseId || String(syncedPools.selectedPhaseId || ''),
+        poolsPage: poolView === 'overview' ? Number(curBk.poolsPage || 0) : 0,
+        availablePhases: Array.isArray(synced.phases) ? synced.phases : (curBk.availablePhases || []),
+        poolTreePoolId: cachedPool?.id || '',
+        poolTreeTitle: cachedPool ? `${cachedPool.name} — ${cachedPool.phaseName || cachedPool.subtitle || 'POOLS'}` : '',
+        poolTreeData: treeData,
+        dataOrigin: synced.provider,
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
+        lifecycleState: lc.state || '',
+        standingsStatus: lc.standingsStatus || 'provisional',
+        ...buildAutoLogoPatchForSurface(curBk, synced)
+      };
+      if (synced.tournament?.name) {
+        bkPatch.title = poolView === 'detail' && cachedPool
+          ? `${synced.tournament.name.toUpperCase()} — ${cachedPool.name.toUpperCase()}`
+          : `${synced.tournament.name.toUpperCase()} — POOLS`;
+      }
+      if (synced.selectedEventName) {
+        const fmt = cachedPool?.formatLabel || syncedPools.formatLabel || '';
+        bkPatch.subtitle = [synced.selectedEventName, syncedPools.selectedPhaseName, fmt].filter(Boolean).join(' · ').toUpperCase();
+      }
+      stageBracketsDraft(bkPatch);
+      return true;
+    }
+
+    // 2. If synced tournament explicitly has NO pools, show honest empty pools state in preview (don't fake Demo pools!)
+    if (isLayer1Synced(synced) && phaseMatchesSynced && (!syncedPools?.list || syncedPools.list.length === 0)) {
+      stageBracketsDraft({
+        mode: 'pools-groups',
+        poolView: 'overview',
+        pools: [],
+        poolTreeData: null,
+        dataOrigin: synced.provider,
+        title: `${(synced.tournament?.name || 'TOURNAMENT').toUpperCase()} — POOLS`,
+        subtitle: `${(synced.selectedEventName || '').toUpperCase()} · NO SEPARATE POOLS PHASE`,
+        ...buildAutoLogoPatchForSurface(curBk, synced)
+      });
+      return false;
+    }
+
+    // 3. Fallback: custom phase or Demo pools into Preview Draft ONLY
+    if (reqPhaseId && isHttp) {
+      const prov = synced?.provider || trnState.snapshot?.provider || 'demo';
+      try {
+        const resp = await fetch('/api/tournament/pools', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: prov, eventId: trnState.snapshot?.selectedEventId || undefined, phaseId: reqPhaseId })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          stageBracketsDraft({
+            mode: 'pools-groups',
+            poolView: poolView === 'detail' ? 'detail' : 'overview',
+            pools: Array.isArray(data.pools) ? data.pools : [],
+            poolsPhaseId: reqPhaseId,
+            poolsPage: 0,
+            poolTreePoolId: data.poolTreePoolId || data.pools?.[0]?.id || '',
+            poolTreeTitle: data.poolTreeTitle || '',
+            poolTreeData: data.poolTreeData || null,
+            dataOrigin: data.provider || prov
+          });
+          return true;
+        }
+      } catch {}
+    }
+
+    // Simple local view switch over currently loaded pools (e.g. Demo pools)
+    const curPools = curBk.pools || [];
+    const targetPool = (poolIdOverride && curPools.find(p => String(p.id) === String(poolIdOverride)))
+      || curPools.find(p => String(p.id) === String(curBk.poolTreePoolId))
+      || curPools[0]
+      || null;
+    let treeData = curBk.poolTreeData || null;
+    if (poolView === 'detail' && targetPool && isHttp && (!treeData || String(treeData.poolId || '') !== String(targetPool.id))) {
+      try {
+        const prov = String(targetPool.id).startsWith('pool-') ? 'demo' : (curBk.dataOrigin || 'demo');
+        const r = await fetch('/api/tournament/pool-tree', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: prov, poolId: targetPool.id, demoGame: prov === 'demo' ? (state.vs?.game || getSelectedDemoGame()) : undefined })
+        });
+        const d = await r.json();
+        if (r.ok && d.poolTreeData) treeData = d.poolTreeData;
+      } catch {}
+    }
+    stageBracketsDraft({
+      mode: 'pools-groups',
+      poolView: poolView === 'detail' ? 'detail' : 'overview',
+      poolTreePoolId: targetPool?.id || curBk.poolTreePoolId || '',
+      poolTreeTitle: targetPool ? `${targetPool.name} — ${targetPool.subtitle || 'POOLS'}` : curBk.poolTreeTitle,
+      poolTreeData: treeData,
+      title: deriveBracketModeTitle(curBk, 'pools-groups', curBk.bracketCut || 8, targetPool?.name || '', poolView === 'detail' ? 'detail' : 'overview')
+    });
+    return true;
+  }
+
+  function stageStandingsPreview() {
+    const synced = trnSyncStore?.data;
+    if (isLayer1Synced(synced) && Array.isArray(synced.standings?.rows) && synced.standings.rows.length > 0) {
+      const lc = synced.lifecycle || {};
+      const stStatus = lc.standingsStatus || (synced.standings.isCompleted ? 'final' : 'provisional');
+      const bkPatch = {
+        mode: 'top16-table',
+        top16Rows: synced.standings.rows,
+        standingsPage: 0,
+        standingsStatus: stStatus,
+        lifecycleState: lc.state || '',
+        dataOrigin: synced.provider,
+        ...buildAutoLogoPatchForSurface(getBracketsState(), synced)
+      };
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — STANDINGS`;
+      if (synced.selectedEventName) bkPatch.subtitle = synced.selectedEventName.toUpperCase();
+      stageBracketsDraft(bkPatch);
+      return true;
+    }
+    const curBk = getBracketsState();
+    stageBracketsDraft({
+      mode: 'top16-table',
+      title: deriveBracketModeTitle(curBk, 'top16-table', curBk.bracketCut || 8)
+    });
+    return true;
+  }
+
+  function stageEntrantsPreview() {
+    const synced = trnSyncStore?.data;
+    if (isLayer1Synced(synced) && Array.isArray(synced.entrants) && synced.entrants.length > 0) {
+      const lc = synced.lifecycle || {};
+      const bkPatch = {
+        mode: 'entrants',
+        entrants: synced.entrants,
+        rosterFilterPool: '',
+        dataOrigin: synced.provider,
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
+        lifecycleState: lc.state || '',
+        standingsStatus: lc.standingsStatus || 'provisional',
+        ...buildAutoLogoPatchForSurface(getBracketsState(), synced)
+      };
+      if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — ROSTER`;
+      if (synced.selectedEventName) bkPatch.subtitle = `${synced.selectedEventName.toUpperCase()} · ${synced.entrants.length} ENTRANTS`;
+      stageBracketsDraft(bkPatch);
+      return true;
+    }
+    const curBk = getBracketsState();
+    stageBracketsDraft({
+      mode: 'entrants',
+      title: deriveBracketModeTitle(curBk, 'entrants', curBk.bracketCut || 8)
+    });
+    return true;
+  }
+
+  async function stageDemoBracketsPreview() {
+    if (!isHttp) return toast('Start the local server first (Start_Scorebar.bat)');
+    const curBk = getBracketsState();
+    const cut = normalizeBkCut(curBk.bracketCut || 8);
+    const mode = curBk.mode || 'top8-de';
+    const poolView = curBk.poolView || 'overview';
+    const demoGame = trnState.snapshots?.demo?.demoGame || state.vs?.game || getSelectedDemoGame();
+    try {
+      const [bkRes, poolsRes, entRes] = await Promise.all([
+        fetch('/api/tournament/bracket', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'demo', cut, demoGame })
+        }).then(r => r.json()),
+        fetch('/api/tournament/pools', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'demo', demoGame })
+        }).then(r => r.json()),
+        fetch('/api/tournament/entrants', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'demo', count: 64, demoGame })
+        }).then(r => r.json())
+      ]);
+      const demoTitleBase = (trnState.snapshots?.demo?.tournament?.name || `DEMO TOURNAMENT — ${(entRes.gameName || demoGame)}`).toUpperCase();
+      const firstPool = Array.isArray(poolsRes.pools) ? poolsRes.pools[0] : null;
+      stageBracketsDraft({
+        mode,
+        poolView,
+        bracketCut: cut,
+        bracketPhaseId: '',
+        bracketPhaseName: bkRes.selectedPhaseName || 'Top 8 Bracket',
+        bracketTree: bkRes.bracketTree || null,
+        pools: Array.isArray(poolsRes.pools) ? poolsRes.pools : [],
+        poolsPage: 0,
+        poolTreePoolId: poolsRes.poolTreePoolId || firstPool?.id || '',
+        poolTreeTitle: poolsRes.poolTreeTitle || '',
+        poolTreeData: poolsRes.poolTreeData || null,
+        top16Rows: Array.isArray(poolsRes.top16Rows) ? poolsRes.top16Rows : [],
+        standingsPage: 0,
+        standingsStatus: 'provisional',
+        entrants: Array.isArray(entRes.entrants) ? entRes.entrants : [],
+        dataOrigin: 'demo',
+        lifecycleState: 'finals_live',
+        title: deriveBracketModeTitle({ title: demoTitleBase, dataOrigin: 'demo' }, mode, cut, firstPool?.name || '', poolView),
+        subtitle: `${(entRes.gameName || demoGame).toUpperCase()} · OFFLINE DEMO`,
+        ...(curBk.logoSource === 'manual' ? {} : { logoUrl: '', logoSource: 'none', logoTournamentSlug: 'demo' })
+      }, bkRes.slots ? { sourceSlots: bkRes.slots } : null);
+      toast(bkLiveSyncMode === 'live'
+        ? '⚡ Demo loaded straight into Live OBS'
+        : '⚡ Demo loaded in Preview Draft (Live OBS untouched until you click 🚀 Send to OBS)');
+    } catch (err) {
+      toast(`⚠️ ${err.message}`);
+    }
+  }
+
+  async function publishBracketsDraftToObs() {
+    if (bkPreviewDraft) {
+      const draft = bkPreviewDraft;
+      bkPreviewDraft = null;
+      const patch = {
+        brackets: {
+          ...draft.brackets,
+          introNonce: Date.now()
+        }
+      };
+      if (draft.top8) patch.top8 = draft.top8;
+      commitState(patch, true);
+      const bk = getBracketsState();
+      const modeLbl = bk.mode === 'pools-groups'
+        ? (bk.poolView === 'detail' ? (bk.poolTreeTitle || 'Single Pool') : `${(bk.pools || []).length} Pools`)
+        : bk.mode === 'top16-table'
+          ? 'Standings'
+          : bk.mode === 'entrants'
+            ? `Roster (${(bk.entrants || []).length}P)`
+            : `Top ${normalizeBkCut(bk.bracketCut || 8)} Bracket`;
+      toast(`🚀 Published ${modeLbl} to Live OBS — visual styles preserved`);
+      return true;
+    }
+    // No pending draft: publish synced Capa 1 data directly for active mode
+    const m = state.brackets?.mode || 'top8-de';
+    if (m === 'pools-groups') {
+      if (state.brackets?.poolView === 'detail') return applySyncedPoolTreeToObs($('bk-pooltree-pool-select')?.value || state.brackets?.poolTreePoolId, false);
+      return applySyncedPoolsToObs();
+    }
+    if (m === 'pool-tree') return applySyncedPoolTreeToObs($('bk-pooltree-pool-select')?.value || state.brackets?.poolTreePoolId, true);
+    if (m === 'top16-table') return applySyncedStandingsToObs();
+    if (m === 'entrants') return applySyncedEntrantsToObs();
+    return applySyncedBracketToObs(normalizeBkCut(state.brackets?.bracketCut || 8), '');
+  }
+
+  async function loadDemoEntrantsRoster(count = 64, silent = false) {
     if (!isHttp) return !silent && toast('Start the local server first (Start_Scorebar.bat)');
-    const provider = forceProvider || trnState.snapshot?.provider || 'demo';
+    try {
+      const resp = await fetch('/api/tournament/entrants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: 'demo',
+          count: Number(count || 64),
+          demoGame: state.vs?.game || getSelectedDemoGame()
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Could not generate Demo Roster');
+      const bkPatch = {
+        entrants: Array.isArray(data.entrants) ? data.entrants : [],
+        rosterFilterPool: '',
+        rosterFilterStatus: 'all',
+        rosterSearch: '',
+        rosterScrollPaused: false,
+        dataOrigin: 'demo',
+        lifecycleState: data.lifecycle?.state || 'pools_live',
+        introNonce: Date.now()
+      };
+      if (!silent) {
+        bkPatch.mode = 'entrants';
+        bkPatch.title = `FGC OPEN CHAMPIONSHIP — ROSTER`;
+        bkPatch.subtitle = `${(data.gameName || 'DEMO').toUpperCase()} · ${bkPatch.entrants.length} ENTRANTS (DEMO)`;
+      }
+      commitState({ brackets: bkPatch }, true);
+      if (!silent) toast(`⚡ Loaded ${bkPatch.entrants.length}-Entrant Demo Roster`);
+    } catch (err) {
+      if (!silent) toast(`⚠️ ${err.message}`);
+    }
+  }
+
+  async function pullTournamentPools(forceProvider, silent = false, extraOpts = {}) {
+    if (!isHttp) return !silent && toast('Start the local server first (Start_Scorebar.bat)');
+    const provider = forceProvider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider || 'demo';
     const btn = $('btn-bk-pull-pools');
     const orig = btn?.textContent || '';
     if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Loading...'; }
     try {
+      const phaseId = extraOpts.phaseId !== undefined ? extraOpts.phaseId : (state.brackets?.poolsPhaseId || '');
+      const poolId = extraOpts.poolId || state.brackets?.poolTreePoolId || '';
       const resp = await fetch('/api/tournament/pools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, eventId: trnState.snapshot?.selectedEventId || undefined })
+        body: JSON.stringify({
+          provider,
+          eventId: trnState.snapshot?.selectedEventId || undefined,
+          phaseId: phaseId || undefined,
+          poolId: poolId || undefined,
+          demoGame: provider === 'demo' ? (state.vs?.game || getSelectedDemoGame()) : undefined
+        })
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Could not load pools');
-      const bkPatch = { poolsPage: 0, introNonce: Date.now() };
+      const bkPatch = {
+        poolsPage: 0,
+        dataOrigin: data.provider || provider,
+        introNonce: Date.now()
+      };
+      if (extraOpts.switchToPools) bkPatch.mode = 'pools-groups';
       if (Array.isArray(data.pools) && data.pools.length) bkPatch.pools = data.pools;
+      if (Array.isArray(data.phases) && data.phases.length) bkPatch.availablePhases = data.phases;
+      if (extraOpts.phaseId !== undefined) bkPatch.poolsPhaseId = String(extraOpts.phaseId || '');
+      if (data.poolTreePoolId) bkPatch.poolTreePoolId = data.poolTreePoolId;
+      if (data.poolTreeTitle) bkPatch.poolTreeTitle = data.poolTreeTitle;
+      if (data.poolTreeData) bkPatch.poolTreeData = data.poolTreeData;
       if (data.poolTreeSlots) bkPatch.poolTreeSlots = data.poolTreeSlots;
       if (Array.isArray(data.top16Rows) && data.top16Rows.length) bkPatch.top16Rows = data.top16Rows;
       if (data.tournamentName) bkPatch.title = `${data.tournamentName.toUpperCase()} — POOLS`;
       if (data.eventName) bkPatch.subtitle = data.eventName.toUpperCase();
       commitState({ brackets: bkPatch }, true);
-      if (!silent) toast(`📊 Loaded ${(data.pools || []).length} Pools (${provider.toUpperCase()})`);
+      if (!silent) {
+        const poolSizes = [...new Set((data.pools || []).map(p => (p.players || []).length).filter(n => n > 0))];
+        const szTxt = poolSizes.length ? ` (${poolSizes.join('/')}P)` : '';
+        toast(`📊 Loaded ${(data.pools || []).length} Pools${szTxt} + Pool Tree + Standings (${provider.toUpperCase()})`);
+      }
+    } catch (err) {
+      if (!silent) toast(`⚠️ ${err.message}`);
+    } finally {
+      if (!silent && btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+  }
+
+  async function pullSinglePoolTree(poolId, silent = false, switchToTree = false) {
+    if (!isHttp) return !silent && toast('Start the local server first (Start_Scorebar.bat)');
+    const bk = getBracketsState();
+    const targetPool = (bk.pools || []).find(p => String(p.id) === String(poolId)) || (bk.pools || [])[0];
+    const effPoolId = poolId || targetPool?.id || '';
+    if (!effPoolId) return !silent && toast('Load Pools first to select a Pool Tree');
+    const provider = effPoolId.startsWith('pool-')
+      ? 'demo'
+      : (effPoolId.startsWith('ch-') ? 'challonge' : (trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider || 'startgg'));
+    const btn = $('btn-bk-reload-pt');
+    const orig = btn?.textContent || '';
+    if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Loading...'; }
+    try {
+      const resp = await fetch('/api/tournament/pool-tree', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          poolId: effPoolId,
+          displayIdentifier: targetPool?.name?.replace(/^POOL\s*/i, '') || '',
+          phaseName: targetPool?.subtitle || 'POOLS',
+          bracketType: targetPool?.bracketType || '',
+          demoGame: provider === 'demo' ? (state.vs?.game || getSelectedDemoGame()) : undefined
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Could not load pool tree');
+      const bkPatch = {
+        poolTreePoolId: data.poolTreePoolId || effPoolId,
+        poolTreeTitle: data.poolTreeTitle || targetPool?.name || 'POOL BRACKET',
+        poolTreeData: data.poolTreeData || null,
+        dataOrigin: data.provider || provider,
+        introNonce: Date.now()
+      };
+      if (switchToTree) bkPatch.mode = 'pool-tree';
+      // Hydrate lazy pool card inside pools list if server returned detailed pool players!
+      if (data.pool && Array.isArray(bk.pools)) {
+        const idx = bk.pools.findIndex(p => String(p.id) === String(data.pool.id));
+        if (idx >= 0) {
+          const nextPools = structuredClone(bk.pools);
+          nextPools[idx] = data.pool;
+          bkPatch.pools = nextPools;
+        }
+      }
+      commitState({ brackets: bkPatch }, true);
+      if (!silent) toast(`🌿 Loaded Pool Tree: ${bkPatch.poolTreeTitle}`);
+    } catch (err) {
+      if (!silent) toast(`⚠️ ${err.message}`);
+    } finally {
+      if (!silent && btn) { btn.disabled = false; btn.textContent = orig; }
+    }
+  }
+
+  async function pullTournamentStandingsForBrackets(forceProvider, silent = false, extraOpts = {}) {
+    if (!isHttp) return !silent && toast('Start the local server first (Start_Scorebar.bat)');
+    const provider = forceProvider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider || 'startgg';
+    const btn = $('btn-bk-pull-standings');
+    const orig = btn?.textContent || '';
+    if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Applying...'; }
+    try {
+      const resp = await fetch('/api/tournament/standings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          limit: 64,
+          eventId: trnState.snapshot?.selectedEventId || undefined,
+          demoGame: provider === 'demo' ? (state.vs?.game || getSelectedDemoGame()) : undefined
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Could not load standings');
+      const rows = Array.isArray(data.placements) ? data.placements : [];
+      const bkPatch = {
+        top16Rows: rows,
+        standingsPage: 0,
+        standingsStatus: data.isCompleted ? 'final' : 'provisional',
+        lifecycleState: data.isCompleted ? 'completed' : (data.status === 'upcoming' ? 'upcoming' : (state.brackets?.lifecycleState || 'pools_live')),
+        dataOrigin: data.provider || provider,
+        introNonce: Date.now()
+      };
+      if (extraOpts.switchToStandings) bkPatch.mode = 'top16-table';
+      if (data.tournamentName) bkPatch.title = `${data.tournamentName.toUpperCase()} — STANDINGS`;
+      if (data.eventName) bkPatch.subtitle = data.eventName.toUpperCase();
+      commitState({ brackets: bkPatch }, true);
+      if (!silent) toast(`📋 Applied ${rows.length} ${data.isCompleted ? 'Final' : 'Provisional'} Standings (${(data.provider || provider).toUpperCase()})`);
     } catch (err) {
       if (!silent) toast(`⚠️ ${err.message}`);
     } finally {
@@ -8890,6 +12968,13 @@
       $('bk-insp-tabs').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b === btn));
       document.querySelectorAll('.bk-insp-pane').forEach(p => p.classList.toggle('active', p.id === `bkpane-${btn.dataset.bkpane}`));
     });
+    $('bk-studio-subtabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-bkst]');
+      if (!btn) return;
+      $('bk-studio-subtabs').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b === btn));
+      document.querySelectorAll('.bk-studio-pane').forEach(p => p.classList.toggle('active', p.id === `bkst-${btn.dataset.bkst}`));
+    });
+    $('btn-bk-reset-studio')?.addEventListener('click', () => $('btn-bk-reset')?.click());
 
     // Header & Toolbar buttons
     const replayBk = () => {
@@ -8919,15 +13004,164 @@
       syncWorkspaceLayout();
       toast(bkPreviewPinned ? '📌 Brackets Preview pinned' : 'Brackets Preview unpinned');
     });
-    $('btn-bk-pull-bracket')?.addEventListener('click', () => pullTournamentBracket(undefined, false));
-    $('btn-bk-pull-pools')?.addEventListener('click', () => pullTournamentPools(undefined, false));
-    $('btn-bk-demo-all')?.addEventListener('click', async () => {
-      await pullTournamentBracket('demo', true);
-      await pullTournamentPools('demo', false);
-      toast('⚡ Demo Top 8 Bracket, Pools A1-B2, Pool Tree & Top 16 loaded!');
+    // Safe Draft vs Instant Live OBS mode switch
+    $('seg-bk-sync-mode')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      setBracketsLiveSyncMode(btn.dataset.val, false);
+    });
+    // Explicit Publish & Safe Draft Controls (NEVER silently overwrites Live OBS in Draft mode!)
+    $('btn-bk-discard-draft')?.addEventListener('click', () => discardBracketsDraft(false));
+    $('btn-bk-apply-active')?.addEventListener('click', () => publishBracketsDraftToObs());
+    $('btn-bk-apply-all')?.addEventListener('click', () => applyAllSyncedViewsToBracketsObs());
+    $('btn-bk-sync-standings-live')?.addEventListener('click', () => applySyncedStandingsToObs());
+    $('btn-bk-apply-entrants-2')?.addEventListener('click', () => applySyncedEntrantsToObs());
+    $('btn-bk-show-entrants-view')?.addEventListener('click', () => stageEntrantsPreview());
+    $('btn-bk-copy-entrants-url')?.addEventListener('click', () => {
+      const base = $('brackets-url-text')?.textContent || 'http://localhost:8787/brackets';
+      const url = `${base}?mode=entrants`;
+      navigator.clipboard?.writeText(url).then(() => toast(`📋 Copied ${url}`)).catch(() => toast(url));
+    });
+    $('btn-bk-demo-all')?.addEventListener('click', () => stageDemoBracketsPreview());
+    document.querySelectorAll('.bk-demo-sz-btn[data-demo-roster]').forEach(btn => {
+      btn.addEventListener('click', () => loadDemoEntrantsRoster(Number(btn.dataset.demoRoster || 64), false));
+    });
+
+    // Context HUD Bar Controls — ALL preview locally into bkPreviewDraft (Live OBS stays 100% frozen until 🚀 Publish to OBS!)
+    $('seg-bk-cut')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      const cut = normalizeBkCut(btn.dataset.val || 8);
+      stageBracketPreview(cut, '');
+    });
+    const bindSideSeg = (id) => {
+      $(id)?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-val]');
+        if (!btn) return;
+        stageBracketsDraft({ bracketSide: btn.dataset.val });
+      });
+    };
+    bindSideSeg('seg-bk-side');
+    bindSideSeg('seg-bk-pt-side');
+
+    $('chk-bk-origin')?.addEventListener('change', (e) => {
+      if (bkPreviewDraft) stageBracketsDraft({ showOrigin: e.target.checked });
+      else commitState({ brackets: { showOrigin: e.target.checked } }, true);
+    });
+
+    $('bk-phase-select')?.addEventListener('change', (e) => {
+      const phaseId = e.target.value || '';
+      stageBracketPreview(normalizeBkCut(getBracketsState().bracketCut || 8), phaseId);
+    });
+    $('bk-pools-phase-select')?.addEventListener('change', (e) => {
+      const phaseId = e.target.value || '';
+      const curBk = getBracketsState();
+      stagePoolsPreview(curBk.poolView || 'overview', '', phaseId);
+    });
+    $('seg-bk-pool-view')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      const nextView = btn.dataset.val === 'detail' ? 'detail' : 'overview';
+      stagePoolsPreview(nextView, $('bk-pooltree-pool-select')?.value || getBracketsState().poolTreePoolId || '');
+    });
+    const stepPoolsPage = (delta) => {
+      const bk = getBracketsState();
+      const total = Math.max(1, Math.ceil((bk.pools || []).length / Math.max(1, Number(bk.poolsPerPage || 4))));
+      const next = ((Number(bk.poolsPage || 0) + delta) + total) % total;
+      stageBracketsDraft({ mode: 'pools-groups', poolView: 'overview', poolsPage: next });
+    };
+    $('btn-bk-ctx-pool-prev')?.addEventListener('click', () => stepPoolsPage(-1));
+    $('btn-bk-ctx-pool-next')?.addEventListener('click', () => stepPoolsPage(1));
+
+    const onPoolTreeSelect = (e) => {
+      const pid = e.target.value;
+      if (pid) stagePoolsPreview('detail', pid);
+    };
+    $('bk-pooltree-pool-select')?.addEventListener('change', onPoolTreeSelect);
+    $('bk-pooltree-pool-select-2')?.addEventListener('change', onPoolTreeSelect);
+    $('btn-bk-reload-pt-2')?.addEventListener('click', () => stagePoolsPreview('detail', $('bk-pooltree-pool-select-2')?.value || getBracketsState().poolTreePoolId));
+    $('btn-bk-open-pool-tree')?.addEventListener('click', () => {
+      const pool = (getBracketsState().pools || [])[bkActivePoolIdx];
+      if (!pool) return toast('Select a pool first');
+      stagePoolsPreview('detail', pool.id);
+    });
+
+    // Entrants / Tournament Roster Controls (Context Bar + Inspector Tab)
+    const onRosterColsChange = (e) => {
+      const val = e.target.value === 'auto' ? 'auto' : Number(e.target.value);
+      if (bkPreviewDraft) stageBracketsDraft({ rosterColumns: val });
+      else commitState({ brackets: { rosterColumns: val } }, true);
+    };
+    const onRosterSortChange = (e) => {
+      if (bkPreviewDraft) stageBracketsDraft({ rosterSort: e.target.value });
+      else commitState({ brackets: { rosterSort: e.target.value } }, true);
+    };
+    $('bk-roster-cols-ctx')?.addEventListener('change', onRosterColsChange);
+    $('bk-roster-cols')?.addEventListener('change', onRosterColsChange);
+    $('bk-roster-sort-ctx')?.addEventListener('change', onRosterSortChange);
+    $('bk-roster-sort')?.addEventListener('change', onRosterSortChange);
+    $('bk-roster-filter-pool')?.addEventListener('change', (e) => {
+      if (bkPreviewDraft) stageBracketsDraft({ rosterFilterPool: e.target.value });
+      else commitState({ brackets: { rosterFilterPool: e.target.value } }, true);
+    });
+    $('bk-roster-filter-status')?.addEventListener('change', (e) => {
+      if (bkPreviewDraft) stageBracketsDraft({ rosterFilterStatus: e.target.value });
+      else commitState({ brackets: { rosterFilterStatus: e.target.value } }, true);
+    });
+    $('bk-roster-search')?.addEventListener('input', (e) => {
+      if (bkPreviewDraft) stageBracketsDraft({ rosterSearch: e.target.value });
+      else commitState({ brackets: { rosterSearch: e.target.value } });
+    });
+    $('seg-bk-roster-scroll')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      if (bkPreviewDraft) stageBracketsDraft({ rosterScrollMode: btn.dataset.val, rosterScrollPaused: false });
+      else commitState({ brackets: { rosterScrollMode: btn.dataset.val, rosterScrollPaused: false } }, true);
+    });
+    const toggleRosterPause = () => {
+      const nextPaused = !Boolean(getBracketsState().rosterScrollPaused);
+      if (bkPreviewDraft) stageBracketsDraft({ rosterScrollPaused: nextPaused });
+      else commitState({ brackets: { rosterScrollPaused: nextPaused } }, true);
+    };
+    $('btn-bk-roster-pause')?.addEventListener('click', toggleRosterPause);
+    $('btn-bk-roster-pause-2')?.addEventListener('click', toggleRosterPause);
+    $('rng-bk-roster-speed')?.addEventListener('input', (e) => commitState({ brackets: { rosterScrollSpeed: Number(e.target.value) } }));
+    $('rng-bk-roster-pstart')?.addEventListener('input', (e) => commitState({ brackets: { rosterScrollPauseStart: Number(e.target.value) } }));
+    $('rng-bk-roster-pend')?.addEventListener('input', (e) => commitState({ brackets: { rosterScrollPauseEnd: Number(e.target.value) } }));
+    $('chk-bk-roster-seed')?.addEventListener('change', (e) => commitState({ brackets: { rosterShowSeed: e.target.checked } }, true));
+    $('chk-bk-roster-pool')?.addEventListener('change', (e) => commitState({ brackets: { rosterShowPool: e.target.checked } }, true));
+    $('chk-bk-roster-status')?.addEventListener('change', (e) => commitState({ brackets: { rosterShowStatus: e.target.checked } }, true));
+    $('chk-bk-roster-place')?.addEventListener('change', (e) => commitState({ brackets: { rosterShowPlacement: e.target.checked } }, true));
+    $('chk-bk-roster-compact')?.addEventListener('change', (e) => commitState({ brackets: { rosterCompact: e.target.checked } }, true));
+
+    $('seg-bk-st-cut')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      const cut = Number(btn.dataset.val || 16);
+      stageBracketsDraft({ mode: 'top16-table', standingsCut: cut, standingsPage: 0 });
+    });
+    $('seg-bk-st-layout')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      stageBracketsDraft({ mode: 'top16-table', standingsLayout: btn.dataset.val, standingsPage: 0 });
+    });
+    $('btn-bk-st-prev')?.addEventListener('click', () => {
+      const bk = getBracketsState();
+      const cut = Math.max(8, Math.min(64, Number(bk.standingsCut || 16)));
+      const total = cut <= 16 ? 1 : Math.max(1, Math.ceil(Math.min(cut, (bk.top16Rows || []).length) / 16));
+      const next = ((Number(bk.standingsPage || 0) - 1) + total) % total;
+      stageBracketsDraft({ mode: 'top16-table', standingsPage: next });
+    });
+    $('btn-bk-st-next')?.addEventListener('click', () => {
+      const bk = getBracketsState();
+      const cut = Math.max(8, Math.min(64, Number(bk.standingsCut || 16)));
+      const total = cut <= 16 ? 1 : Math.max(1, Math.ceil(Math.min(cut, (bk.top16Rows || []).length) / 16));
+      const next = (Number(bk.standingsPage || 0) + 1) % total;
+      stageBracketsDraft({ mode: 'top16-table', standingsPage: next });
     });
     $('btn-bk-export-png')?.addEventListener('click', () => {
-      window._fgcDownloadPng('brackets', state.brackets?.mode || 'top8-de', $('btn-bk-export-png'), null, '');
+      const effState = getEffectiveBracketsPreviewPayload();
+      window._fgcDownloadPng('brackets', effState.brackets?.mode || 'top8-de', $('btn-bk-export-png'), null, '', { state: effState });
     });
     $('btn-bk-reset')?.addEventListener('click', () => {
       commitState({
@@ -8950,15 +13184,25 @@
       toast('↺ Brackets style overrides reset to preset defaults');
     });
 
-    // Mode, Backdrop, Pattern segmented bars
+    // Primary View Mode Switcher — ALWAYS stages locally in Preview Draft (Live OBS stays untouched until 🚀 Publish to OBS!)
+    $('seg-bk-mode')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      const nextMode = btn.dataset.val;
+      if (nextMode === 'top8-de') stageBracketPreview(normalizeBkCut(getBracketsState().bracketCut || 8), '');
+      else if (nextMode === 'pools-groups') stagePoolsPreview('overview', '');
+      else if (nextMode === 'top16-table') stageStandingsPreview();
+      else if (nextMode === 'entrants') stageEntrantsPreview();
+      else stageBracketsDraft({ mode: nextMode });
+    });
+    // Backdrop & Pattern segmented bars (visual settings)
     const bindBkSeg = (id, key) => {
       $(id)?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-val]');
         if (!btn) return;
-        commitState({ brackets: { [key]: btn.dataset.val, introNonce: key === 'mode' ? Date.now() : (state.brackets?.introNonce || 0) } }, true);
+        commitState({ brackets: { [key]: btn.dataset.val } }, true);
       });
     };
-    bindBkSeg('seg-bk-mode', 'mode');
     bindBkSeg('seg-bk-bgMode', 'bgMode');
     bindBkSeg('seg-bk-pat', 'pattern');
     bindBkSeg('seg-bk-patDir', 'patternDir');
@@ -9012,23 +13256,33 @@
     bindBkChk('chk-bk-ticker', 'showTicker');
     bindBkTxt('bk-tickerText', 'tickerText');
 
-    // Brackets Logo Upload / Clear
+    // Brackets Logo Upload / Clear / Scale
     $('btn-bk-logo-up')?.addEventListener('click', () => $('file-bk-logo')?.click());
     $('btn-bk-logo-clr')?.addEventListener('click', () => {
-      commitState({ brackets: { logoUrl: '' } }, true);
-      toast('Brackets logo override cleared');
+      const patch = { logoUrl: '', logoSource: 'none' };
+      if (bkPreviewDraft) stageBracketsDraft(patch);
+      else commitState({ brackets: patch }, true);
+      toast('Brackets event logo cleared');
     });
     $('file-bk-logo')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const url = await uploadLocalImage(file, 'branding', 'brackets-event-logo');
-        commitState({ brackets: { logoUrl: url, showLogo: true } }, true);
+        const url = await uploadLocalImage(file, 'logo', file.name || 'brackets-event-logo');
+        const patch = { logoUrl: url, logoSource: 'manual', showLogo: true };
+        if (bkPreviewDraft) stageBracketsDraft(patch);
+        else commitState({ brackets: patch }, true);
         toast('🏷️ Brackets event logo uploaded');
       } catch (err) {
         toast(`⚠️ ${err.message}`);
       }
       e.target.value = '';
+    });
+    $('rng-bk-logoScale')?.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      if ($('val-bk-logoScale')) $('val-bk-logoScale').textContent = `${v}%`;
+      if (bkPreviewDraft) stageBracketsDraft({ logoScale: v });
+      else commitState({ brackets: { logoScale: v } });
     });
 
     // Pools / Groups Editor Bindings
@@ -9223,6 +13477,8 @@
           renderBracketsPoolsEditor(getBracketsState());
           toast(`📊 Editing ${pools[idx].name}`);
         }
+      } else if (msg.type === 'open-logo-picker') {
+        openLogoPickerModal(msg.scope || 'brackets');
       }
     });
 
@@ -9255,9 +13511,21 @@
           tickerText: cur.tickerText !== undefined ? cur.tickerText : fresh.tickerText,
           poolsPerPage: cur.poolsPerPage || fresh.poolsPerPage,
           poolsPage: Number(cur.poolsPage || 0),
+          bracketCut: Number(cur.bracketCut || 8),
+          bracketPhaseId: cur.bracketPhaseId || '',
+          bracketPhaseName: cur.bracketPhaseName || '',
+          bracketSide: cur.bracketSide || 'both',
+          bracketTree: cur.bracketTree ? structuredClone(cur.bracketTree) : fresh.bracketTree,
+          availablePhases: Array.isArray(cur.availablePhases) ? structuredClone(cur.availablePhases) : [],
+          poolsPhaseId: cur.poolsPhaseId || '',
+          poolTreePoolId: cur.poolTreePoolId || '',
           pools: Array.isArray(cur.pools) ? structuredClone(cur.pools) : fresh.pools,
           poolTreeTitle: cur.poolTreeTitle !== undefined ? cur.poolTreeTitle : fresh.poolTreeTitle,
+          poolTreeData: cur.poolTreeData ? structuredClone(cur.poolTreeData) : fresh.poolTreeData,
           poolTreeSlots: cur.poolTreeSlots ? structuredClone(cur.poolTreeSlots) : fresh.poolTreeSlots,
+          standingsCut: Number(cur.standingsCut || 16),
+          standingsPage: Number(cur.standingsPage || 0),
+          standingsLayout: cur.standingsLayout || 'pages',
           top16Rows: Array.isArray(cur.top16Rows) ? structuredClone(cur.top16Rows) : fresh.top16Rows,
           customColors: structuredClone(DEFAULT_BRACKETS.customColors),
           introNonce: Date.now()
@@ -9312,8 +13580,14 @@
       trnState.config = cfg;
       trnState.provider = cfg.provider || 'startgg';
       updateProviderFormUI();
+      renderTournamentSyncBar();
       return cfg;
     }).catch(() => null);
+    // Restore persisted Layer 1 centralized Start.gg snapshot on panel boot (never mutates Live OBS `state`!)
+    fetch('/api/tournament/sync', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(snap => { if (snap && snap.syncMeta) applyTournamentSyncSnapshot(snap); })
+      .catch(() => {});
     Promise.all([stateReady, cfgReady]).then(([, cfg]) => {
       if (!cfg) return;
       const hasSavedTournament =
@@ -9379,6 +13653,10 @@
           pushPreviewConfig();
         } else if (ev.data?.type === 'fonts' && Array.isArray(ev.data.payload)) {
           applyFontsListUpdate(ev.data.payload);
+        } else if (ev.data?.type === 'tournament' && ev.data.payload) {
+          applyTournamentSyncSnapshot(ev.data.payload);
+        } else if (ev.data?.type === 'teambattle' && ev.data.payload) {
+          window.FGC_TB_PANEL?.applyRemoteUpdate?.(ev.data.payload);
         }
       };
     }
@@ -9439,6 +13717,20 @@
           if (bc) bc.postMessage({ type: 'audio', payload, fromSse: true });
         } catch {}
       });
+      es.addEventListener('tournament', (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          applyTournamentSyncSnapshot(payload);
+          if (bc) bc.postMessage({ type: 'tournament', payload, fromSse: true });
+        } catch {}
+      });
+      es.addEventListener('teambattle', (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          window.FGC_TB_PANEL?.applyRemoteUpdate?.(payload);
+          if (bc) bc.postMessage({ type: 'teambattle', payload, fromSse: true });
+        } catch {}
+      });
       es.onerror = () => {
         if (activeEs === es) activeEs = null;
         try { es.close(); } catch {}
@@ -9448,7 +13740,7 @@
     };
 
     if (navigator.locks && typeof navigator.locks.request === 'function' && bc) {
-      navigator.locks.request('fgc_open_scorebar_sse_leader', () => new Promise((resolve) => {
+      navigator.locks.request('fgc_open_scorebar_panel_sse_leader', () => new Promise((resolve) => {
         if (pageUnloading) return resolve();
         connectPanelSSE();
         window.addEventListener('pagehide', resolve, { once: true });
@@ -9501,7 +13793,7 @@
     const applyBtn = $('btn-upd-apply');
     const ghLnk = $('lnk-upd-github');
 
-    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v2.8.1';
+    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v2.9.0';
     const latV = info?.latestVersion ? `v${info.latestVersion}` : (isEs() ? 'Sin conexión' : 'Offline');
     if (curEl) curEl.textContent = curV;
     if (latEl) latEl.textContent = latV;
@@ -9578,7 +13870,7 @@
 
   async function checkForUpdates(force = false) {
     if (!isHttp) {
-      renderUpdateUI({ status: 'offline', currentVersion: '2.8.1' });
+      renderUpdateUI({ status: 'offline', currentVersion: '2.9.0' });
       return;
     }
     try {
@@ -9592,7 +13884,7 @@
         else toast(isEs() ? `✅ Estás al día (v${info.currentVersion})` : `✅ Up to date (v${info.currentVersion})`);
       }
     } catch {
-      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '2.8.1' });
+      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '2.9.0' });
     }
   }
 
@@ -9693,12 +13985,544 @@
   $('btn-banner-update-now')?.addEventListener('click', runAutoUpdateNow);
   $('btn-upd-apply')?.addEventListener('click', runAutoUpdateNow);
 
+  /* =========================================================================
+     EVENT LOGO STUDIO MODAL (#logo-picker-modal)
+     Auto-Sync Tournament Logo + Saved/Cached Gallery + Custom Upload + Per-Overlay / All Overlays
+     ========================================================================= */
+  let lpActiveScope = 'brackets'; // 'brackets' | 'vs' | 'results' | 'eventBar' | 'all'
+  let lpGalleryItems = [];
+  let lpSyncedMeta = null;
+
+  function normLogoPathForCompare(u) {
+    return String(u || '').split('?')[0].trim();
+  }
+
+  function getSurfaceLogoSnapshot(scope) {
+    const bk = getBracketsState();
+    const res = { ...DEFAULT_RESULTS, ...(state.results || {}) };
+    const vs = { ...DEFAULT_VS, ...(state.vs || {}) };
+    const eb = { ...DEFAULT_EVENT_BAR, ...(state.eventBar || {}) };
+    if (scope === 'brackets') {
+      const url = bk.logoSource === 'none'
+        ? ''
+        : (bk.logoUrl || (bk.logoSource === 'manual' ? '' : (res.logoSource === 'none' ? '' : (res.logoUrl || (vs.logoSource === 'none' ? '' : (vs.logoUrl || ''))))));
+      return { url, showLogo: bk.showLogo !== false, logoScale: Number(bk.logoScale ?? 100), logoSource: bk.logoSource || (bk.logoUrl ? 'manual' : (url ? 'auto' : 'none')) };
+    }
+    if (scope === 'results') {
+      const url = res.logoSource === 'none'
+        ? ''
+        : (res.logoUrl || (res.logoSource === 'manual' ? '' : (vs.logoSource === 'none' ? '' : (vs.logoUrl || ''))));
+      return { url, showLogo: res.showLogo !== false, logoScale: Number(res.logoScale ?? 100), logoSource: res.logoSource || (res.logoUrl ? 'manual' : (url ? 'auto' : 'none')) };
+    }
+    if (scope === 'vs') {
+      const url = vs.logoSource === 'none' ? '' : (vs.logoUrl || '');
+      return { url, showLogo: vs.showLogo !== false, logoScale: Number(vs.logoScale ?? 100), logoSource: vs.logoSource || (url ? 'auto' : 'none') };
+    }
+    if (scope === 'eventBar') {
+      const url = eb.logoSource === 'none'
+        ? ''
+        : (eb.syncLogo !== false ? ((vs.logoSource === 'none' ? '' : (vs.logoUrl || '')) || eb.logoUrl || '') : (eb.logoUrl || ''));
+      return { url, showLogo: eb.showLogo !== false, logoScale: Number(eb.logoScale ?? 100), logoSource: eb.logoSource || (eb.syncLogo !== false && url ? 'auto' : (url ? 'manual' : 'none')) };
+    }
+    // 'all': preview active surface or Brackets/VS combined
+    const fallback = getSurfaceLogoSnapshot(activeWorkspace === 'results' ? 'results' : activeWorkspace === 'vs' ? 'vs' : activeWorkspace === 'brackets' ? 'brackets' : 'vs');
+    return fallback;
+  }
+
+  function applyLogoPatchToScope(scope, logoPatch, commit = true) {
+    const clean = { ...logoPatch };
+    if (scope === 'brackets') {
+      if (bkPreviewDraft) {
+        stageBracketsDraft(clean);
+      } else {
+        commitState({ brackets: clean }, commit);
+      }
+    } else if (scope === 'vs') {
+      commitState({ vs: clean }, commit);
+    } else if (scope === 'results') {
+      commitState({ results: clean }, commit);
+    } else if (scope === 'eventBar') {
+      const ebPatch = { ...clean };
+      if (clean.logoSource === 'manual' || clean.logoSource === 'none') ebPatch.syncLogo = false;
+      else if (clean.logoSource === 'auto') ebPatch.syncLogo = true;
+      commitState({ eventBar: ebPatch }, commit);
+    } else if (scope === 'all') {
+      const ebPatch = { ...clean };
+      if (clean.logoSource === 'manual' || clean.logoSource === 'none') ebPatch.syncLogo = false;
+      else if (clean.logoSource === 'auto') ebPatch.syncLogo = true;
+      if (bkPreviewDraft?.brackets) Object.assign(bkPreviewDraft.brackets, clean);
+      commitState({
+        brackets: clean,
+        vs: clean,
+        results: clean,
+        eventBar: ebPatch
+      }, commit);
+      if (bkPreviewDraft) {
+        renderBracketsUI();
+        pushPreviewConfig();
+      }
+    }
+    renderLogoStudioModal();
+  }
+
+  function renderLogoStudioModal() {
+    const modal = $('logo-picker-modal');
+    if (!modal) return;
+    const scopeLabels = {
+      brackets: 'BRACKETS',
+      vs: 'VS SPLASH',
+      results: 'RESULTS',
+      eventBar: 'EVENT BAR',
+      all: 'ALL OVERLAYS'
+    };
+    if ($('lp-scope-pill')) $('lp-scope-pill').textContent = scopeLabels[lpActiveScope] || 'BRACKETS';
+    $('lp-scope-seg')?.querySelectorAll('button[data-scope]').forEach(b => {
+      b.classList.toggle('active-chip', b.dataset.scope === lpActiveScope);
+    });
+    const showDraftNote = Boolean(bkPreviewDraft) && (lpActiveScope === 'brackets' || lpActiveScope === 'all');
+    if ($('lp-draft-note')) $('lp-draft-note').style.display = showDraftNote ? 'block' : 'none';
+
+    const snap = getSurfaceLogoSnapshot(lpActiveScope);
+    const activeImg = $('lp-active-img');
+    const activeEmpty = $('lp-active-empty');
+    if (snap.url) {
+      if (activeImg) {
+        if (activeImg.getAttribute('src') !== snap.url) activeImg.src = snap.url;
+        activeImg.style.display = 'block';
+      }
+      if (activeEmpty) activeEmpty.style.display = 'none';
+    } else {
+      if (activeImg) activeImg.style.display = 'none';
+      if (activeEmpty) activeEmpty.style.display = 'block';
+    }
+    const modeBadge = $('lp-active-mode-badge');
+    if (modeBadge) {
+      modeBadge.dataset.mode = snap.logoSource || 'auto';
+      modeBadge.textContent = snap.logoSource === 'manual'
+        ? 'MANUAL'
+        : (snap.logoSource === 'none' ? 'NO LOGO' : 'AUTO SYNC');
+    }
+    const activeMatch = lpGalleryItems.find(x => normLogoPathForCompare(x.url) === normLogoPathForCompare(snap.url));
+    if ($('lp-active-label')) {
+      $('lp-active-label').textContent = snap.url
+        ? (activeMatch?.label || decodeURIComponent(normLogoPathForCompare(snap.url).split('/').pop() || 'Event Logo'))
+        : 'No event logo active';
+    }
+    if ($('chk-lp-show')) $('chk-lp-show').checked = snap.showLogo !== false;
+    if ($('rng-lp-scale')) $('rng-lp-scale').value = snap.logoScale ?? 100;
+    if ($('val-lp-scale')) $('val-lp-scale').textContent = `${snap.logoScale ?? 100}%`;
+
+    // Synced Tournament Card (Layer 1 priority!)
+    const localSync = resolveSyncedTournamentLogo();
+    const tMeta = localSync.name || localSync.url
+      ? { name: localSync.name, slug: localSync.slug, provider: localSync.provider, logoUrl: localSync.url }
+      : lpSyncedMeta;
+    const sImg = $('lp-synced-img');
+    const sEmpty = $('lp-synced-empty');
+    if ($('lp-synced-prov')) $('lp-synced-prov').textContent = (tMeta?.provider || 'START.GG').toUpperCase();
+    if ($('lp-synced-name')) $('lp-synced-name').textContent = tMeta?.name || 'No tournament synced yet';
+    if (tMeta?.logoUrl) {
+      if (sImg) {
+        if (sImg.getAttribute('src') !== tMeta.logoUrl) sImg.src = tMeta.logoUrl;
+        sImg.style.display = 'block';
+      }
+      if (sEmpty) sEmpty.style.display = 'none';
+      if ($('lp-synced-hint')) $('lp-synced-hint').textContent = 'Official event logo cached locally (100% offline-ready).';
+    } else {
+      if (sImg) sImg.style.display = 'none';
+      if (sEmpty) {
+        sEmpty.style.display = 'block';
+        sEmpty.textContent = tMeta?.name ? 'NO OFFICIAL LOGO' : '—';
+      }
+      if ($('lp-synced-hint')) {
+        $('lp-synced-hint').textContent = tMeta?.name
+          ? 'This tournament has no official logo cached yet — click Pull Fresh or pick/upload one below.'
+          : 'Connect & sync a Start.gg or Challonge tournament to auto-cache its official logo.';
+      }
+    }
+
+    // Gallery Grid
+    const grid = $('lp-gallery-grid');
+    if (!grid) return;
+    if ($('lp-gallery-count')) {
+      $('lp-gallery-count').textContent = `${lpGalleryItems.length} logo${lpGalleryItems.length === 1 ? '' : 's'}`;
+    }
+    if (!lpGalleryItems.length) {
+      grid.innerHTML = `<div class="lp-gallery-empty">No saved logos in <code>data/branding/</code> yet. Sync a Start.gg / Challonge tournament or click <strong>⬆ Upload Custom Logo</strong> above.</div>`;
+      return;
+    }
+    const lpEsc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const activeNorm = normLogoPathForCompare(snap.url);
+    grid.innerHTML = lpGalleryItems.map(item => {
+      const isActive = activeNorm && normLogoPathForCompare(item.url) === activeNorm;
+      const kb = item.size ? `${Math.max(1, Math.round(item.size / 1024))} KB` : '';
+      const safeFile = lpEsc(item.filename);
+      const safeUrl = lpEsc(item.url);
+      const safeLbl = lpEsc(item.label || item.filename);
+      return `
+        <div class="lp-tile${isActive ? ' is-active' : ''}" data-lp-url="${safeUrl}" data-lp-file="${safeFile}" role="button" tabindex="0" title="Click to select ${safeLbl}">
+          ${isActive ? '<span class="lp-tile-active-dot">✓ ACTIVE</span>' : ''}
+          <button type="button" class="lp-tile-del" data-lp-del="${safeFile}" title="Delete this saved logo file from PC">✕</button>
+          <div class="lp-tile-thumb lp-checker">
+            <img src="${safeUrl}" alt="${safeLbl}" loading="lazy" />
+          </div>
+          <div class="lp-tile-meta">
+            <span class="lp-tile-name">${safeLbl}</span>
+            <span class="lp-tile-sub">
+              <span class="lp-tile-tag${item.source === 'custom' ? ' custom' : ''}">${item.source === 'custom' ? 'CUSTOM' : 'EVENT'}</span>
+              <span>${lpEsc(item.ext || '')}${kb ? ` · ${kb}` : ''}</span>
+            </span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadLogoStudioGallery(showLoading = true) {
+    const grid = $('lp-gallery-grid');
+    if (showLoading && grid) grid.innerHTML = '<div class="lp-gallery-empty">Loading saved logos...</div>';
+    if (!isHttp) {
+      lpGalleryItems = [];
+      renderLogoStudioModal();
+      return;
+    }
+    try {
+      const resp = await fetch('/api/media/logos', { cache: 'no-store' });
+      const data = await resp.json();
+      if (resp.ok && Array.isArray(data.logos)) {
+        lpGalleryItems = data.logos;
+        if (data.syncedTournament) lpSyncedMeta = data.syncedTournament;
+      }
+    } catch { }
+    renderLogoStudioModal();
+  }
+
+  function openLogoPickerModal(scope = null) {
+    if (scope && ['brackets', 'vs', 'results', 'eventBar', 'all'].includes(scope)) {
+      lpActiveScope = scope;
+    } else {
+      lpActiveScope = activeWorkspace === 'brackets'
+        ? 'brackets'
+        : activeWorkspace === 'results'
+          ? 'results'
+          : activeWorkspace === 'vs'
+            ? 'vs'
+            : 'eventBar';
+    }
+    const modal = $('logo-picker-modal');
+    if (!modal) return;
+    modal.classList.add('open');
+    renderLogoStudioModal();
+    loadLogoStudioGallery(false);
+  }
+
+  function closeLogoPickerModal() {
+    $('logo-picker-modal')?.classList.remove('open');
+  }
+
+  function bindLogoStudioEvents() {
+    $('btn-bk-logo-studio')?.addEventListener('click', () => openLogoPickerModal('brackets'));
+    $('btn-bk-logo-pick')?.addEventListener('click', () => openLogoPickerModal('brackets'));
+    $('bk-logo-thumb')?.addEventListener('click', () => openLogoPickerModal('brackets'));
+
+    $('btn-res-logo-studio')?.addEventListener('click', () => openLogoPickerModal('results'));
+    $('btn-res-logo-pick')?.addEventListener('click', () => openLogoPickerModal('results'));
+    $('res-logo-thumb')?.addEventListener('click', () => openLogoPickerModal('results'));
+
+    $('btn-vs-logo-studio')?.addEventListener('click', () => openLogoPickerModal('vs'));
+    $('btn-vs-logo-pick')?.addEventListener('click', () => openLogoPickerModal('vs'));
+    $('vs-logo-thumb')?.addEventListener('click', () => openLogoPickerModal('vs'));
+
+    $('btn-eb-logo-pick')?.addEventListener('click', () => openLogoPickerModal('eventBar'));
+    $('eb-logo-thumb')?.addEventListener('click', () => openLogoPickerModal('eventBar'));
+
+    $('btn-close-logo-picker')?.addEventListener('click', closeLogoPickerModal);
+    $('logo-picker-modal')?.addEventListener('click', (e) => {
+      if (e.target === $('logo-picker-modal')) closeLogoPickerModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && $('logo-picker-modal')?.classList.contains('open')) closeLogoPickerModal();
+    });
+
+    $('btn-lp-refresh')?.addEventListener('click', () => loadLogoStudioGallery(true));
+    $('lp-scope-seg')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-scope]');
+      if (!btn) return;
+      lpActiveScope = btn.dataset.scope;
+      renderLogoStudioModal();
+    });
+
+    $('chk-lp-show')?.addEventListener('change', (e) => {
+      applyLogoPatchToScope(lpActiveScope, { showLogo: e.target.checked }, true);
+    });
+    $('rng-lp-scale')?.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      if ($('val-lp-scale')) $('val-lp-scale').textContent = `${v}%`;
+      applyLogoPatchToScope(lpActiveScope, { logoScale: v }, false);
+    });
+    $('rng-lp-scale')?.addEventListener('change', (e) => {
+      applyLogoPatchToScope(lpActiveScope, { logoScale: Number(e.target.value) }, true);
+    });
+
+    $('btn-lp-auto')?.addEventListener('click', () => {
+      const synced = resolveSyncedTournamentLogo();
+      const patch = synced.url
+        ? { logoUrl: synced.url, logoSource: 'auto', logoTournamentSlug: synced.slug, showLogo: true }
+        : { logoUrl: '', logoSource: '', logoTournamentSlug: synced.slug };
+      applyLogoPatchToScope(lpActiveScope, patch, true);
+      toast(synced.url ? `🔄 Auto-Sync Logo enabled (${synced.name || 'Tournament'})` : '↺ Auto-Sync Logo mode enabled');
+    });
+
+    $('btn-lp-clear')?.addEventListener('click', () => {
+      applyLogoPatchToScope(lpActiveScope, { logoUrl: '', logoSource: 'none' }, true);
+      toast('🚫 Event logo cleared for selected target');
+    });
+
+    $('btn-lp-use-synced')?.addEventListener('click', async () => {
+      const synced = resolveSyncedTournamentLogo();
+      if (synced.url) {
+        applyLogoPatchToScope(lpActiveScope, {
+          logoUrl: synced.url,
+          logoSource: 'auto',
+          logoTournamentSlug: synced.slug,
+          showLogo: true
+        }, true);
+        toast(`🏷️ Applied official logo (${synced.name || 'Tournament'})`);
+        return;
+      }
+      const fetched = await syncEventLogoFromTournament(false, { applyTarget: 'none' });
+      if (fetched?.ok && fetched.logoUrl) {
+        applyLogoPatchToScope(lpActiveScope, {
+          logoUrl: fetched.logoUrl,
+          logoSource: 'auto',
+          logoTournamentSlug: fetched.tournamentSlug || '',
+          showLogo: true
+        }, true);
+        await loadLogoStudioGallery(false);
+      }
+    });
+
+    $('btn-lp-refetch-synced')?.addEventListener('click', async () => {
+      const fetched = await syncEventLogoFromTournament(false, { forceRefresh: true, applyTarget: 'none' });
+      if (fetched?.ok && fetched.logoUrl) {
+        applyLogoPatchToScope(lpActiveScope, {
+          logoUrl: fetched.logoUrl,
+          logoSource: 'auto',
+          logoTournamentSlug: fetched.tournamentSlug || '',
+          showLogo: true
+        }, true);
+        await loadLogoStudioGallery(false);
+      }
+    });
+
+    $('btn-lp-upload')?.addEventListener('click', () => $('file-lp-upload')?.click());
+    $('file-lp-upload')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const url = await uploadLocalImage(file, 'logo', file.name || 'custom-logo');
+        applyLogoPatchToScope(lpActiveScope, { logoUrl: url, logoSource: 'manual', showLogo: true }, true);
+        await loadLogoStudioGallery(false);
+        toast(`🏷️ Uploaded & applied "${file.name}"`);
+      } catch (err) {
+        toast(`⚠️ ${err.message}`);
+      }
+    });
+
+    $('lp-gallery-grid')?.addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('[data-lp-del]');
+      if (delBtn) {
+        e.stopPropagation();
+        const fname = delBtn.dataset.lpDel;
+        if (!fname || !isHttp) return;
+        try {
+          const resp = await fetch('/api/media/logos/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: fname })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || 'Could not delete logo');
+          toast(`🗑 Deleted logo "${fname}"`);
+          await loadLogoStudioGallery(false);
+        } catch (err) {
+          toast(`⚠️ ${err.message}`);
+        }
+        return;
+      }
+      const tile = e.target.closest('.lp-tile[data-lp-url]');
+      if (!tile) return;
+      const chosenUrl = tile.dataset.lpUrl;
+      const synced = resolveSyncedTournamentLogo();
+      const matchesSynced = synced.url && normLogoPathForCompare(synced.url) === normLogoPathForCompare(chosenUrl);
+      applyLogoPatchToScope(lpActiveScope, {
+        logoUrl: chosenUrl,
+        logoSource: matchesSynced ? 'auto' : 'manual',
+        logoTournamentSlug: matchesSynced ? synced.slug : '',
+        showLogo: true
+      }, true);
+      const label = tile.querySelector('.lp-tile-name')?.textContent || 'Event Logo';
+      toast(`🏷️ Selected logo: ${label}`);
+    });
+  }
+
+  bindLogoStudioEvents();
+
+  /* =========================================================================
+     PREVIEW EXPANSION (Normal / 100% Wide / Fullscreen Theater) & VIEW MENUS
+     ========================================================================= */
+  function bindPreviewViewMenusAndExpand() {
+    const MAP = {
+      scorebars: { card: 'preview-card', frame: 'preview-frame' },
+      vs:        { card: 'vs-preview-card', frame: 'vs-preview-frame' },
+      brackets:  { card: 'bk-preview-card', frame: 'brackets-preview-frame' },
+      results:   { card: 'res-preview-card', frame: 'results-preview-frame' }
+    };
+    const prevNonTheater = { scorebars: 'normal', vs: 'normal', brackets: 'normal', results: 'normal' };
+    const currentSize = { scorebars: 'normal', vs: 'normal', brackets: 'normal', results: 'normal' };
+
+    const closeAllMenus = () => {
+      document.querySelectorAll('.pv-menu-pop.open').forEach(p => p.classList.remove('open'));
+      document.querySelectorAll('.pv-menu-trigger[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    };
+
+    const pingIframeResize = (frameId) => {
+      const fire = () => {
+        try { $(frameId)?.contentWindow?.dispatchEvent(new Event('resize')); } catch {}
+      };
+      fire();
+      setTimeout(fire, 60);
+      setTimeout(fire, 260);
+    };
+
+    const applyPreviewSize = (scope, mode, persist = true) => {
+      const cfg = MAP[scope];
+      if (!cfg) return;
+      const card = $(cfg.card);
+      if (!card) return;
+      const next = (mode === 'wide' || mode === 'theater') ? mode : 'normal';
+      if (next !== 'theater') prevNonTheater[scope] = next;
+      currentSize[scope] = next;
+
+      // Only one preview can be in fullscreen Theater at a time
+      if (next === 'theater') {
+        Object.keys(MAP).forEach(k => {
+          if (k !== scope && currentSize[k] === 'theater') {
+            applyPreviewSize(k, prevNonTheater[k] || 'normal', false);
+          }
+        });
+      }
+
+      card.classList.toggle('is-pv-wide', next === 'wide');
+      card.classList.toggle('is-pv-theater', next === 'theater');
+
+      const expandBtn = document.querySelector(`[data-pv-expand="${scope}"]`);
+      if (expandBtn) {
+        expandBtn.classList.toggle('active-chip', next === 'wide' || next === 'theater');
+      }
+      const exitBtn = document.querySelector(`[data-pv-exit-theater="${scope}"]`);
+      if (exitBtn) exitBtn.style.display = next === 'theater' ? 'inline-flex' : 'none';
+
+      document.querySelectorAll(`[data-pv-size-seg="${scope}"] button[data-pv-size]`).forEach(b => {
+        b.classList.toggle('active-chip', b.dataset.pvSize === next);
+      });
+
+      if (persist && next !== 'theater') {
+        try { localStorage.setItem(`fgc_pv_size_${scope}`, next); } catch {}
+      }
+      pingIframeResize(cfg.frame);
+    };
+
+    // Hydrate saved Normal / 100% Wide preference per workspace
+    Object.keys(MAP).forEach(scope => {
+      let saved = 'normal';
+      try {
+        const s = localStorage.getItem(`fgc_pv_size_${scope}`);
+        if (s === 'wide') saved = 'wide';
+      } catch {}
+      applyPreviewSize(scope, saved, false);
+    });
+
+    document.addEventListener('click', (e) => {
+      const expBtn = e.target.closest('[data-pv-expand]');
+      if (expBtn) {
+        const sc = expBtn.dataset.pvExpand;
+        const cur = currentSize[sc] || 'normal';
+        applyPreviewSize(sc, cur === 'normal' ? 'wide' : 'normal', true);
+        return;
+      }
+
+      const exitBtn = e.target.closest('[data-pv-exit-theater]');
+      if (exitBtn) {
+        const sc = exitBtn.dataset.pvExitTheater;
+        applyPreviewSize(sc, prevNonTheater[sc] || 'normal', false);
+        return;
+      }
+
+      const sizeBtn = e.target.closest('[data-pv-size-seg] button[data-pv-size]');
+      if (sizeBtn) {
+        const seg = sizeBtn.closest('[data-pv-size-seg]');
+        const sc = seg?.dataset?.pvSizeSeg;
+        const next = sizeBtn.dataset.pvSize;
+        applyPreviewSize(sc, next, true);
+        if (next === 'theater') closeAllMenus();
+        return;
+      }
+
+      const trigBtn = e.target.closest('[data-pv-menu-btn]');
+      if (trigBtn) {
+        e.stopPropagation();
+        const sc = trigBtn.dataset.pvMenuBtn;
+        const pop = $(`pv-menu-${sc}`);
+        const wasOpen = pop?.classList.contains('open');
+        closeAllMenus();
+        if (pop && !wasOpen) {
+          pop.classList.add('open');
+          trigBtn.setAttribute('aria-expanded', 'true');
+        }
+        return;
+      }
+
+      if (e.target.closest('[data-pv-close-on-click]')) {
+        setTimeout(closeAllMenus, 0);
+        return;
+      }
+
+      if (!e.target.closest('.pv-menu-wrap')) {
+        closeAllMenus();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const inTheater = Object.keys(MAP).find(k => currentSize[k] === 'theater');
+      if (inTheater) {
+        applyPreviewSize(inTheater, prevNonTheater[inTheater] || 'normal', false);
+      }
+      closeAllMenus();
+    });
+  }
+  bindPreviewViewMenusAndExpand();
+
   window.__FGC_PANEL__ = {
+    openLogoPickerModal,
+    openCustomFlagPicker,
+    pushPreviewConfig,
+    applyServerStateSnapshot: (nextSt) => {
+      if (!nextSt) return;
+      state = nextSt;
+      renderUI();
+      pushPreviewConfig();
+      window.FGC_TB_PANEL?.onServerStateUpdate?.();
+    },
     getState: () => state,
     commitState,
     isHttp,
     toast,
     getPlayersDb: () => playersDb,
+    savePlayerToDb: (entry) => savePlayer(entry),
+    getActiveCharacters: () => Array.from($('p1-char')?.options || []).map(o => o.value).filter(Boolean),
     getPresetsDb: () => presetsDb,
     setPresetsDb: (list) => { presetsDb = Array.isArray(list) ? list : []; renderPresetsList(); },
     renderThemeGallery,

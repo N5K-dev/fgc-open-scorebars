@@ -60,14 +60,17 @@ Built on pure HTML/CSS/JS and a lightweight native Node.js HTTP/SSE server (~15�
 ## Key Highlights
 
 - **Multi-Game HUD-Calibrated Scorebars (`index.html`, `sf6-themes.js`, `game-presets.js`):**
-  - **87 built-in designs across 7 games:** **Tekken 8** (33 designs, including **🥊 PBRD Kazuya Fists** framing all 3 in-game round orbs), **Street Fighter 6** (24 designs with verified clearance around Drive Gauges, Control Type badges & Round Diamonds), **Super Smash Bros. Ultimate** (10 designs — Major, Pill Compact, Apex Slant, Kagaribi Light & Aurora Glass in Singles 1v1 and Doubles 2v2, Stock Icons, Stage icon, Seed & Pronouns), **2XKO** (7 designs — 1v1/2v2 Duo + 2 Champions + Fuse icons), **Avatar Legends** (5 designs — Native Filigree Scroll & elemental styles), **Mortal Kombat 1** (5 designs — Native HUD, Klassic Arcade, Chaosrealm, Lin Kuei & Shirai Ryu), and **Fatal Fury: City of the Wolves** (2 designs — safe clock/diamond clearance + Arcade/Smart control style).
+  - **92 built-in designs across 7 games:** **Tekken 8** (33 designs, including **🥊 PBRD Kazuya Fists**), **Street Fighter 6** (24 designs), **Super Smash Bros. Ultimate** (10 designs — Singles 1v1 & Doubles 2v2), **2XKO** (7 designs — 1v1/2v2 Duo + 2 Champions + Fuse), **Fatal Fury: City of the Wolves** (7 designs — including 5 unique CotW originals: *South Town Comic Pop*, *Neo Geo MVS 1991*, *Lone Wolf Flame*, *Howard Tower Luxury* & *S.P.G. Daylight Glass*), **Avatar Legends** (5 designs), and **Mortal Kombat 1** (5 designs).
+- **Real-Time Team Battle Mode (`team-battle.mjs`, `team-battle-vs-engine.js`, `panel-team-battle.js`):**
+  - Built for Country vs Country, Region vs Region, Club, and Crew Battles across **Scorebars** and **VS Splash** with **100% real-time OBS sync**: direct `+1 / −1` Team Score buttons, 6 broadcast plaques + 9-zone placement & mouse drag, **50/50 animated Team Flag Backdrops**, Team Match Point, Players DB 1-click picker, and exact 1:1 `1920×1080` PNG export.
 - **VS Match Splash & Matchups 2×2 Board (`vs.html` & `vs-designs.js`):**
-  - Full-screen **1v1 VS / "Up Next"** studio + **Top 8 Matchups 2×2** board (Winners + Losers synced straight from your bracket or manually customized per player, global & individual X/Y/Zoom drag framing, auto random fighter fill, **240+ fighting game character packs** via `StreamHelperAssets`, and **1920×1080 PNG export**).
-- **Unified Top 8 / Top 12 Results + Vector Card Shapes & Border FX (`results.html`, `results-designs.js`, `res-card-engine.js`):**
-  - **32 broadcast designs** across **12 layouts** (`16:9` horizontal & `4:5` vertical `1080×1350`, Top 8 & Top 12 / 9th, secondary/pocket characters, seeds, direct portrait drag/wheel framing, and pixel-perfect **1:1 WYSIWYG PNG export**).
-  - **Precision SVG Vector Card Engine (`res-card-engine.js`):** 12 broadcast card shapes (**Global** AND **Individual Per-Player** 1st–12th), 8 continuous contour border styles (Solid, Double Frame, HUD Corner Brackets, Dashed, Metallic Gradient, Neon Core, Heavy Rails, Borderless), 6 border FX (Halo, Neon Pulse, Shimmer, Animated Energy Trace), adjustable border width, bevel cut size, custom color, and mathematical safe insets so badges and names never clip.
-- **Dedicated Live Brackets & Pools Overlay (`brackets.html`, `brackets-designs.js`, `brackets-engine.js`, `top8-engine.js`):**
-  - **Top 8 Double Elimination** (with automatic/manual **Grand Final Reset**), **Pools / Groups Progress**, **Single Pool Bracket Tree**, and **Top 16 Standings Table** — live-synced with Start.gg & Challonge plus non-destructive manual slot overrides.
+  - Full-screen **1v1 VS / "Up Next"** studio (with Players DB picker & custom fighter images) + **Top 8 Matchups 2×2** board + **Team Battle Overview & Active Match** + **240+ fighting game character packs**, custom packs, bulk folder import, and **1920×1080 PNG export**.
+- **Unified Top 8 / Top 12 Results & 👑 Winner 1P Showcase (`results.html`, `results-designs.js`, `res-card-engine.js`):**
+  - **38 broadcast designs** (32 Top 8 / Top 4 / Podium / Top 12 + **6 dedicated 1-Player Champion Showcases**) across **4 native aspect ratios** (`16:9`, `4:5`, `1:1`, `9:16`), SVG vector card shapes/border FX, direct portrait drag/zoom framing, and pixel-perfect **1:1 WYSIWYG PNG export**.
+- **Dedicated Live Brackets, Pools & Entrants Overlay (`brackets.html`, `brackets-designs.js`, `brackets-engine.js`, `top8-engine.js`):**
+  - **Top 8 / Top 16 / Top 32 Double Elimination** (with automatic/manual **Grand Final Reset** & Redemption exclusion), **Pools / Groups (Round Robin & Elimination)**, **Single Pool Bracket Tree**, **Provisional / Final Standings**, and **Unlimited Entrants Roster** with smooth GPU auto-scroll — live-synced with **Start.gg** & **Challonge** plus Safe Draft preview mode.
+- **Interactive Tutorial Center & Complete Tournament Playbook (`tutorial-engine.js`, `docs/GUIA_TORNEO_COMPLETO.md`):**
+  - Built-in bilingual (EN/ES) interactive guide and live spotlight tours covering end-to-end OBS setup, live scoring, Match Point, next-match transitions, Team Battle, and closing Top 8 workflows.
 - **OBS-Safe Broadcast Audio & Custom SFX System (`audio-engine.js`, `sfx-manager.mjs`, `audio.html`, `panel-audio.js`):**
   - **16 built-in offline Web Audio FGC SFX**, persistent custom **`.mp3` / `.wav` / `.ogg` / `.m4a` / `.webm`** uploads (magic-byte validated, HTTP `206` byte-range streamed), 8 auto-detected live broadcast events (Point Scored, Match Point, Victory, Round Change, VS Splash, Top 8 Reveal, etc.), Per-Preset packs, Per-Player signature sounds, Soundboard, preview auto-mute, strict monotonic deduplication, and 3 OBS audio routing modes (`per-overlay`, `scorebar-hub`, or single-mixer **`/audio.html` Dedicated Audio Hub**).
 - **World & Regional Flag System On-Demand (`flags-manager.mjs`, `flags.js`, `flags-world-index.json`):**
@@ -85,6 +88,8 @@ Built on pure HTML/CSS/JS and a lightweight native Node.js HTTP/SSE server (~15�
 ---
 
 ## Quick Start
+
+> 📘 **¿Vas a retransmitir un torneo completo?** Lee la **[Guía Completa de Retransmisión y Torneo (Paso a Paso)](docs/GUIA_TORNEO_COMPLETO.md)** — también disponible de forma interactiva pulsando **`📘 Guía`** dentro del propio panel de control.
 
 > **Clean fresh install out of the box:** this repository contains **no preloaded API tokens, no personal players, and no match history**. On first launch, `server.mjs` automatically creates a fresh local `data/` directory on your machine (gitignored).
 

@@ -1328,6 +1328,272 @@ body.bg-mk1 #hud-guides-mk1 {
   color: var(--c-sponsor) !important;
 }
 
+/* ============================================================================
+   4B. FATAL FURY: CITY OF THE WOLVES — 5 ARCHITECTURALLY UNIQUE BESPOKE STYLES
+   Each design has its own silhouette, score plaque, center crest & surface art
+   while strictly respecting CotW portraits, round diamonds, S.P.G. & 57 timer!
+   ============================================================================ */
+
+/* --- COTW BESPOKE 1: South Town Comic Pop (Cel-shaded Street Graffiti & Halftone Ink!) --- */
+#scorebar-root[data-theme="ffcotw-street-graffiti"] .sb-wing {
+  top: 7px !important;
+}
+#scorebar-root[data-theme="ffcotw-street-graffiti"] .wing-plate {
+  clip-path: none !important;
+  border-radius: 5px;
+  border: 3px solid #09090b !important;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.085) 1.2px, transparent 1.2px),
+    var(--gp-bg-p1);
+  background-size: 7px 7px, 100% 100%;
+  box-shadow: 5px 5px 0 #09090b, inset 0 -4px 0 #ff2e63 !important;
+}
+#scorebar-root[data-theme="ffcotw-street-graffiti"] .sb-wing.p2 .wing-plate {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.085) 1.2px, transparent 1.2px),
+    var(--gp-bg-p2);
+  background-size: 7px 7px, 100% 100%;
+  box-shadow: -5px 5px 0 #09090b, inset 0 -4px 0 #00e5ff !important;
+}
+#scorebar-root[data-theme="ffcotw-street-graffiti"] .player-name {
+  font-style: normal !important;
+  letter-spacing: 0.05em;
+  text-shadow: 2px 2px 0 #09090b, -1px -1px 0 #09090b !important;
+}
+#scorebar-root[data-theme="ffcotw-street-graffiti"] .score-box {
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%) !important;
+  width: 58px !important;
+  min-width: 58px !important;
+  margin: 3px 4px;
+  height: calc(100% - 6px);
+  border: 2.5px solid #09090b;
+  box-shadow: 3px 3px 0 #09090b;
+  font-style: normal !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="ffcotw-street-graffiti"] .sb-wing.p2 .score-box {
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 100%, 6px 100%) !important;
+  box-shadow: -3px 3px 0 #09090b;
+}
+#scorebar-root[data-theme="ffcotw-street-graffiti"] .sb-center {
+  clip-path: none !important;
+  top: 2px !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  transform: translateX(-50%) rotate(-0.8deg) !important;
+  border: 2.5px solid #09090b !important;
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 #09090b !important;
+}
+#scorebar-root[data-theme="ffcotw-street-graffiti"]:not(.custom-colors) .format-pill {
+  background: #09090b !important;
+  color: #fde047 !important;
+  border-radius: 2px;
+}
+
+/* --- COTW BESPOKE 2: Neo Geo MVS 1991 (Brushed Arcade Steel + Recessed CRT LED Counters!) --- */
+#scorebar-root[data-theme="ffcotw-neogeo-mvs"] .wing-plate {
+  clip-path: none !important;
+  border-radius: 4px;
+  border: 2px solid #475569 !important;
+  border-top-color: #94a3b8 !important;
+  border-bottom: 3px solid #00a8ff !important;
+  background-image:
+    radial-gradient(circle at 8px 8px, #cbd5e1 1.6px, #334155 2.4px, transparent 3px),
+    radial-gradient(circle at 8px calc(100% - 8px), #cbd5e1 1.6px, #334155 2.4px, transparent 3px),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px),
+    var(--gp-bg-p1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 18px rgba(0, 0, 0, 0.85) !important;
+}
+#scorebar-root[data-theme="ffcotw-neogeo-mvs"] .sb-wing.p2 .wing-plate {
+  border-bottom-color: #ffd700 !important;
+  background-image:
+    radial-gradient(circle at calc(100% - 8px) 8px, #cbd5e1 1.6px, #334155 2.4px, transparent 3px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #cbd5e1 1.6px, #334155 2.4px, transparent 3px),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px),
+    var(--gp-bg-p2);
+}
+#scorebar-root[data-theme="ffcotw-neogeo-mvs"] .player-name {
+  font-style: normal !important;
+  font-size: calc(18px * var(--font-scale, 1));
+  letter-spacing: 0.07em;
+}
+#scorebar-root[data-theme="ffcotw-neogeo-mvs"] .score-box {
+  clip-path: none !important;
+  width: 58px !important;
+  min-width: 58px !important;
+  margin: 4px 6px;
+  height: calc(100% - 8px);
+  border-radius: 3px;
+  border: 1.5px solid #00a8ff;
+  background-image: repeating-linear-gradient(180deg, rgba(0, 229, 255, 0.09) 0 2px, rgba(0, 0, 0, 0.35) 2px 4px);
+  box-shadow: inset 0 0 12px rgba(0, 168, 255, 0.45), 0 0 8px rgba(0, 168, 255, 0.28);
+  font-family: 'Orbitron', monospace !important;
+  font-style: normal !important;
+  font-size: 24px !important;
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.9) !important;
+}
+#scorebar-root[data-theme="ffcotw-neogeo-mvs"] .sb-wing.p2 .score-box {
+  border-color: #ffd700;
+  background-image: repeating-linear-gradient(180deg, rgba(255, 215, 0, 0.09) 0 2px, rgba(0, 0, 0, 0.35) 2px 4px);
+  box-shadow: inset 0 0 12px rgba(255, 215, 0, 0.45), 0 0 8px rgba(255, 215, 0, 0.28);
+  text-shadow: 0 0 10px rgba(255, 215, 0, 0.9) !important;
+}
+#scorebar-root[data-theme="ffcotw-neogeo-mvs"] .sb-center {
+  clip-path: none !important;
+  border: 1.5px solid #ffd700 !important;
+  border-top: none !important;
+  border-radius: 0 0 5px 5px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(0, 119, 204, 0.55) !important;
+}
+
+/* --- COTW BESPOKE 3: Lone Wolf Flame (Terry vs Rock Jagged Wolf-Fang Notched Blades!) --- */
+#scorebar-root[data-theme="ffcotw-hungry-wolf"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 34%, calc(100% - 10px) 100%, 14px 100%, 24px 66%, 0 38%) !important;
+  border-top: 2px solid #fb923c !important;
+  border-bottom: 3px solid #ef4444 !important;
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 6px),
+    var(--gp-bg-p1);
+  box-shadow: 0 6px 22px rgba(220, 38, 38, 0.44) !important;
+}
+#scorebar-root[data-theme="ffcotw-hungry-wolf"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(22px 0, 100% 0, 100% 38%, calc(100% - 24px) 66%, calc(100% - 14px) 100%, 10px 100%, 0 34%) !important;
+  border-top: 2px solid #7dd3fc !important;
+  border-bottom: 3px solid #0284c7 !important;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 6px),
+    var(--gp-bg-p2);
+  box-shadow: 0 6px 22px rgba(56, 189, 248, 0.44) !important;
+}
+#scorebar-root[data-theme="ffcotw-hungry-wolf"] .score-box {
+  clip-path: polygon(12px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 12px) 100%, 6px 100%, 0 50%) !important;
+  width: 62px !important;
+  min-width: 62px !important;
+  margin: 0 6px 0 2px;
+  box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.25);
+}
+#scorebar-root[data-theme="ffcotw-hungry-wolf"] .sb-wing.p2 .score-box {
+  margin: 0 2px 0 6px;
+}
+#scorebar-root[data-theme="ffcotw-hungry-wolf"] .sb-center {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 50% 82%, 18px 100%) !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  border-bottom: 2px solid #fb923c !important;
+}
+
+/* --- COTW BESPOKE 4: Howard Tower Luxury (Art Deco 24K Gold Double-Frame + Coin Medallions!) --- */
+#scorebar-root[data-theme="ffcotw-howard-gold"] .wing-plate {
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px) !important;
+  border: 2px solid #ca8a04 !important;
+  box-shadow:
+    inset 0 0 0 2px #0b0906,
+    inset 0 0 0 3px rgba(254, 240, 138, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.88) !important;
+}
+#scorebar-root[data-theme="ffcotw-howard-gold"] .player-name {
+  font-style: normal !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+#scorebar-root[data-theme="ffcotw-howard-gold"] .score-box {
+  clip-path: none !important;
+  border-radius: 50% !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  margin: 0 8px;
+  align-self: center;
+  border: 2px solid #fef08a;
+  box-shadow: inset 0 0 0 2px rgba(120, 53, 15, 0.65), 0 0 14px rgba(234, 179, 8, 0.55);
+  font-size: 21px !important;
+  font-style: normal !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="ffcotw-howard-gold"] .sb-center {
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%) !important;
+  top: 2px !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  border: 1.5px solid #eab308 !important;
+  box-shadow: 0 0 14px rgba(234, 179, 8, 0.4) !important;
+}
+
+/* --- COTW BESPOKE 5: S.P.G. Daylight Glass (Frosted White Capsules + Live Red→Gold→Green S.P.G. Rail!) --- */
+#scorebar-root[data-theme="ffcotw-spg-glass"] .wing-plate {
+  clip-path: none !important;
+  border-radius: 22px !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 #ffffff !important;
+  position: relative;
+  overflow: hidden;
+}
+#scorebar-root[data-theme="ffcotw-spg-glass"] .sb-wing.p1 .wing-plate::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 3.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444 0 28%, #facc15 28% 58%, #22c55e 58% 100%);
+  pointer-events: none;
+}
+#scorebar-root[data-theme="ffcotw-spg-glass"] .sb-wing.p2 .wing-plate::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 3.5px;
+  border-radius: 999px;
+  background: linear-gradient(270deg, #ef4444 0 28%, #facc15 28% 58%, #22c55e 58% 100%);
+  pointer-events: none;
+}
+#scorebar-root[data-theme="ffcotw-spg-glass"]:not(.custom-colors) .player-name {
+  font-style: normal !important;
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="ffcotw-spg-glass"]:not(.custom-colors) .seed-chip,
+#scorebar-root[data-theme="ffcotw-spg-glass"]:not(.custom-colors) .char-pill,
+#scorebar-root[data-theme="ffcotw-spg-glass"]:not(.custom-colors) .bracket-pill {
+  background: rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.28) !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="ffcotw-spg-glass"] .score-box {
+  clip-path: none !important;
+  border-radius: 18px !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 32px !important;
+  margin: 0 7px;
+  align-self: center;
+  border: 2px solid #facc15;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  font-size: 23px !important;
+  font-style: normal !important;
+}
+#scorebar-root[data-theme="ffcotw-spg-glass"] .sb-wing.p2 .score-box {
+  border-color: #38bdf8;
+}
+#scorebar-root[data-theme="ffcotw-spg-glass"] .sb-center {
+  clip-path: none !important;
+  top: 2px !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.85) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
 /* 2XKO Bespoke Preset Surface Finishes (Spirit Blossom Glass & Riot LAN Light) */
 #scorebar-root[data-theme="2xko-ionia-spirit"] .wing-plate,
 #scorebar-root[data-theme="2xko-ionia-spirit"] .sb-center {

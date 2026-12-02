@@ -12,6 +12,7 @@
     href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bebas+Neue&family=Black+Ops+One&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Cinzel:wght@700;800;900&family=Exo+2:ital,wght@0,700;0,800;1,800&family=Montserrat:ital,wght@0,700;0,800;1,800&family=Orbitron:wght@700;800;900&family=Oswald:wght@600;700&family=Rajdhani:wght@600;700&family=Russo+One&family=Teko:wght@600;700&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="css/game-scorebars.css" />
+  <link rel="stylesheet" href="css/team-battle.css" />
   <style>
     /* =========================================================================
      FGC OPEN SCOREBAR — TEKKEN 8 PRECISION 1920x1080 CANVAS
@@ -4630,6 +4631,35 @@
       </div>
     </div>
 
+    <!-- TEAM BATTLE COLLECTIVE BANNER (Only active when scorebarMode === 'team-battle' & scorebarVisible !== false) -->
+    <div id="tb-scorebar-banner" aria-live="polite" data-pos="top-attached" data-anchor="top-center" data-tb-arch="national-showdown">
+      <div class="tb-sb-shell">
+        <div class="tb-sb-team team-a">
+          <span class="tb-mp-pill team-a" id="tb-sb-mp-a">MATCH POINT</span>
+          <div class="tb-sb-emblem" id="tb-sb-emblem-a"></div>
+          <div class="tb-sb-name-wrap">
+            <div class="tb-sb-name" id="tb-sb-name-a">TEAM ESPAÑA</div>
+            <div class="tb-sb-subtag" id="tb-sb-sub-a">TEAM SCORE</div>
+          </div>
+          <div class="tb-sb-score" id="tb-sb-score-a">0</div>
+        </div>
+        <div class="tb-sb-center">
+          <div class="tb-sb-badge" id="tb-sb-badge">TEAM BATTLE</div>
+          <div class="tb-sb-meta" id="tb-sb-meta">MATCH 1 · FT3</div>
+          <div class="tb-sb-progress" id="tb-sb-progress"><span class="tb-sb-dot"></span><span id="tb-sb-progress-txt">FIRST TO 5</span></div>
+        </div>
+        <div class="tb-sb-team team-b">
+          <span class="tb-mp-pill team-b" id="tb-sb-mp-b">MATCH POINT</span>
+          <div class="tb-sb-emblem" id="tb-sb-emblem-b"></div>
+          <div class="tb-sb-name-wrap">
+            <div class="tb-sb-name" id="tb-sb-name-b">TEAM FRANCIA</div>
+            <div class="tb-sb-subtag" id="tb-sb-sub-b">TEAM SCORE</div>
+          </div>
+          <div class="tb-sb-score" id="tb-sb-score-b">0</div>
+        </div>
+      </div>
+    </div>
+
     <!-- MAIN SCOREBAR OVERLAY (Starts primed off-screen so OBS scene activation plays full intro cleanly) -->
     <div id="scorebar-root" class="hidden no-trans" data-theme="t8-native-hud" data-layout="blade"
       data-score-pos="inner" data-entry-anim="split-wings" data-intro-stagger="on">
@@ -4944,6 +4974,8 @@
   <script src="js/designs/sf6-themes.js"></script>
   <script src="js/designs/game-presets.js"></script>
   <script src="js/designs/preset-art.js"></script>
+  <script src="js/designs/vs-designs.js"></script>
+  <script src="js/designs/team-battle-designs.js"></script>
   <script src="js/core/custom-fonts.js"></script>
   <script src="js/core/audio-engine.js"></script>
   <script>
@@ -5508,6 +5540,342 @@
           el.classList.add('is-l');
         } else {
           el.textContent = '';
+        }
+      }
+
+      /* =========================================================================
+         TEAM BATTLE COLLECTIVE BANNER RENDERER (Scorebar Mode === 'team-battle')
+         Strictly displays Collective Team Score separate from Individual FT Score!
+         ========================================================================= */
+      let prevTbScoreA = null;
+      let prevTbScoreB = null;
+      function buildTbEmblemHtml(team) {
+        if (!team) return '';
+        const mode = team.emblemMode || 'auto';
+        if (mode === 'none') return '';
+        const flags = window.FGC_FLAGS || {};
+        const flagEntry = team.flag ? flags[String(team.flag).toUpperCase()] : null;
+        const regEntry = team.region ? flags[String(team.region).toUpperCase()] : null;
+        const logoUrl = String(team.logoUrl || '').trim();
+        const parts = [];
+        const addFlag = (entry) => {
+          if (entry && entry.svg) parts.push(`<span class="tb-sb-flag">${entry.svg}</span>`);
+        };
+        const addLogo = () => {
+          if (logoUrl) parts.push(`<img class="tb-sb-logo" src="${logoUrl.replace(/"/g, '&quot;')}" alt="" />`);
+        };
+        if (mode === 'logo') addLogo();
+        else if (mode === 'region') { if (regEntry) addFlag(regEntry); else addFlag(flagEntry); }
+        else if (mode === 'flag') { if (flagEntry) addFlag(flagEntry); else addFlag(regEntry); }
+        else if (mode === 'both') {
+          addLogo();
+          if (team.type === 'regional' && regEntry) addFlag(regEntry);
+          else if (flagEntry) addFlag(flagEntry);
+          else addFlag(regEntry);
+        } else {
+          // auto: prefer custom logo if set, else regional flag for regional teams, else country flag
+          if (logoUrl) addLogo();
+          else if (team.type === 'regional' && regEntry) addFlag(regEntry);
+          else if (flagEntry) addFlag(flagEntry);
+          else addFlag(regEntry);
+        }
+        return parts.join('');
+      }
+
+      let tbSbDragState = null;
+      function renderTeamBattleBanner(state, sbPalette = null) {
+        const banner = document.getElementById('tb-scorebar-banner');
+        if (!banner) return;
+        const tb = state?.teamBattleLive?.scorebar;
+        const isTb = state?.scorebarMode === 'team-battle' && tb && tb.teamA && tb.teamB;
+        const baseUserOffsetY = Number(state?.tweaks?.offsetY || 0);
+        if (!isTb) {
+          banner.classList.remove('active', 'tb-hidden');
+          delete document.body.dataset.tbMode;
+          document.body.style.removeProperty('--tb-sb-offset-y');
+          prevTbScoreA = null;
+          prevTbScoreB = null;
+          return;
+        }
+
+        const st = { ...(window.FGC_TB_DEFAULT_STYLE || {}), ...(tb.style || {}) };
+        const design = window.FGC_TB_RESOLVE_THEME
+          ? window.FGC_TB_RESOLVE_THEME(st, state?.vs?.design)
+          : ((window.FGC_TB_DESIGN_MAP || {})[st.design] || (window.FGC_TB_DESIGNS || [])[0] || {});
+        const pos = st.scorebarPosition || 'bottom-strip';
+        const validAnchors = ['top-left', 'top-center', 'top-right', 'mid-left', 'center', 'mid-right', 'bottom-left', 'bottom-center', 'bottom-right'];
+        const anchor = validAnchors.includes(st.scorebarAnchor)
+          ? st.scorebarAnchor
+          : (pos === 'bottom-strip' ? 'bottom-center' : 'top-center');
+        const validLayouts = ['broadcast-bar', 'blade-wings', 'compact-pill', 'split-corners', 'stacked-card', 'minimal-ticker'];
+        const layout = validLayouts.includes(st.scorebarLayout) ? st.scorebarLayout : 'broadcast-bar';
+        const themeMode = ['match-scorebar', 'tb-design', 'custom'].includes(st.scorebarThemeMode) ? st.scorebarThemeMode : 'match-scorebar';
+        const scale = Math.max(0.6, Math.min(1.6, Number(st.scorebarSize ?? 100) / 100));
+        const scoreScale = Math.max(0.7, Math.min(1.8, Number(st.scorebarScoreSize ?? 100) / 100));
+        const nameScale = Math.max(0.7, Math.min(1.6, Number(st.scorebarNameSize ?? 100) / 100));
+        const gap = Math.max(0, Math.min(48, Number(st.scorebarGap ?? 8)));
+        const plaqueVisible = st.scorebarVisible !== false && state.visible !== false;
+
+        document.body.dataset.tbMode = '1';
+        banner.classList.add('active');
+        banner.classList.toggle('tb-hidden', !plaqueVisible);
+        banner.dataset.pos = pos;
+        banner.dataset.anchor = anchor;
+        banner.dataset.layout = layout;
+        banner.dataset.themeMode = themeMode;
+        banner.dataset.showCenter = st.scorebarShowCenter === false ? '0' : '1';
+        banner.dataset.italic = st.scorebarItalic ? '1' : '0';
+        banner.dataset.uppercase = st.scorebarUppercase === false ? '0' : '1';
+        if (themeMode === 'tb-design') banner.dataset.tbArch = design.arch || 'national-showdown';
+        else delete banner.dataset.tbArch;
+
+        if (st.scorebarStyle && st.scorebarStyle !== 'theme') banner.dataset.surface = st.scorebarStyle;
+        else delete banner.dataset.surface;
+        if (st.scorebarBorder && st.scorebarBorder !== 'theme') banner.dataset.border = st.scorebarBorder;
+        else delete banner.dataset.border;
+        if (st.scorebarShape && st.scorebarShape !== 'theme') banner.dataset.shape = st.scorebarShape;
+        else delete banner.dataset.shape;
+        banner.dataset.shadow = st.scorebarShadow || 'broadcast';
+        banner.dataset.align = st.scorebarAlign || 'spread';
+        banner.dataset.entry = st.scorebarEntryAnim || 'slide';
+        banner.dataset.mpPos = st.mpPos || 'side';
+        banner.dataset.mpAnim = st.mpAnim || 'pulse';
+
+        const useTeamCols = st.vsUseTeamColors !== false;
+        banner.style.setProperty('--tb-a1', useTeamCols ? (tb.teamA.color1 || design.p1 || '#dc2626') : (design.p1 || tb.teamA.color1 || '#dc2626'));
+        banner.style.setProperty('--tb-a2', tb.teamA.color2 || '#facc15');
+        banner.style.setProperty('--tb-b1', useTeamCols ? (tb.teamB.color1 || design.p2 || '#2563eb') : (design.p2 || tb.teamB.color1 || '#2563eb'));
+        banner.style.setProperty('--tb-b2', tb.teamB.color2 || '#ffffff');
+
+        // 3 Theme Harmony Modes: match-scorebar (DEFAULT — zero visual clash!) | tb-design | custom
+        if (themeMode === 'custom') {
+          const cBg1 = (st.scorebarBgColor && String(st.scorebarBgColor).trim()) || '#0c1222';
+          const cBg2 = (st.scorebarBgColor2 && String(st.scorebarBgColor2).trim()) || '';
+          banner.style.setProperty('--tb-surface', cBg2 ? `linear-gradient(180deg, ${cBg1}, ${cBg2})` : cBg1);
+          banner.style.setProperty('--tb-border', (st.scorebarBorderColor && String(st.scorebarBorderColor).trim()) || 'rgba(255,255,255,0.22)');
+          banner.style.setProperty('--tb-text', (st.scorebarTextColor && String(st.scorebarTextColor).trim()) || '#ffffff');
+          banner.style.setProperty('--tb-accent', (st.scorebarAccentColor && String(st.scorebarAccentColor).trim()) || '#facc15');
+          banner.style.setProperty('--tb-muted', 'rgba(226, 232, 240, 0.78)');
+        } else if (themeMode === 'match-scorebar' && sbPalette) {
+          banner.style.setProperty('--tb-surface', (st.scorebarBgColor && String(st.scorebarBgColor).trim()) || sbPalette.brandBg || 'linear-gradient(180deg, rgba(16,22,36,0.94), rgba(8,11,20,0.96))');
+          banner.style.setProperty('--tb-border', (st.scorebarBorderColor && String(st.scorebarBorderColor).trim()) || (sbPalette.brandAcc ? `color-mix(in srgb, ${sbPalette.brandAcc} 55%, rgba(255,255,255,0.2))` : 'rgba(255,255,255,0.2)'));
+          banner.style.setProperty('--tb-text', (st.scorebarTextColor && String(st.scorebarTextColor).trim()) || sbPalette.brandText || '#ffffff');
+          banner.style.setProperty('--tb-accent', (st.scorebarAccentColor && String(st.scorebarAccentColor).trim()) || sbPalette.brandAcc || '#facc15');
+          banner.style.setProperty('--tb-muted', sbPalette.isLightTheme ? '#475569' : '#cbd5e1');
+        } else {
+          banner.style.setProperty('--tb-accent', (st.scorebarAccentColor && String(st.scorebarAccentColor).trim()) || (st.vsAccent && String(st.vsAccent).trim()) || design.accent || '#facc15');
+          const sbBg = (st.scorebarBgColor && String(st.scorebarBgColor).trim()) || (st.vsSurfaceBg && String(st.vsSurfaceBg).trim()) || design.surface || '';
+          if (sbBg) banner.style.setProperty('--tb-surface', sbBg);
+          else banner.style.removeProperty('--tb-surface');
+          const sbBorder = (st.scorebarBorderColor && String(st.scorebarBorderColor).trim()) || (st.vsBorderColor && String(st.vsBorderColor).trim()) || design.border || '';
+          if (sbBorder) banner.style.setProperty('--tb-border', sbBorder);
+          else banner.style.removeProperty('--tb-border');
+          const sbText = (st.scorebarTextColor && String(st.scorebarTextColor).trim()) || (st.vsTextColor && String(st.vsTextColor).trim()) || design.text || '';
+          if (sbText) banner.style.setProperty('--tb-text', sbText);
+          else banner.style.removeProperty('--tb-text');
+          if (st.vsMutedColor && String(st.vsMutedColor).trim()) banner.style.setProperty('--tb-muted', st.vsMutedColor);
+          else if (design.muted) banner.style.setProperty('--tb-muted', design.muted);
+        }
+
+        const fontChoice = (st.scorebarFont && st.scorebarFont !== 'theme')
+          ? st.scorebarFont
+          : (themeMode === 'match-scorebar' && sbPalette?.brandFont ? '' : ((st.vsFont && st.vsFont !== 'theme') ? st.vsFont : (design.font || 'Russo One')));
+        const fontStack = fontChoice
+          ? (window.FGC_CUSTOM_FONTS?.resolveFontStack(fontChoice, FONT_STACKS) || FONT_STACKS[fontChoice] || `'${fontChoice}', sans-serif`)
+          : (sbPalette?.brandFont || FONT_STACKS['Russo One']);
+        banner.style.setProperty('--tb-font', fontStack);
+        banner.style.setProperty('--tb-sb-weight', String(Number(st.scorebarFontWeight || 800)));
+        banner.style.setProperty('--tb-sb-scale', scale.toFixed(3));
+        banner.style.setProperty('--tb-sb-score-scale', scoreScale.toFixed(3));
+        banner.style.setProperty('--tb-sb-name-scale', nameScale.toFixed(3));
+        banner.style.setProperty('--tb-sb-gap', `${gap}px`);
+        banner.style.setProperty('--tb-sb-split-gap', `${Math.max(8, Math.min(800, Number(st.scorebarSplitGap ?? 48)))}px`);
+        banner.style.setProperty('--tb-sb-blur', `${Math.max(0, Math.min(24, Number(st.scorebarBlur ?? 12)))}px`);
+        banner.style.setProperty('--tb-sb-op', (Math.max(15, Math.min(100, Number(st.scorebarOpacity ?? 96))) / 100).toFixed(2));
+        if (!tbSbDragState?.moved) {
+          banner.style.setProperty('--tb-sb-off-x', `${Math.round(Number(st.scorebarOffsetX || 0))}px`);
+          banner.style.setProperty('--tb-sb-off-y', `${Math.round(Number(st.scorebarOffsetY || 0))}px`);
+        }
+
+        const sbW = Number(st.scorebarWidth || 0);
+        if (sbW >= 240) { banner.dataset.customW = '1'; banner.style.setProperty('--tb-sb-w', `${Math.round(sbW)}px`); }
+        else { delete banner.dataset.customW; banner.style.removeProperty('--tb-sb-w'); }
+
+        const sbH = Number(st.scorebarHeight || 0);
+        if (sbH >= 34) { banner.dataset.customH = '1'; banner.style.setProperty('--tb-sb-h', `${Math.round(sbH)}px`); }
+        else { delete banner.dataset.customH; banner.style.removeProperty('--tb-sb-h'); }
+
+        const sbPx = Number(st.scorebarPadX ?? -1);
+        if (Number.isFinite(sbPx) && sbPx >= 0) banner.style.setProperty('--tb-sb-px', `${Math.round(sbPx)}px`);
+        else banner.style.removeProperty('--tb-sb-px');
+
+        const sbBw = Number(st.scorebarBorderW ?? -1);
+        if (Number.isFinite(sbBw) && sbBw >= 0) { banner.dataset.customBw = '1'; banner.style.setProperty('--tb-sb-bw', `${Math.round(sbBw)}px`); }
+        else { delete banner.dataset.customBw; banner.style.removeProperty('--tb-sb-bw'); }
+
+        const sbRad = Number(st.scorebarRadius ?? -1);
+        if (Number.isFinite(sbRad) && sbRad >= 0) { banner.dataset.customRad = '1'; banner.style.setProperty('--tb-sb-rad', `${Math.round(sbRad)}px`); }
+        else { delete banner.dataset.customRad; banner.style.removeProperty('--tb-sb-rad'); }
+
+        // Direct Preview Drag-and-Drop + Click-to-Select + Dbl-Click Reset on Collective Plaque (PREVIEW ONLY!)
+        if (!banner.dataset.tbClickWired && isPreviewMode) {
+          banner.dataset.tbClickWired = '1';
+          banner.addEventListener('mousedown', (e) => {
+            if (!sbInteractiveEdit || e.button !== 0) return;
+            const curSt = latestState?.teamBattleLive?.scorebar?.style || {};
+            const baseX = Number(curSt.scorebarOffsetX || 0);
+            const baseY = Number(curSt.scorebarOffsetY || 0);
+            const stageScale = (stage.getBoundingClientRect().width / 1920) || 1;
+            tbSbDragState = { startX: e.clientX, startY: e.clientY, baseX, baseY, stageScale, moved: false, lastX: baseX, lastY: baseY };
+            banner.classList.add('tb-selected');
+            e.preventDefault();
+            e.stopPropagation();
+          });
+          document.addEventListener('mousemove', (e) => {
+            if (!tbSbDragState || !sbDragEnabled) return;
+            const dx = (e.clientX - tbSbDragState.startX) / (tbSbDragState.stageScale || 1);
+            const dy = (e.clientY - tbSbDragState.startY) / (tbSbDragState.stageScale || 1);
+            if (!tbSbDragState.moved && Math.hypot(e.clientX - tbSbDragState.startX, e.clientY - tbSbDragState.startY) > 4) {
+              tbSbDragState.moved = true;
+              document.body.classList.add('sb-dragging');
+            }
+            if (tbSbDragState.moved) {
+              const nx = Math.max(-920, Math.min(920, Math.round(tbSbDragState.baseX + dx)));
+              const ny = Math.max(-980, Math.min(980, Math.round(tbSbDragState.baseY + dy)));
+              tbSbDragState.lastX = nx;
+              tbSbDragState.lastY = ny;
+              banner.style.setProperty('--tb-sb-off-x', `${nx}px`);
+              banner.style.setProperty('--tb-sb-off-y', `${ny}px`);
+              if (sbHoverPill) {
+                sbHoverPill.textContent = `✋ Team Battle Scoreboard · X:${nx >= 0 ? '+' : ''}${nx}px  Y:${ny >= 0 ? '+' : ''}${ny}px`;
+                sbHoverPill.style.display = 'block';
+                sbHoverPill.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, e.clientX + 12))}px`;
+                sbHoverPill.style.top = `${e.clientY < 64 ? e.clientY + 18 : Math.max(8, e.clientY - 30)}px`;
+              }
+              window.parent?.postMessage({ type: 'tb-sb-drag-patch', offsetX: nx, offsetY: ny, commit: false }, '*');
+            }
+          });
+          window.addEventListener('mouseup', () => {
+            if (!tbSbDragState) return;
+            const ds = tbSbDragState;
+            tbSbDragState = null;
+            document.body.classList.remove('sb-dragging');
+            if (sbHoverPill) sbHoverPill.style.display = 'none';
+            if (ds.moved) {
+              window.parent?.postMessage({ type: 'tb-sb-drag-patch', offsetX: ds.lastX, offsetY: ds.lastY, commit: true }, '*');
+            }
+            window.parent?.postMessage({ type: 'tb-select-element', element: 'tb-sb-banner', label: '🛡️ Team Battle Scoreboard', moved: ds.moved }, '*');
+          });
+          banner.addEventListener('dblclick', (e) => {
+            if (!sbInteractiveEdit || !sbDragEnabled) return;
+            e.preventDefault();
+            e.stopPropagation();
+            banner.style.setProperty('--tb-sb-off-x', '0px');
+            banner.style.setProperty('--tb-sb-off-y', '0px');
+            window.parent?.postMessage({ type: 'tb-sb-drag-patch', offsetX: 0, offsetY: 0, commit: true }, '*');
+          });
+        }
+
+        // Only shift individual Scorebar (--offset-y) when user EXPLICITLY enables scorebarShiftHud AND anchored at top-center!
+        let extraOffsetY = 0;
+        if (plaqueVisible && st.scorebarShiftHud === true && anchor === 'top-center' && layout !== 'stacked-card') {
+          const effH = sbH >= 34 ? sbH : 48;
+          extraOffsetY = Math.round(effH * scale + gap);
+        }
+        const combinedOffsetY = `${baseUserOffsetY + extraOffsetY}px`;
+        els.root?.style.setProperty('--offset-y', combinedOffsetY);
+        els.smashRoot?.style.setProperty('--offset-y', combinedOffsetY);
+
+        const embA = document.getElementById('tb-sb-emblem-a');
+        const embB = document.getElementById('tb-sb-emblem-b');
+        if (st.scorebarShowEmblem !== false) {
+          embA.innerHTML = buildTbEmblemHtml(tb.teamA);
+          embB.innerHTML = buildTbEmblemHtml(tb.teamB);
+          embA.style.display = embA.innerHTML ? 'flex' : 'none';
+          embB.style.display = embB.innerHTML ? 'flex' : 'none';
+        } else {
+          embA.style.display = 'none';
+          embB.style.display = 'none';
+        }
+
+        const nameAEl = document.getElementById('tb-sb-name-a');
+        const nameBEl = document.getElementById('tb-sb-name-b');
+        const subAEl = document.getElementById('tb-sb-sub-a');
+        const subBEl = document.getElementById('tb-sb-sub-b');
+        const showNames = st.scorebarShowNames !== false;
+        const useAbbr = Boolean(st.scorebarShowAbbr);
+        const showSubtag = Boolean(st.scorebarShowSubtag);
+        nameAEl.textContent = showNames ? (useAbbr && tb.teamA.abbr ? tb.teamA.abbr : (tb.teamA.name || 'TEAM A')) : '';
+        nameBEl.textContent = showNames ? (useAbbr && tb.teamB.abbr ? tb.teamB.abbr : (tb.teamB.name || 'TEAM B')) : '';
+        nameAEl.style.display = showNames ? '' : 'none';
+        nameBEl.style.display = showNames ? '' : 'none';
+        subAEl.textContent = 'TEAM SCORE';
+        subBEl.textContent = 'TEAM SCORE';
+        subAEl.style.display = showSubtag ? '' : 'none';
+        subBEl.style.display = showSubtag ? '' : 'none';
+
+        // Independent Team Match Point badges (Auto / Manual / Off)
+        const mpElA = document.getElementById('tb-sb-mp-a');
+        const mpElB = document.getElementById('tb-sb-mp-b');
+        const mpAllowed = st.mpVisible !== false;
+        const mpText = (st.mpText && String(st.mpText).trim()) ? String(st.mpText).trim() : 'MATCH POINT';
+        const mpA = mpAllowed && Boolean(tb.matchPoint?.activeA);
+        const mpB = mpAllowed && Boolean(tb.matchPoint?.activeB);
+        banner.style.setProperty('--tb-mp-bg', st.mpColor || '#ef4444');
+        banner.style.setProperty('--tb-mp-ink', st.mpTextColor || '#ffffff');
+        banner.style.setProperty('--tb-mp-scale', (Math.max(70, Math.min(160, Number(st.mpSize ?? 100))) / 100).toFixed(2));
+        if (st.mpFont && st.mpFont !== 'theme') {
+          const mpF = window.FGC_CUSTOM_FONTS?.resolveFontStack(st.mpFont, FONT_STACKS) || FONT_STACKS[st.mpFont] || `'${st.mpFont}', sans-serif`;
+          banner.style.setProperty('--tb-mp-font', mpF);
+        } else {
+          banner.style.removeProperty('--tb-mp-font');
+        }
+        if (mpElA) { mpElA.textContent = mpText; mpElA.classList.toggle('is-active', mpA); }
+        if (mpElB) { mpElB.textContent = mpText; mpElB.classList.toggle('is-active', mpB); }
+        banner.classList.toggle('has-mp-a', mpA);
+        banner.classList.toggle('has-mp-b', mpB);
+
+        const scoreAEl = document.getElementById('tb-sb-score-a');
+        const scoreBEl = document.getElementById('tb-sb-score-b');
+        const scA = Number(tb.score?.teamA ?? 0);
+        const scB = Number(tb.score?.teamB ?? 0);
+        const animType = st.scorebarAnim || 'pop-flash';
+        const triggerTbAnim = (el) => {
+          if (!el || animType === 'none') return;
+          const cls = `anim-${animType}`;
+          el.classList.remove('anim-pop-flash', 'anim-slam', 'anim-glow');
+          void el.offsetWidth;
+          el.classList.add(cls);
+        };
+        if (prevTbScoreA !== null && scA !== prevTbScoreA) triggerTbAnim(scoreAEl);
+        if (prevTbScoreB !== null && scB !== prevTbScoreB) triggerTbAnim(scoreBEl);
+        prevTbScoreA = scA;
+        prevTbScoreB = scB;
+        scoreAEl.textContent = String(scA);
+        scoreBEl.textContent = String(scB);
+
+        const badgeEl = document.getElementById('tb-sb-badge');
+        const metaEl = document.getElementById('tb-sb-meta');
+        const progWrap = document.getElementById('tb-sb-progress');
+        const progTxt = document.getElementById('tb-sb-progress-txt');
+        badgeEl.textContent = layout === 'compact-pill' ? 'VS' : (tb.title || 'TEAM BATTLE');
+        const cm = tb.currentMatch || {};
+        if (st.scorebarShowRound === true && layout !== 'compact-pill') {
+          metaEl.textContent = `${cm.roundLabel || `MATCH ${cm.matchNumber || 1}`} · ${cm.format || tb.rules?.matchFormat || 'FT3'}`;
+          metaEl.style.display = '';
+        } else {
+          metaEl.style.display = 'none';
+        }
+        if (st.scorebarShowProgress !== false) {
+          let pText = tb.rules?.targetScore ? `FT${tb.rules.targetScore}` : `${tb.score?.matchesCompleted || 0} PLAYED`;
+          if (tb.status === 'completed' && tb.score?.winningTeam) {
+            const winName = tb.score.winningTeam === 'teamA' ? (tb.teamA.abbr || tb.teamA.name) : (tb.teamB.abbr || tb.teamB.name);
+            pText = `🏆 ${winName}`;
+          }
+          progTxt.textContent = pText;
+          progWrap.style.display = 'flex';
+        } else {
+          progWrap.style.display = 'none';
         }
       }
 
@@ -6271,9 +6639,9 @@
         if (isSmash) {
           const sms = gameTheme?.cfg?.smashStyle || 'major';
           autoShape = sms === 'pill' ? 'pill' : sms === 'slant' ? 'blade' : sms === 'glass' ? 'glass' : 'flat';
-        } else if (st.fillMode === 'glass' || ['t8-glass-minimal', 'mk1-hourglass-glass', '2xko-ionia-spirit'].includes(activeThemeId)) {
+        } else if (st.fillMode === 'glass' || ['t8-glass-minimal', 'mk1-hourglass-glass', '2xko-ionia-spirit', 'ffcotw-spg-glass'].includes(activeThemeId)) {
           autoShape = 'glass';
-        } else if (activeThemeId === 'mk1-evo-broadcast') {
+        } else if (['mk1-evo-broadcast', 'ffcotw-neogeo-mvs', 'ffcotw-howard-gold', 'ffcotw-street-graffiti'].includes(activeThemeId)) {
           autoShape = 'flat';
         } else if (['2xko', 'ffcotw', 'avatar', 'mk1'].includes(activeGameProfile) || activeLayout === 'blade' || activeLayout === 'sf6-drive') {
           autoShape = 'blade';
@@ -6286,9 +6654,11 @@
         // Resolve Tournament / Custom Logo (Sync with Start.gg / Challonge OR custom upload)
         const eb = state.eventBar || {};
         const cm = state.commentators || {};
-        const resolvedLogoUrl = eb.syncLogo !== false
-          ? (state.vs?.logoUrl || eb.logoUrl || '')
-          : (eb.logoUrl || '');
+        const resolvedLogoUrl = eb.logoSource === 'none'
+          ? ''
+          : (eb.syncLogo !== false
+            ? ((state.vs?.logoSource === 'none' ? '' : (state.vs?.logoUrl || '')) || eb.logoUrl || '')
+            : (eb.logoUrl || ''));
 
         const setImgUrl = (wrap, img, url, show) => {
           if (!wrap || !img) return;
@@ -6561,6 +6931,9 @@
         }
 
         if (typeof refreshSelectOverlay === 'function') requestAnimationFrame(refreshSelectOverlay);
+
+        // 6.5. TEAM BATTLE COLLECTIVE SCORE BANNER (Auto-harmonized with Active Scorebar Palette!)
+        renderTeamBattleBanner(state, { brandBg, brandAcc, brandText, brandFont, isLightTheme });
 
         // 7. Initial OBS Scene Intro & Live Replay Trigger (introNonce)
         const incomingNonce = Number(state.introNonce || 0);
@@ -7199,14 +7572,39 @@
       // Layer 1: Primary SSE + HTTP fetch from local server.mjs
       // NOTE: Preview iframes & 1080p PNG export NEVER open EventSource (prevents Chrome 6-socket HTTP/1.1 exhaustion).
       const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+      const useTbDraft = params.get('tbDraft') === '1';
       if (isHttp) {
-        const fontsReq = window.FGC_CUSTOM_FONTS?.fetchAndSync().then(() => { if (latestState) applyState(latestState); }) || Promise.resolve();
-        const stateReq = fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(s => applyState(s)).catch(() => { });
-        if (isExportMode) {
-          Promise.all([fontsReq, stateReq]).finally(() => {
-            requestAnimationFrame(() => stage.classList.remove('is-booting'));
-          });
-        }
+        const fontsReq = window.FGC_CUSTOM_FONTS?.fetchAndSync().catch(() => {}) || Promise.resolve();
+        const stateReq = fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+        const tbSnapReq = useTbDraft
+          ? fetch('/api/team-battle/snapshot', { cache: 'no-store' }).then(r => r.json()).then(d => d?.snapshot || null).catch(() => null)
+          : Promise.resolve(null);
+        Promise.all([fontsReq, stateReq, tbSnapReq]).then(async ([_, s, tbSnap]) => {
+          if (s) {
+            let finalSt = s;
+            if (useTbDraft && tbSnap) {
+              const pA = tbSnap.activePlayerA || {};
+              const pB = tbSnap.activePlayerB || {};
+              const cm = tbSnap.currentMatch || {};
+              finalSt = {
+                ...s,
+                scorebarMode: 'team-battle',
+                round: cm.roundLabel || `MATCH ${cm.matchNumber || 1}`,
+                format: cm.format || tbSnap.rules?.matchFormat || s.format,
+                p1: { ...(s.p1 || {}), name: pA.name || s.p1?.name, sponsor: pA.sponsor ?? tbSnap.teamA?.abbr ?? '', flag: pA.flag || tbSnap.teamA?.flag || '', region: pA.region || tbSnap.teamA?.region || '', character: pA.character || '', score: Number(cm.scoreA ?? 0) },
+                p2: { ...(s.p2 || {}), name: pB.name || s.p2?.name, sponsor: pB.sponsor ?? tbSnap.teamB?.abbr ?? '', flag: pB.flag || tbSnap.teamB?.flag || '', region: pB.region || tbSnap.teamB?.region || '', character: pB.character || '', score: Number(cm.scoreB ?? 0) },
+                teamBattleLive: { ...(s.teamBattleLive || {}), scorebar: tbSnap }
+              };
+            }
+            applyState(finalSt);
+            if (isExportMode && document.fonts?.ready) {
+              try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]); } catch {}
+              applyState(finalSt);
+            }
+          }
+        }).finally(() => {
+          if (isExportMode) requestAnimationFrame(() => stage.classList.remove('is-booting'));
+        });
 
         if (!isStaticPreview) {
           let activeEs = null;
