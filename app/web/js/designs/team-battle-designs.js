@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — 6 Distinct Broadcast Designs for TEAM BATTLE MODE
  * Shared across index.html (Scorebar Team Battle), vs.html (VS Splash Team Battle), and panel.html.

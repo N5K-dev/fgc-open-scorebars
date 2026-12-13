@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — TEAM BATTLE MODE Control Panel Controller (Rework v2.8.1)
  * Shared single source of truth across Scorebars, Round Control, AND VS Splash:

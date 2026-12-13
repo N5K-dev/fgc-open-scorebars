@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Universal "My Presets" (with Live Visual Mini-Thumbnails)
  * & Combined Tournament Broadcast Packs (Apply All Together OR Individually per Module!)
@@ -52,7 +54,8 @@
     'charZoom', 'charOffsetY', 'charOffsetX', 'charFlip',
     'infoAlign', 'infoVPos', 'infoOffsetX', 'infoOffsetY', 'infoScrim',
     'nameScale', 'metaScale', 'rankPos', 'rankScale', 'rankOffsetX', 'rankOffsetY',
-    'headerScale', 'cardGap', 'artFit', 'artFocusY', 'artStripWidth', 'artEdgeFade'
+    'headerScale', 'cardGap', 'artFit', 'artFocusY', 'artStripWidth', 'artEdgeFade',
+    'cardFlagBg', 'cardFlagBgOpacity', 'cardFlagBgStyle', 'teamLayout', 'teamGap', 'teamBoxPos', 'teamBoxScale'
   ];
 
   function pickSlice(src, keys, defaults) {
@@ -409,38 +412,154 @@
     refreshAllPresetViews();
   }
 
-  function exportPresetJson(p) {
-    const data = {
-      format: p.scope === 'bundle' ? 'fgc-tournament-pack-v1' : 'fgc-open-preset-v3',
-      ...p
+  const AUTHOR_LS_KEY = 'fgc_preset_author_v1';
+  const getSavedAuthor = () => { try { return localStorage.getItem(AUTHOR_LS_KEY) || ''; } catch { return ''; } };
+  const setSavedAuthor = (v) => { try { localStorage.setItem(AUTHOR_LS_KEY, String(v || '').trim().slice(0, 36)); } catch {} };
+
+  function detectPresetGame(p) {
+    if (p?.meta?.game) return p.meta.game;
+    const sc = getScope(p);
+    if (sc === 'scorebar') {
+      const t = (P.THEMES || []).find(x => x.id === p?.theme);
+      if (t && typeof P.getThemeGameMeta === 'function') return P.getThemeGameMeta(t)?.gameKey || 'fgc';
+      return 'fgc';
+    }
+    if (sc === 'vs') return P.getState()?.vs?.game || 'multi';
+    if (sc === 'results') return P.getState()?.results?.game || 'multi';
+    if (sc === 'bundle') {
+      const sb = p?.modules?.scorebar;
+      return sb ? detectPresetGame(sb) : 'multi';
+    }
+    return 'multi';
+  }
+
+  function buildPresetMeta(p) {
+    const sc = getScope(p);
+    const appVer = ($('btn-update-pill')?.textContent || 'v3.1.0').replace(/^[^0-9]*/, '') || '3.1.0';
+    return {
+      name: String(p?.name || 'Preset').trim().slice(0, 48),
+      author: String(p?.meta?.author || getSavedAuthor() || '').trim().slice(0, 36),
+      type: sc,
+      game: detectPresetGame(p),
+      appVersion: appVer,
+      exportedAt: new Date().toISOString()
     };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  }
+
+  function exportPresetJson(p) {
+    const sc = getScope(p);
+    const meta = buildPresetMeta(p);
+    const cleanPreset = structuredClone(p);
+    cleanPreset.meta = meta;
+    const payload = {
+      format: sc === 'bundle' ? 'fgc-tournament-pack-v3' : 'fgc-open-preset-v3',
+      schemaVersion: 3,
+      meta,
+      preset: cleanPreset
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    const slug = String(p.name || 'preset').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-    a.download = `${slug}.${p.scope === 'bundle' ? 'fgcpack' : 'fgcpreset'}.json`;
+    const slug = String(p.name || 'preset').toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-+|-+$/g, '') || 'preset';
+    a.download = `${slug}.${sc === 'bundle' ? 'fgcpack' : 'fgcpreset'}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    P.toast(`⬇ Exported: ${p.name}`);
+    P.toast(`⬇ Exported: ${p.name} (${meta.type}${meta.game ? ` · ${meta.game}` : ''})`);
+  }
+
+  function validateClientPresetItem(raw, fallbackName) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('File does not contain a valid JSON preset object.');
+    }
+    const unwrapped = (raw.preset && typeof raw.preset === 'object' && !Array.isArray(raw.preset))
+      ? { ...raw.preset, meta: { ...(raw.meta || {}), ...(raw.preset.meta || {}) } }
+      : { ...raw };
+    const VALID_SCOPES = new Set(['scorebar', 'vs', 'brackets', 'results', 'team-battle', 'bundle']);
+    let scope = unwrapped.scope || unwrapped.meta?.type || '';
+    if (!VALID_SCOPES.has(scope)) {
+      if (unwrapped.modules && typeof unwrapped.modules === 'object') scope = 'bundle';
+      else if (unwrapped.teamBattleStyle && typeof unwrapped.teamBattleStyle === 'object') scope = 'team-battle';
+      else if (unwrapped.vs && typeof unwrapped.vs === 'object' && !unwrapped.style) scope = 'vs';
+      else if (unwrapped.brackets && typeof unwrapped.brackets === 'object' && !unwrapped.style) scope = 'brackets';
+      else if (unwrapped.results && typeof unwrapped.results === 'object' && !unwrapped.style) scope = 'results';
+      else if (unwrapped.style || unwrapped.theme || unwrapped.tweaks) scope = 'scorebar';
+    }
+    if (!VALID_SCOPES.has(scope)) {
+      throw new Error('Unrecognized or incompatible preset format.');
+    }
+    if (scope === 'vs' && !(unwrapped.vs && typeof unwrapped.vs === 'object')) throw new Error('Corrupted VS preset (missing vs data).');
+    if (scope === 'brackets' && !(unwrapped.brackets && typeof unwrapped.brackets === 'object')) throw new Error('Corrupted Brackets preset (missing brackets data).');
+    if (scope === 'results' && !(unwrapped.results && typeof unwrapped.results === 'object')) throw new Error('Corrupted Results preset (missing results data).');
+    if (scope === 'team-battle' && !(unwrapped.teamBattleStyle && typeof unwrapped.teamBattleStyle === 'object')) throw new Error('Corrupted Team Battle preset.');
+    if (scope === 'bundle' && (!(unwrapped.modules && typeof unwrapped.modules === 'object') || !Object.keys(unwrapped.modules).length)) {
+      throw new Error('Tournament Pack bundle contains no modules.');
+    }
+    unwrapped.scope = scope;
+    if (!unwrapped.name || !String(unwrapped.name).trim()) {
+      unwrapped.name = String(unwrapped.meta?.name || fallbackName || 'Imported Preset').trim().slice(0, 48);
+    }
+    return unwrapped;
   }
 
   async function importPresetJsonFile(file) {
     try {
-      const parsed = JSON.parse(await file.text());
-      let items = [];
-      if (Array.isArray(parsed)) items = parsed;
-      else if (parsed.modules && typeof parsed.modules === 'object') items = [{ ...parsed, scope: 'bundle' }];
-      else if (parsed.vs && !parsed.style) items = [{ ...parsed, scope: 'vs' }];
-      else if (parsed.brackets && !parsed.style) items = [{ ...parsed, scope: 'brackets' }];
-      else if (parsed.results && !parsed.style) items = [{ ...parsed, scope: 'results' }];
-      else if (parsed.style || parsed.theme) items = [{ ...parsed, scope: 'scorebar' }];
-      else throw new Error('Unrecognized preset file format');
-
-      for (const it of items) {
-        if (!it.name) it.name = file.name.replace(/\.json$/i, '');
-        await savePresetEntry(it);
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error('Preset file is too large (max 2 MB).');
       }
-      P.toast(`⬆ Imported ${items.length} preset(s) into My Presets!`);
+      let parsed;
+      try {
+        parsed = JSON.parse(await file.text());
+      } catch {
+        throw new Error('Invalid JSON syntax — file may be corrupted.');
+      }
+      const fallbackName = file.name.replace(/\.(fgcpreset|fgcpack)\.json$/i, '').replace(/\.json$/i, '');
+      const rawList = Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed?.presets) ? parsed.presets : [parsed]);
+      if (!rawList.length) throw new Error('Preset file is empty.');
+      const validated = rawList.map(it => validateClientPresetItem(it, fallbackName));
+
+      if (P.isHttp) {
+        const res = await fetch('/api/presets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'import', presets: validated })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Server rejected preset (HTTP ${res.status})`);
+        P.setPresetsDb(Array.isArray(data.presets) ? data.presets : (Array.isArray(data) ? data : P.getPresetsDb()));
+        refreshAllPresetViews();
+        const imp = Array.isArray(data.imported) ? data.imported : [];
+        const renamed = imp.filter(x => x.renamedFrom);
+        if (renamed.length) {
+          P.toast(`⬆ Imported ${imp.length} preset(s) — renamed duplicate to "${renamed[0].name}" (existing preset preserved!)`);
+        } else {
+          P.toast(`⬆ Imported ${imp.length || validated.length} preset(s) into My Presets!`);
+        }
+      } else {
+        // Offline non-destructive duplicate handling
+        const list = [...(P.getPresetsDb() || [])];
+        const renamedNames = [];
+        for (const it of validated) {
+          const sc = it.scope || 'scorebar';
+          let finalName = String(it.name || 'Imported Preset').trim().slice(0, 48);
+          const exists = (cand) => list.some(x => (x.scope || 'scorebar') === sc && String(x.name || '').toLowerCase() === cand.toLowerCase());
+          if (exists(finalName)) {
+            for (let n = 2; n < 500; n++) {
+              const suf = ` (${n})`;
+              const cand = `${finalName.slice(0, 48 - suf.length)}${suf}`;
+              if (!exists(cand)) { finalName = cand; renamedNames.push(cand); break; }
+            }
+          }
+          list.unshift({ ...it, id: `preset-${sc}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: finalName, savedAt: Date.now() });
+        }
+        P.setPresetsDb(list);
+        refreshAllPresetViews();
+        P.toast(renamedNames.length
+          ? `⬆ Imported ${validated.length} preset(s) — renamed duplicate to "${renamedNames[0]}"`
+          : `⬆ Imported ${validated.length} preset(s) into My Presets!`);
+      }
     } catch (err) {
       P.toast(`⚠️ Import failed: ${err.message}`);
     }
@@ -462,26 +581,36 @@
       results: isEs ? '🏅 Top 8' : '🏅 Top 8'
     }[scope] || 'Preset';
 
+    const savedAuthor = getSavedAuthor();
     const quickHtml = `
       <div class="my-preset-quick-bar">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
           <strong style="font-size:11px;color:#fef08a;">★ Save Current ${metaLabel}</strong>
-          <button type="button" data-open-packs-modal="1" style="padding:2px 7px;font-size:10px;border-color:rgba(250,204,21,0.45);color:#fde68a;">🏆 Full Tournament Pack</button>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <button type="button" data-mp-import="1" style="padding:2px 7px;font-size:10px;" title="Import a shared .fgcpreset.json or .fgcpack.json file">⬆ Import</button>
+            <button type="button" data-open-packs-modal="1" style="padding:2px 7px;font-size:10px;border-color:rgba(250,204,21,0.45);color:#fde68a;">🏆 Packs</button>
+          </div>
         </div>
         <div class="my-preset-quick-row">
           <input type="text" id="mp-quick-name-${scope}" placeholder="Name (e.g. EVO 2026)..." maxlength="48" />
           <button type="button" class="primary" data-mp-save-scope="${scope}" style="padding:5px 10px;font-size:11px;white-space:nowrap;">💾 Save</button>
         </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+          <span style="font-size:10px;color:var(--muted);white-space:nowrap;">👤 Author:</span>
+          <input type="text" id="mp-quick-author-${scope}" data-mp-author-input="1" value="${esc(savedAuthor)}" placeholder="Optional creator tag for sharing..." maxlength="36" style="height:22px;font-size:10.5px;padding:1px 6px;flex:1;" />
+        </div>
       </div>`;
 
     const cardsHtml = list.map((p) => {
-      const sub = scope === 'scorebar'
+      const subBase = scope === 'scorebar'
         ? `Theme: ${p.theme || 'custom'}`
         : scope === 'vs'
           ? `${(p.viewMode || p.vs?.viewMode) === 'matchup-2x2' ? 'Matchups 2×2' : '1v1 VS Splash'} · ${p.vs?.design || 'custom'}`
           : scope === 'brackets'
             ? `${p.mode || p.brackets?.mode || 'top8-de'} · ${p.brackets?.design || 'custom'}`
             : `${p.aspect || p.results?.aspect || '16:9'} · ${p.results?.design || 'custom'}`;
+      const authorTag = p.meta?.author ? ` · 👤 ${p.meta.author}` : '';
+      const gameTag = p.meta?.game && p.meta.game !== 'multi' ? ` · ${String(p.meta.game).toUpperCase()}` : '';
       return `
         <div class="my-preset-card" data-mp-id="${esc(p.id)}">
           ${buildThumbForPreset(p)}
@@ -489,10 +618,10 @@
             <strong>${esc(p.name)}</strong>
             <span class="vs-tier-badge EPIC">SAVED</span>
           </div>
-          <div class="my-preset-sub">${esc(sub)}</div>
+          <div class="my-preset-sub">${esc(subBase + gameTag + authorTag)}</div>
           <div class="my-preset-actions">
             <button type="button" class="primary" data-mp-apply="${esc(p.id)}" style="flex:1;">✨ Apply</button>
-            <button type="button" data-mp-export="${esc(p.id)}" title="Export as JSON">⬇</button>
+            <button type="button" data-mp-export="${esc(p.id)}" title="Export & Share Preset (.fgcpreset.json)">⬇ Export</button>
             <button type="button" data-mp-del="${esc(p.id)}" title="Delete preset">✕</button>
           </div>
         </div>`;
@@ -569,6 +698,8 @@
           : activePacksTab === 'brackets'
             ? `${p.mode || p.brackets?.mode || 'top8-de'} · ${p.brackets?.design || 'custom'}`
             : `${p.aspect || p.results?.aspect || '16:9'} · ${p.results?.design || 'custom'}`;
+      const authorTag = p.meta?.author ? ` · 👤 ${p.meta.author}` : '';
+      const gameTag = p.meta?.game && p.meta.game !== 'multi' ? ` · ${String(p.meta.game).toUpperCase()}` : '';
       return `
         <div class="my-preset-card">
           ${buildThumbForPreset(p)}
@@ -576,10 +707,10 @@
             <strong>${esc(p.name)}</strong>
             <span class="vs-tier-badge PRO">${activePacksTab.toUpperCase()}</span>
           </div>
-          <div class="my-preset-sub">${esc(sub)}</div>
+          <div class="my-preset-sub">${esc(sub + gameTag + authorTag)}</div>
           <div class="my-preset-actions">
             <button type="button" class="primary" data-mp-apply="${esc(p.id)}" style="flex:1;">✨ Apply</button>
-            <button type="button" data-mp-export="${esc(p.id)}" title="Export JSON">⬇</button>
+            <button type="button" data-mp-export="${esc(p.id)}" title="Export & Share (.fgcpreset.json)">⬇ Export</button>
             <button type="button" data-mp-del="${esc(p.id)}" title="Delete">✕</button>
           </div>
         </div>`;
@@ -655,10 +786,15 @@
     const openPacks = e.target.closest('[data-open-packs-modal]');
     if (openPacks) { openPacksModal('bundle'); return true; }
 
+    const impBtn = e.target.closest('[data-mp-import]');
+    if (impBtn) { $('file-import-pack-json')?.click(); return true; }
+
     const saveBtn = e.target.closest('[data-mp-save-scope]');
     if (saveBtn) {
       const scope = saveBtn.dataset.mpSaveScope;
       const inp = $(`mp-quick-name-${scope}`);
+      const authorInp = $(`mp-quick-author-${scope}`);
+      if (authorInp) setSavedAuthor(authorInp.value);
       const name = inp?.value?.trim();
       if (!name) {
         P.toast('Enter a preset name first');
@@ -669,6 +805,7 @@
         : scope === 'vs' ? buildVsSnapshot(name)
         : scope === 'brackets' ? buildBracketsSnapshot(name)
         : buildResultsSnapshot(name);
+      payload.meta = buildPresetMeta(payload);
       savePresetEntry(payload).then((ok) => {
         if (ok) {
           if (inp) inp.value = '';
@@ -719,6 +856,10 @@
         e.stopImmediatePropagation();
       }
     }, true);
+    $(gridId)?.addEventListener('input', (e) => {
+      const aInp = e.target.closest('[data-mp-author-input]');
+      if (aInp) setSavedAuthor(aInp.value);
+    });
   }
 
   // Quick Save buttons inside each workspace's right sidebar header
@@ -760,6 +901,7 @@
     }
     const notes = $('pack-bundle-notes')?.value?.trim() || '';
     const payload = buildBundleSnapshot(name, include, notes);
+    payload.meta = buildPresetMeta(payload);
     const ok = await savePresetEntry(payload);
     if (ok) {
       if ($('pack-bundle-name')) $('pack-bundle-name').value = '';
@@ -775,6 +917,7 @@
       : activePacksTab === 'vs' ? buildVsSnapshot(name)
       : activePacksTab === 'brackets' ? buildBracketsSnapshot(name)
       : buildResultsSnapshot(name);
+    payload.meta = buildPresetMeta(payload);
     const ok = await savePresetEntry(payload);
     if (ok) {
       if ($('pack-single-name')) $('pack-single-name').value = '';
@@ -798,5 +941,6 @@
     updateAllCounts
   };
 
+  $('seg-lang')?.addEventListener('click', () => setTimeout(updateAllCounts, 25));
   refreshAllPresetViews();
 })();

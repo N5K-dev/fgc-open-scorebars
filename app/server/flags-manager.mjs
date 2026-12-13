@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — World & Regional Flag Asset Manager (0 dependencies)
  * 252 World Countries + 3,148 Regional/State/Province/Prefecture Flags across 139 countries!

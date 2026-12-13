@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Brackets, Pools, Pool Tree, Standings & Entrants Roster Broadcast Engine
  * Renders 5 mathematically ordered, dynamic broadcast tournament visualization modes inside brackets.html:

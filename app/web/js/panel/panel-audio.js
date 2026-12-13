@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Broadcast Audio & Custom SFX Studio Controller (Phase 5)
  * Modular zero-dependency UI controller attached to Control Panel via window.__FGC_PANEL__.

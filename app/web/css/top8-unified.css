@@ -167,12 +167,14 @@
 }
 .res-t12-card .res-t12-img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 34%;
-  opacity: 0.78;
+  left: auto;
+  right: 0;
+  top: 0;
+  width: 58%;
+  height: auto;
+  min-height: 100%;
+  max-width: none;
+  max-height: none;
   filter: contrast(1.06);
 }
 .res-t12-card::after {
@@ -284,16 +286,15 @@
   min-height: 100%;
   max-width: none;
   max-height: none;
-  object-fit: cover;
-  object-position: 50% 0%;
+  object-fit: unset;
   transform:
     translate(
       calc(var(--char-x, 0px) + var(--p-x, 0px)),
-      calc(var(--art-focus-shift, -44%) + var(--char-y, 0px) + var(--p-y, 0px))
+      calc(var(--art-focus-shift, -18%) + var(--char-y, 0px) + var(--p-y, 0px))
     )
     scale(calc(var(--char-zoom, 1) * var(--p-zoom, 1)))
     scaleX(calc(var(--char-flip, 1) * var(--p-flip, 1)));
-  transform-origin: 50% var(--art-focus-y, 44%);
+  transform-origin: 50% var(--art-focus-y, 18%);
 }
 #res-stage[data-layout="editorial-rows"] .res-card:not([data-idx="0"]) .res-sub-row {
   justify-content: flex-start;
@@ -431,16 +432,15 @@
   min-height: 100%;
   max-width: none;
   max-height: none;
-  object-fit: cover;
-  object-position: 50% 0%;
+  object-fit: unset;
   transform:
     translate(
       calc(var(--char-x, 0px) + var(--p-x, 0px)),
-      calc(var(--art-focus-shift, -44%) + var(--char-y, 0px) + var(--p-y, 0px))
+      calc(var(--art-focus-shift, -18%) + var(--char-y, 0px) + var(--p-y, 0px))
     )
     scale(calc(var(--char-zoom, 1) * var(--p-zoom, 1)))
     scaleX(calc(var(--char-flip, 1) * var(--p-flip, 1)));
-  transform-origin: 50% var(--art-focus-y, 44%);
+  transform-origin: 50% var(--art-focus-y, 18%);
 }
 #res-stage[data-layout="poster-rows"] .res-card .res-sub-row {
   justify-content: flex-start;
@@ -1399,16 +1399,15 @@ body.preview-mode .mu-char-hit.is-dragging {
   min-height: 100% !important;
   max-width: none !important;
   max-height: none !important;
-  object-fit: cover !important;
-  object-position: 50% 0% !important;
+  object-fit: unset !important;
   transform:
     translate(
       calc(var(--char-x, 0px) + var(--p-x, 0px)),
-      calc(var(--art-focus-shift, -44%) + var(--char-y, 0px) + var(--p-y, 0px))
+      calc(var(--art-focus-shift, -18%) + var(--char-y, 0px) + var(--p-y, 0px))
     )
     scale(calc(var(--char-zoom, 1) * var(--p-zoom, 1)))
     scaleX(calc(var(--char-flip, 1) * var(--p-flip, 1))) !important;
-  transform-origin: 50% var(--art-focus-y, 44%) !important;
+  transform-origin: 50% var(--art-focus-y, 18%) !important;
 }
 #res-stage[data-art-focus="1"]:not([data-layout="poster-rows"]):not([data-layout="editorial-rows"]):not([data-art-fit="cover"]) .res-char-img {
   object-position: 50% var(--art-focus-y, 24%) !important;

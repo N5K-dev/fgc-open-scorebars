@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Scalable Multi-Game Preset Registry (0 dependencies)
  * Separates game identity, HUD safe-zones, dynamic competitive fields, visual presets,

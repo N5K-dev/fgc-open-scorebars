@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — 12 Ultra-Customizable Broadcast Bracket & Pools Presets
  * Shared single source of truth between brackets.html (OBS 1920x1080) and panel.html.

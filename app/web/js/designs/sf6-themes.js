@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — 24 Dedicated Street Fighter 6 Broadcast Scorebar Designs
  * Shared single source of truth between index.html (OBS 1920x1080) and panel.html (Control Panel).

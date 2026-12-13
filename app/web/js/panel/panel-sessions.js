@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Local Server & Live Sessions Inspector (Phase 7)
  * Makes the top-bar "Local Server OK · X overlay(s)" pill clickable and opens a clear,

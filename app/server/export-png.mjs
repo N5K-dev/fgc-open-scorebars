@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — 100% Pixel-Perfect 1:1 WYSIWYG PNG Export Engine
  * Uses the user's locally installed Chromium/Edge/Chrome browser via native CDP

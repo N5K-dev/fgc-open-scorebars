@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Localized Visual Diagrams & OBS Integration Mockups (Zero-Dependency SVG)
  * Used by tutorial-engine.js inside the integrated Tutorial System.

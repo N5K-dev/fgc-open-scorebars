@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Zero-Dependency Offline QR Code Generator (ISO/IEC 18004)
  * Byte Mode, Error Correction Level M (15% recovery), Versions 1–6 (up to 106 UTF-8 bytes).

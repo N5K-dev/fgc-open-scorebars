@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Native Zero-Dependency Start.gg & Challonge Integration
  *
@@ -398,6 +400,8 @@ function normalizeEntrantInfo(entrant, explicitPhaseSeed = null) {
 
   return {
     entrantId: entrant.id != null ? String(entrant.id) : null,
+    playerId: part?.player?.id != null ? String(part.player.id) : null,
+    userSlug: part?.user?.slug ? String(part.user.slug) : '',
     name,
     sponsor,
     flag,
@@ -428,6 +432,8 @@ function normalizeStartGGSlot(slot) {
   if (!info) {
     return {
       entrantId: null,
+      playerId: null,
+      userSlug: '',
       name: 'TBD',
       sponsor: '',
       flag: '',
@@ -492,6 +498,7 @@ function normalizeStartGGSet(s, streamNameOverride = '') {
     bracketType: s.phaseGroup?.bracketType || s.phaseGroup?.phase?.bracketType || '',
     wPlacement: s.wPlacement != null ? Number(s.wPlacement) : null,
     lPlacement: s.lPlacement != null ? Number(s.lPlacement) : null,
+    completedAt: s.completedAt ? Number(s.completedAt) : 0,
     state: st,
     winnerId,
     streamName: streamNameOverride || s.stream?.streamName || '',
@@ -564,7 +571,7 @@ export async function connectStartGG(urlOrSlug, token) {
           name
           slug
           numEntrants
-          videogame { name }
+          videogame { id name }
           phases {
             id
             name
@@ -691,7 +698,10 @@ async function fetchStartGGStreamQueue(tournamentSlug, token, preferredEventId) 
                 participants {
                   gamerTag
                   prefix
+                  player { id }
                   user {
+                    id
+                    slug
                     genderPronoun
                     location { country state city }
                     images(type: "profile") { url type }
@@ -775,6 +785,8 @@ export async function fetchStartGGEventSets(eventId, token) {
             state
             round
             fullRoundText
+            displayScore
+            completedAt
             winnerId
             stream { streamName }
             phaseGroup { phase { id name } }
@@ -790,7 +802,8 @@ export async function fetchStartGGEventSets(eventId, token) {
                 participants {
                   gamerTag
                   prefix
-                  ${includeLocation ? 'user { genderPronoun location { country state city } images(type: "profile") { url type } }' : ''}
+                  player { id }
+                  ${includeLocation ? 'user { id slug genderPronoun location { country state city } images(type: "profile") { url type } }' : ''}
                 }
               }
             }
@@ -960,7 +973,8 @@ export async function fetchStartGGEventEntrantsAll(eventId, token, opts = {}) {
             participants {
               gamerTag
               prefix
-              ${includeUserDetails ? 'user { genderPronoun location { country state city } images(type: "profile") { url type } authorizations(types: [TWITTER]) { externalUsername } }' : ''}
+              player { id }
+              ${includeUserDetails ? 'user { id slug genderPronoun location { country state city } images(type: "profile") { url type } authorizations(types: [TWITTER]) { externalUsername } }' : ''}
             }
           }
         }
@@ -1019,6 +1033,8 @@ export async function fetchStartGGEventEntrantsAll(eventId, token, opts = {}) {
       if (byId.has(stableKey)) continue;
       const row = {
         entrantId: info.entrantId,
+        playerId: info.playerId || null,
+        userSlug: info.userSlug || '',
         name: info.name,
         sponsor: info.sponsor || '',
         flag: info.flag || '',
@@ -1089,6 +1105,8 @@ export function consolidateTournamentEntrants({
       const seedVal = cleanSeedNum(raw.initialSeed ?? raw.seed ?? raw.phaseSeed);
       entry = {
         entrantId: idStr,
+        playerId: raw.playerId != null && String(raw.playerId).trim() !== '' ? String(raw.playerId).trim() : null,
+        userSlug: String(raw.userSlug || ''),
         name: rawName || 'TBD',
         sponsor: String(raw.sponsor || ''),
         flag: String(raw.flag || ''),
@@ -1121,6 +1139,8 @@ export function consolidateTournamentEntrants({
       entry.entrantId = idStr;
       map.set(`id:${idStr}`, entry);
     }
+    if (!entry.playerId && raw.playerId) entry.playerId = String(raw.playerId);
+    if (!entry.userSlug && raw.userSlug) entry.userSlug = String(raw.userSlug);
     if ((!entry.name || entry.name === 'TBD') && rawName && rawName !== 'TBD') entry.name = rawName;
     if (!entry.sponsor && raw.sponsor) entry.sponsor = String(raw.sponsor);
     if (!entry.flag && raw.flag) entry.flag = String(raw.flag);
@@ -4080,6 +4100,7 @@ export async function fetchStartGGPhaseSets(phaseId, token, phaseGroupId = null,
             round
             fullRoundText
             displayScore
+            completedAt
             winnerId
             wPlacement
             lPlacement
@@ -4099,7 +4120,8 @@ export async function fetchStartGGPhaseSets(phaseId, token, phaseGroupId = null,
                 participants {
                   gamerTag
                   prefix
-                  ${includeUser ? 'user { genderPronoun location { country state city } images(type: "profile") { url type } authorizations(types: [TWITTER]) { externalUsername } }' : ''}
+                  player { id }
+                  ${includeUser ? 'user { id slug genderPronoun location { country state city } images(type: "profile") { url type } authorizations(types: [TWITTER]) { externalUsername } }' : ''}
                 }
               }
             }
@@ -4125,6 +4147,7 @@ export async function fetchStartGGPhaseSets(phaseId, token, phaseGroupId = null,
             round
             fullRoundText
             displayScore
+            completedAt
             winnerId
             wPlacement
             lPlacement
@@ -4144,7 +4167,8 @@ export async function fetchStartGGPhaseSets(phaseId, token, phaseGroupId = null,
                 participants {
                   gamerTag
                   prefix
-                  ${includeUser ? 'user { genderPronoun location { country state city } images(type: "profile") { url type } authorizations(types: [TWITTER]) { externalUsername } }' : ''}
+                  player { id }
+                  ${includeUser ? 'user { id slug genderPronoun location { country state city } images(type: "profile") { url type } authorizations(types: [TWITTER]) { externalUsername } }' : ''}
                 }
               }
             }
@@ -4527,7 +4551,7 @@ export async function syncStartGGTournament({
           name
           slug
           numEntrants
-          videogame { name }
+          videogame { id name }
           phases {
             id
             name
@@ -4552,6 +4576,7 @@ export async function syncStartGGTournament({
     slug: ev.slug,
     numEntrants: Number(ev.numEntrants || 0),
     game: ev.videogame?.name || '',
+    videogameId: ev.videogame?.id != null ? String(ev.videogame.id) : '',
     phases: (ev.phases || [])
       .map(ph => ({
         id: String(ph.id),
@@ -4971,6 +4996,7 @@ export async function syncStartGGTournament({
     events,
     selectedEventId: selectedEvent.id,
     selectedEventName: selectedEvent.name,
+    selectedEventVideogameId: selectedEvent.videogameId || '',
     gameName: selectedEvent.game || '',
     entrantsCount: totalEntrantsCount,
     entrants: consolidatedEntrants,
@@ -6201,4 +6227,386 @@ export function getDemoSyncedSnapshot(gameId = null, count = 64) {
     streamQueue: snap.streamQueue
   });
   return snap;
+}
+
+/* =========================================================================
+   VS SPLASH COMPETITIVE INTELLIGENCE — START.GG CAREER PALMARÉS & RUN HISTORY
+   Verified against official Start.gg GraphQL v4 SDL:
+   - Query.player(id: ID!) -> recentStandings(videogameId, limit) & sets(filters: { eventIds, state: [3] })
+   - Query.user(slug: String!) -> player { id gamerTag prefix }
+   ========================================================================= */
+
+export function parseStartGGProfileInput(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  // Pure numeric ID -> direct Start.gg Player ID
+  if (/^\d{1,12}$/.test(s)) {
+    return { type: 'playerId', value: s };
+  }
+  // Full URL: https://www.start.gg/user/abc12345(/results|/details...)
+  const urlMatch = s.match(/start\.gg\/(user\/[a-zA-Z0-9_-]+)/i);
+  if (urlMatch) {
+    return { type: 'userSlug', value: urlMatch[1].toLowerCase() };
+  }
+  // Explicit user/slug
+  const slugMatch = s.match(/^\/?(user\/[a-zA-Z0-9_-]+)/i);
+  if (slugMatch) {
+    return { type: 'userSlug', value: slugMatch[1].toLowerCase() };
+  }
+  // Bare discriminator (e.g. "a1b2c3d4") -> user/a1b2c3d4
+  if (/^[a-f0-9]{6,16}$/i.test(s)) {
+    return { type: 'userSlug', value: `user/${s.toLowerCase()}` };
+  }
+  return null;
+}
+
+export async function resolveStartGGPlayerProfile(rawInput, token) {
+  if (!token) throw new Error('Start.gg API token is required to resolve Start.gg profiles.');
+  const parsed = parseStartGGProfileInput(rawInput);
+  if (!parsed) {
+    throw new Error('Enter a valid Start.gg Player ID (e.g. 15990) or profile URL (https://www.start.gg/user/...)');
+  }
+
+  if (parsed.type === 'userSlug') {
+    const q = `
+      query ResolveStartGGUser($slug: String!) {
+        user(slug: $slug) {
+          id
+          slug
+          genderPronoun
+          location { country state city }
+          images(type: "profile") { url type }
+          player {
+            id
+            gamerTag
+            prefix
+          }
+        }
+      }`;
+    const data = await startggQuery(token, q, { slug: parsed.value });
+    const u = data?.user;
+    if (!u || !u.player?.id) {
+      throw new Error(`Start.gg user "${parsed.value}" was not found or has no linked player profile.`);
+    }
+    const loc = u.location || {};
+    const { flag, region } = mapLocationToFlags(loc.country, loc.state, loc.city);
+    return {
+      playerId: String(u.player.id),
+      userSlug: String(u.slug || parsed.value),
+      gamerTag: String(u.player.gamerTag || '').trim(),
+      prefix: String(u.player.prefix || '').trim(),
+      avatar: extractProfileAvatar(u),
+      flag,
+      region,
+      profileUrl: `https://www.start.gg/${String(u.slug || parsed.value).replace(/^\/+/, '')}`
+    };
+  }
+
+  const q = `
+    query ResolveStartGGPlayer($playerId: ID!) {
+      player(id: $playerId) {
+        id
+        gamerTag
+        prefix
+        user {
+          id
+          slug
+          genderPronoun
+          location { country state city }
+          images(type: "profile") { url type }
+        }
+      }
+    }`;
+  const data = await startggQuery(token, q, { playerId: parsed.value });
+  const pl = data?.player;
+  if (!pl || !pl.id) {
+    throw new Error(`Start.gg player ID "${parsed.value}" was not found.`);
+  }
+  const u = pl.user || {};
+  const loc = u.location || {};
+  const { flag, region } = mapLocationToFlags(loc.country, loc.state, loc.city);
+  const slug = String(u.slug || '').trim();
+  return {
+    playerId: String(pl.id),
+    userSlug: slug,
+    gamerTag: String(pl.gamerTag || '').trim(),
+    prefix: String(pl.prefix || '').trim(),
+    avatar: extractProfileAvatar(u),
+    flag,
+    region,
+    profileUrl: slug ? `https://www.start.gg/${slug.replace(/^\/+/, '')}` : ''
+  };
+}
+
+export async function fetchStartGGPlayerCareer(playerId, token, opts = {}) {
+  if (!playerId) throw new Error('Start.gg playerId is required.');
+  if (!token) throw new Error('Start.gg API token is required to fetch career palmarés.');
+  const limit = Math.max(1, Math.min(20, Number(opts.limit || 20)));
+  const videogameId = opts.videogameId ? String(opts.videogameId).trim() : null;
+
+  const buildQuery = (withExtra) => `
+    query PlayerCareerPalmares($playerId: ID!, $limit: Int!, $videogameId: ID) {
+      player(id: $playerId) {
+        id
+        gamerTag
+        prefix
+        user {
+          id
+          slug
+          images(type: "profile") { url type }
+          location { country state city }
+        }
+        recentStandings(limit: $limit, videogameId: $videogameId) {
+          id
+          placement
+          isFinal
+          container {
+            ... on Event {
+              id
+              name
+              slug
+              ${withExtra ? 'numEntrants isOnline' : ''}
+              startAt
+              videogame { id name }
+              tournament {
+                id
+                name
+                slug
+                startAt
+                ${withExtra ? 'images { url type }' : 'images(type: "profile") { url type }'}
+              }
+            }
+          }
+        }
+      }
+    }`;
+
+  let data;
+  try {
+    data = await startggQuery(token, buildQuery(true), { playerId: String(playerId), limit, videogameId });
+  } catch (err) {
+    if (/complexity/i.test(String(err?.message || ''))) {
+      data = await startggQuery(token, buildQuery(false), { playerId: String(playerId), limit: Math.min(limit, 12), videogameId });
+    } else {
+      throw err;
+    }
+  }
+
+  const pl = data?.player;
+  if (!pl) return { profile: null, palmares: [] };
+
+  const u = pl.user || {};
+  const loc = u.location || {};
+  const { flag, region } = mapLocationToFlags(loc.country, loc.state, loc.city);
+  const slug = String(u.slug || '').trim();
+  const profile = {
+    playerId: String(pl.id),
+    userSlug: slug,
+    gamerTag: String(pl.gamerTag || '').trim(),
+    prefix: String(pl.prefix || '').trim(),
+    avatar: extractProfileAvatar(u),
+    flag,
+    region,
+    profileUrl: slug ? `https://www.start.gg/${slug.replace(/^\/+/, '')}` : ''
+  };
+
+  const seenEvents = new Set();
+  const palmares = [];
+  for (const st of (Array.isArray(pl.recentStandings) ? pl.recentStandings : [])) {
+    const placement = Number(st?.placement || 0);
+    const ev = st?.container;
+    const tName = String(ev?.tournament?.name || '').trim();
+    if (!Number.isInteger(placement) || placement < 1 || !tName) continue;
+    const evKey = ev?.id ? `ev:${ev.id}` : `${tName}:${ev?.name || ''}:${placement}`;
+    if (seenEvents.has(evKey)) continue;
+    seenEvents.add(evKey);
+    const tSlug = String(ev?.tournament?.slug || '').replace(/^\/+/, '');
+    const evSlug = String(ev?.slug || '').replace(/^\/+/, '');
+    const rawTs = Number(ev?.startAt || ev?.tournament?.startAt || 0);
+    const { logoUrl } = extractTournamentImages(ev?.tournament || {});
+    palmares.push({
+      id: String(st.id || evKey),
+      placement,
+      isFinal: st.isFinal !== false,
+      tournamentName: tName,
+      eventName: String(ev?.name || '').trim(),
+      gameName: String(ev?.videogame?.name || '').trim(),
+      videogameId: ev?.videogame?.id != null ? String(ev.videogame.id) : '',
+      dateTs: rawTs > 0 ? (rawTs < 1e12 ? rawTs * 1000 : rawTs) : 0,
+      numEntrants: Number(ev?.numEntrants || 0),
+      isOnline: Boolean(ev?.isOnline),
+      logoUrl: logoUrl || '',
+      url: evSlug ? `https://www.start.gg/${evSlug}` : (tSlug ? `https://www.start.gg/${tSlug}` : '')
+    });
+  }
+
+  return { profile, palmares };
+}
+
+function buildMatchHistoryEntryFromSet(s, side) {
+  const me = side === 'p1' ? s.p1 : s.p2;
+  const opp = side === 'p1' ? s.p2 : s.p1;
+  if (!me || !opp) return null;
+  const oppName = String(opp.name || '').trim();
+  if (!oppName || oppName.toUpperCase() === 'TBD') return null;
+
+  // Strictly require a real completed set with an unambiguous winner
+  if (s.state !== 'complete') return null;
+  let result = null;
+  if (s.winnerSide === side) result = 'W';
+  else if (s.winnerSide && s.winnerSide !== side) result = 'L';
+  else if (s.winnerId && me.entrantId && String(s.winnerId) === String(me.entrantId)) result = 'W';
+  else if (s.winnerId && opp.entrantId && String(s.winnerId) === String(opp.entrantId)) result = 'L';
+  else if (typeof me.score === 'number' && typeof opp.score === 'number' && me.score !== opp.score) {
+    result = me.score > opp.score ? 'W' : 'L';
+  }
+  if (!result) return null;
+
+  const isDq = Boolean(me.isDq || opp.isDq || /\bDQ\b/i.test(String(s.displayScore || '')));
+  const pScore = Number(me.score ?? 0);
+  const oScore = Number(opp.score ?? 0);
+  const scoreText = isDq ? 'DQ' : `${pScore}-${oScore}`;
+
+  return {
+    setId: String(s.id || `${oppName}-${s.roundText || ''}`),
+    result,
+    scoreText,
+    playerScore: pScore,
+    oppScore: oScore,
+    isDq,
+    opponentName: oppName,
+    opponentSponsor: String(opp.sponsor || '').trim(),
+    opponentEntrantId: opp.entrantId ? String(opp.entrantId) : '',
+    roundText: String(s.roundText || 'MATCH').trim().toUpperCase(),
+    phaseName: String(s.phaseName || '').trim(),
+    completedAt: Number(s.completedAt || 0)
+  };
+}
+
+export async function fetchStartGGPlayerEventSets(playerId, eventId, token, opts = {}) {
+  if (!playerId || !eventId || !token) return [];
+  const perPage = Math.max(5, Math.min(20, Number(opts.perPage || 15)));
+  const q = `
+    query PlayerEventCompletedSets($playerId: ID!, $eventId: ID!, $perPage: Int!) {
+      player(id: $playerId) {
+        id
+        sets(page: 1, perPage: $perPage, filters: { eventIds: [$eventId], state: [3] }) {
+          nodes {
+            id
+            state
+            round
+            fullRoundText
+            displayScore
+            winnerId
+            completedAt
+            phaseGroup { phase { id name } }
+            slots {
+              slotIndex
+              standing { stats { score { value } } }
+              entrant {
+                id
+                name
+                participants {
+                  gamerTag
+                  prefix
+                  player { id }
+                }
+              }
+            }
+          }
+        }
+      }
+    }`;
+
+  const data = await startggQuery(token, q, { playerId: String(playerId), eventId: String(eventId), perPage });
+  const nodes = data?.player?.sets?.nodes || [];
+  const out = [];
+  const seen = new Set();
+  for (const raw of nodes) {
+    if (Number(raw?.state) !== 3 || !raw?.winnerId) continue;
+    const s = normalizeStartGGSet(raw);
+    if (!s || seen.has(s.id)) continue;
+    seen.add(s.id);
+    const isP1 = s.p1?.playerId && String(s.p1.playerId) === String(playerId);
+    const isP2 = s.p2?.playerId && String(s.p2.playerId) === String(playerId);
+    const side = isP1 ? 'p1' : (isP2 ? 'p2' : null);
+    if (!side) continue;
+    const item = buildMatchHistoryEntryFromSet(s, side);
+    if (item) out.push(item);
+  }
+  out.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+  return out;
+}
+
+/**
+ * Extracts completed match history for a player directly from a synced tournament snapshot
+ * (Start.gg, Challonge, Parry.gg, or Demo) with ZERO extra API requests.
+ * Strictly ignores incomplete / open / TBD sets.
+ */
+export function extractTournamentMatchHistoryFromSnap(snap, { entrantId = '', playerId = '', name = '' } = {}) {
+  if (!snap || typeof snap !== 'object') return [];
+  const eid = String(entrantId || '').trim();
+  const pid = String(playerId || '').trim();
+  const nm = norm(name);
+  if (!eid && !pid && (!nm || nm === 'tbd')) return [];
+
+  // Collect all unique sets from snap.sets, streamQueue, and synced bracket trees (Winners/Losers/Finals)
+  const rawSets = [];
+  if (Array.isArray(snap.sets)) rawSets.push(...snap.sets);
+  if (Array.isArray(snap.streamQueue)) rawSets.push(...snap.streamQueue);
+  const collectTree = (tree) => {
+    if (!tree || typeof tree !== 'object') return;
+    const cols = [
+      ...(Array.isArray(tree.winnersRounds) ? tree.winnersRounds : []),
+      ...(Array.isArray(tree.losersRounds) ? tree.losersRounds : []),
+      ...(Array.isArray(tree.rrRounds) ? tree.rrRounds : [])
+    ];
+    for (const r of cols) {
+      const list = Array.isArray(r?.sets) ? r.sets : (Array.isArray(r?.matches) ? r.matches : []);
+      for (const m of list) rawSets.push(m);
+    }
+    for (const m of (Array.isArray(tree.finalsMatches) ? tree.finalsMatches : [])) rawSets.push(m);
+  };
+  collectTree(snap.bracket?.bracketTree);
+  if (snap.bracket?.byCut && typeof snap.bracket.byCut === 'object') {
+    for (const cut of ['64', '32', '16', '8']) {
+      collectTree(snap.bracket.byCut[cut]?.bracketTree);
+    }
+  }
+
+  const seen = new Set();
+  const items = [];
+  const matchSlot = (slot) => {
+    if (!slot) return false;
+    if (eid && slot.entrantId && String(slot.entrantId) === eid) return true;
+    if (pid && slot.playerId && String(slot.playerId) === pid) return true;
+    // Only use gamertag fallback if neither entrantId nor playerId was supplied
+    if (!eid && !pid && nm && norm(slot.name) === nm) return true;
+    return false;
+  };
+
+  for (let idx = 0; idx < rawSets.length; idx++) {
+    const s = rawSets[idx];
+    if (!s || s.state !== 'complete') continue;
+    const key = String(s.id || `idx:${idx}`);
+    if (seen.has(key)) continue;
+    const side = matchSlot(s.p1) ? 'p1' : (matchSlot(s.p2) ? 'p2' : null);
+    if (!side) continue;
+    seen.add(key);
+    const entry = buildMatchHistoryEntryFromSet(s, side);
+    if (entry) {
+      entry._ord = idx;
+      items.push(entry);
+    }
+  }
+
+  // Sort most recent first (completedAt desc, otherwise reverse progression order so later rounds appear first)
+  items.sort((a, b) => {
+    if (a.completedAt && b.completedAt && a.completedAt !== b.completedAt) {
+      return b.completedAt - a.completedAt;
+    }
+    return (b._ord || 0) - (a._ord || 0);
+  });
+
+  return items.map(({ _ord, ...clean }) => clean);
 }

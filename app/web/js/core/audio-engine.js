@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — OBS-Safe Zero-Dependency Broadcast Audio & SFX Engine (Phase 5)
  * Shared by index.html (Scorebar), vs.html (VS Splash), results.html (Top 8 Results),

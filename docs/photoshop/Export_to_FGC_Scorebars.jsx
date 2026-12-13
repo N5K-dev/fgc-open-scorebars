@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /* ============================================================================
  * FGC Open Scorebars v3.0 — Official Adobe Photoshop Exporter (.jsx)
  * Works on Photoshop CS6 through Photoshop 2026 (Windows & macOS)

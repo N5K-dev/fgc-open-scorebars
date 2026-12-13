@@ -38,7 +38,7 @@
         <span id="conn-text">Connecting...</span>
         <span class="status-info-ic" aria-hidden="true">ⓘ</span>
       </button>
-      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.0.0</button>
+      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.1.0</button>
       <div class="lang-switch" id="seg-lang" role="group" aria-label="Language" title="Switch interface language (English / Español)">
         <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
         <button type="button" data-lang="en" class="active-lang" aria-pressed="true" data-no-i18n>EN</button>
@@ -2011,10 +2011,14 @@
           <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">
             Check <b>"Control audio via OBS"</b> on the Browser Source for clean OBS Audio Mixer routing.
           </div>
-          <label style="margin-top:10px;">6. Built-in OBS Custom Browser Dock (Docks → Custom Browser Docks)</label>
+          <label style="margin-top:10px;">6. OBS Custom Browser Dock — Lightweight Live Dock (Recommended)</label>
           <div class="code-line">
-            <span id="dock-url-text">http://localhost:8787/panel.html</span>
-            <button id="copy-dock" style="padding:3px 8px;font-size:11px;">Copy</button>
+            <span id="dock-live-url">http://localhost:8787/dock.html</span>
+            <button type="button" id="btn-copy-dock-live" style="padding:3px 8px;font-size:11px;">Copy</button>
+            <button type="button" id="btn-open-dock-live" style="padding:3px 8px;font-size:11px;" title="Open compact OBS Dock window to test">↗ Open</button>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">
+            Full Control Panel Dock (optional): <code id="dock-url-text">http://localhost:8787/panel.html</code> <button id="copy-dock" style="padding:1px 6px;font-size:10px;margin-left:4px;">Copy</button>
           </div>
           <label style="margin-top:10px;">7. Mobile / Tablet LAN Remote Control (same Wi-Fi / router) <span id="lan-iface-badge" style="color:#4ade80;font-weight:700;margin-left:4px;"></span></label>
           <div class="code-line">
@@ -2039,15 +2043,55 @@
             Tip: VPN/virtual adapters (Radmin, Hamachi, WSL) are skipped automatically. Click any alternate chip above to switch the QR code to that interface.
           </div>
         </div>
-        <div>
-          <label>Quick Keyboard Shortcuts (when Panel is focused)</label>
-          <div style="display:grid;gap:6px;margin-top:6px;font-size:12px;">
-            <div><span class="kbd">Alt + 1</span> / <span class="kbd">Alt + Shift + 1</span> → +1 / -1 Point P1</div>
-            <div><span class="kbd">Alt + 2</span> / <span class="kbd">Alt + Shift + 2</span> → +1 / -1 Point P2</div>
-            <div><span class="kbd">Alt + S</span> → Swap Sides P1 ⇄ P2</div>
-            <div><span class="kbd">Alt + R</span> → Reset Score to 0 - 0</div>
-            <div><span class="kbd">Alt + H</span> → Smoothly Show / Hide Overlay</div>
-            <div><span class="kbd">Alt + E</span> → Replay Live Entry Transition in OBS</div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <!-- CUSTOMIZABLE OBS LIVE DOCK BUILDER (VOLUNTEER / SIMPLE / OPERATOR MODES) -->
+          <div style="background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:12.5px;color:#7dd3fc;">🎛 OBS Dock Customizer (Simple / Volunteer Mode)</strong>
+              <span style="font-size:10px;color:#4ade80;font-weight:800;">● LIVE SYNC</span>
+            </div>
+            <p style="margin:0;font-size:11px;color:var(--muted);line-height:1.4;">
+              Choose exactly which controls appear inside your OBS Custom Browser Dock (<code>/dock.html</code>). Ideal for offline venues and rotating volunteers — changes sync live into OBS with zero reload!
+            </p>
+            <div>
+              <label style="margin-bottom:4px;">Quick Dock Presets</label>
+              <div class="seg-bar" id="seg-dock-preset" style="flex-wrap:wrap;">
+                <button type="button" data-dpreset="simple" class="active-chip">⚡ Simple (Volunteers)</button>
+                <button type="button" data-dpreset="operator">🏆 Tournament Operator</button>
+                <button type="button" data-dpreset="full-dock">🎛 All Dock Tools</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;">
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-scores" checked /> 🔢 Scores (+1 / -1 &amp; 0-0)</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-swap" checked /> ⇄ Swap Sides (P1 ⇄ P2)</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-names" checked /> ✏️ Editable Player Names</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-handles" /> 🐦 @Handle / Social</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-safereset" checked /> 🛡️ Safe 2-Click Reset</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-flags" /> 🏳️ Country, Region &amp; Pirate Flags</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-round" /> 🏆 Round &amp; Format</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-obs" /> 📺 OBS ON/OFF &amp; Intro</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-queue" /> ⏭ Live Tournament Queue</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-scenes" /> 🎬 Quick Scenes (VS/BK/Top8)</label>
+            </div>
+            <div style="padding-top:6px;border-top:1px solid var(--border);">
+              <label style="font-size:10.5px;margin-bottom:4px;">Optional Pinned URL (Locked config for multiple OBS Docks)</label>
+              <div class="code-line">
+                <span id="dock-pinned-url" style="font-size:11px;">http://localhost:8787/dock.html?preset=simple</span>
+                <button type="button" id="btn-copy-dock-pinned" style="padding:3px 8px;font-size:11px;">Copy Pinned</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label>Quick Keyboard Shortcuts (when Panel or OBS Dock is focused)</label>
+            <div style="display:grid;gap:6px;margin-top:6px;font-size:12px;">
+              <div><span class="kbd">Alt + 1</span> / <span class="kbd">Alt + Shift + 1</span> → +1 / -1 Point P1</div>
+              <div><span class="kbd">Alt + 2</span> / <span class="kbd">Alt + Shift + 2</span> → +1 / -1 Point P2</div>
+              <div><span class="kbd">Alt + S</span> → Swap Sides P1 ⇄ P2</div>
+              <div><span class="kbd">Alt + R</span> → Reset Score to 0 - 0</div>
+              <div><span class="kbd">Alt + H</span> → Smoothly Show / Hide Overlay</div>
+              <div><span class="kbd">Alt + E</span> → Replay Live Entry Transition in OBS</div>
+            </div>
           </div>
         </div>
       </div>
@@ -2264,6 +2308,7 @@
             <button type="button" data-vspane="divider" data-vscope="1v1">⚡ Divider &amp; VS</button>
             <button type="button" data-vspane="plates" data-vscope="1v1">🏷️ Plates &amp; Flags</button>
             <button type="button" data-vspane="chars" data-vscope="1v1">🧑 Players &amp; Characters</button>
+            <button type="button" data-vspane="stats" data-vscope="1v1">🏅 Career &amp; History</button>
             <button type="button" data-vspane="header" data-vscope="both">🏆 Header &amp; FX</button>
             <button type="button" data-vspane="packs" data-vscope="both">📦 Packs</button>
           </div>
@@ -3507,9 +3552,9 @@
                 <button type="button" id="btn-vs-logo-upload" style="font-size:11px;">⬆ Upload</button>
                 <button type="button" id="btn-vs-logo-clear" style="font-size:11px;display:none;">✕</button>
                 <select id="vs-logoPos" style="width:auto;font-size:11px;padding:3px 6px;">
+                  <option value="bottom-center" selected>Bottom-Center</option>
                   <option value="bottom-left">Bottom-Left</option>
                   <option value="bottom-right">Bottom-Right</option>
-                  <option value="bottom-center">Bottom-Center</option>
                   <option value="top-left">Top-Left</option>
                   <option value="top-right">Top-Right</option>
                 </select>
@@ -3520,6 +3565,269 @@
               <input type="range" id="rng-vs-logoScale" min="50" max="180" step="5" value="100" />
               <div class="slider-head" style="margin-top:6px;"><span>H2H Pill Bottom Offset</span><b id="val-vs-h2hY">84 px</b></div>
               <input type="range" id="rng-vs-h2hY" min="20" max="240" step="4" value="84" />
+            </div>
+          </div>
+        </div>
+
+        <!-- INSPECTOR TAB 5B: COMPETITIVE INTELLIGENCE (CAREER RESULTS & TOURNAMENT MATCH HISTORY) -->
+        <div class="vs-insp-pane" id="vspane-stats">
+          <div class="studio-grid" style="margin-bottom:10px;">
+            <!-- MODULE A: CAREER RESULTS -->
+            <div class="studio-box" id="vs-card-palmares">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+                <h3 style="margin:0;">🏅 Module A — Career Results (Start.gg)</h3>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <button type="button" id="btn-vs-plm-reset-pos" class="mini-tool-btn" title="Reset Career Results position &amp; style to active theme">↺ Reset</button>
+                  <label class="toggle-item" style="margin:0;padding:3px 8px;background:#141c30;border-color:#eab308;">
+                    <input type="checkbox" id="chk-vs-palmares" /> Enable
+                  </label>
+                </div>
+              </div>
+              <p style="margin:0 0 8px;font-size:11px;color:var(--muted);line-height:1.38;">
+                Shows each player's career placements (Gold 1st · Silver 2nd · Bronze 3rd · Neutral 4th+) with official Start.gg event logos. Off by default; drag freely X/Y on preview!
+              </p>
+              <div class="row" style="margin-bottom:7px;">
+                <div>
+                  <label>Result Priority</label>
+                  <div class="seg-bar" id="seg-vs-plm-mode">
+                    <button type="button" data-val="best" class="active-chip">🏆 Best Places</button>
+                    <button type="button" data-val="recent">🕒 Most Recent</button>
+                  </div>
+                </div>
+                <div>
+                  <label for="vs-plm-max">Max Visible</label>
+                  <select id="vs-plm-max">
+                    <option value="1">1 result</option>
+                    <option value="2">2 results</option>
+                    <option value="3">3 results</option>
+                    <option value="4">4 results</option>
+                    <option value="5" selected>5 results</option>
+                    <option value="6">6 results</option>
+                  </select>
+                </div>
+              </div>
+              <label>Layout &amp; Surface Adaptation</label>
+              <div class="seg-bar" id="seg-vs-plm-layout" style="margin-bottom:6px;">
+                <button type="button" data-val="side-panel" class="active-chip">📋 Side Stack</button>
+                <button type="button" data-val="cards">🏅 Top Row</button>
+                <button type="button" data-val="compact-pills">💊 Compact Pills</button>
+              </div>
+              <div class="seg-bar" id="seg-vs-plm-style" style="margin-bottom:7px;">
+                <button type="button" data-val="theme" class="active-chip">🎨 Follow Design</button>
+                <button type="button" data-val="solid">Solid</button>
+                <button type="button" data-val="glass">Glass</button>
+                <button type="button" data-val="gradient">Gradient</button>
+                <button type="button" data-val="minimal">Minimal</button>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+                <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-vs-plm-logo" checked /> 🖼️ Event Logos</label>
+                <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-vs-plm-date" checked /> Show Date</label>
+                <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-vs-plm-game" /> Show Game/Event</label>
+                <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-vs-plm-filtergame" /> Same Game Only</label>
+              </div>
+              <div class="row" style="margin-bottom:6px;">
+                <div>
+                  <div class="slider-head"><span>↔ Horizontal Offset X</span><b id="val-vs-plm-x">0 px</b></div>
+                  <input type="range" id="rng-vs-plm-x" min="-400" max="600" step="4" value="0" />
+                </div>
+                <div>
+                  <div class="slider-head"><span>↕ Vertical Offset Y</span><b id="val-vs-plm-y">0 px</b></div>
+                  <input type="range" id="rng-vs-plm-y" min="-240" max="650" step="4" value="0" />
+                </div>
+              </div>
+              <div class="row" style="margin-bottom:7px;">
+                <div>
+                  <div class="slider-head"><span>Scale / Size</span><b id="val-vs-plm-scale">100%</b></div>
+                  <input type="range" id="rng-vs-plm-scale" min="70" max="135" step="5" value="100" />
+                </div>
+                <div>
+                  <div class="slider-head"><span>Opacity</span><b id="val-vs-plm-op">92%</b></div>
+                  <input type="range" id="rng-vs-plm-op" min="20" max="100" step="2" value="92" />
+                </div>
+              </div>
+              <details style="padding:6px 8px;border-radius:7px;border:1px solid rgba(148,163,184,0.2);background:rgba(9,13,24,0.55);">
+                <summary style="cursor:pointer;font-size:11px;font-weight:800;color:#7dd3fc;">🎨 Custom Colors, Font &amp; Radius (Optional) ▾</summary>
+                <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;">
+                  <div class="row">
+                    <div>
+                      <label for="vs-plm-font">Font Family</label>
+                      <select id="vs-plm-font"></select>
+                    </div>
+                    <div>
+                      <div class="slider-head"><span>Radius (-1 Auto)</span><b id="val-vs-plm-rad">Auto</b></div>
+                      <input type="range" id="rng-vs-plm-rad" min="-1" max="24" step="1" value="-1" />
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <div class="color-pick" style="flex:1;">BG <input type="color" id="vs-plm-bg" value="#0c1120" /></div>
+                    <div class="color-pick" style="flex:1;">Text <input type="color" id="vs-plm-text" value="#ffffff" /></div>
+                    <div class="color-pick" style="flex:1;">Border <input type="color" id="vs-plm-border" value="#94a3b8" /></div>
+                    <button type="button" id="btn-vs-plm-auto-style" class="mini-tool-btn">↺ Follow Design</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- MODULE B: CURRENT TOURNAMENT MATCH HISTORY -->
+            <div class="studio-box" id="vs-card-matchhistory">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+                <h3 style="margin:0;">📋 Module B — Tournament Match History</h3>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <button type="button" id="btn-vs-mh-reset-pos" class="mini-tool-btn" title="Reset Match History position &amp; style to active theme">↺ Reset</button>
+                  <label class="toggle-item" style="margin:0;padding:3px 8px;background:#141c30;border-color:#22c55e;">
+                    <input type="checkbox" id="chk-vs-matchhistory" /> Enable
+                  </label>
+                </div>
+              </div>
+              <p style="margin:0 0 8px;font-size:11px;color:var(--muted);line-height:1.38;">
+                Shows completed matches in the active tournament (W/L badge, score, opponent &amp; round). Adapts to your VS design, excludes incomplete sets, and drags freely X/Y!
+              </p>
+              <div class="row" style="margin-bottom:7px;">
+                <div>
+                  <label>Default Anchor Position</label>
+                  <div class="seg-bar" id="seg-vs-mh-layout">
+                    <button type="button" data-val="above-plate" class="active-chip">⬆ Above Plate</button>
+                    <button type="button" data-val="below-plate">⬇ Below Plate</button>
+                    <button type="button" data-val="side-panel">📋 Side Column</button>
+                  </div>
+                </div>
+                <div>
+                  <label for="vs-mh-max">Recent Matches</label>
+                  <select id="vs-mh-max">
+                    <option value="1">1 match</option>
+                    <option value="2">2 matches</option>
+                    <option value="3" selected>3 matches</option>
+                    <option value="4">4 matches</option>
+                    <option value="5">5 matches</option>
+                    <option value="6">6 matches</option>
+                  </select>
+                </div>
+              </div>
+              <label>Row Style &amp; Adaptation</label>
+              <div class="seg-bar" id="seg-vs-mh-style" style="margin-bottom:7px;">
+                <button type="button" data-val="theme" class="active-chip">🎨 Follow Design</button>
+                <button type="button" data-val="broadcast">📺 Broadcast</button>
+                <button type="button" data-val="glass-card">🧊 Glass Card</button>
+                <button type="button" data-val="minimal">✨ Minimal</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-vs-stats-autosync" checked /> 🔄 Auto-Update on Tournament Sync</label>
+              </div>
+              <div class="row" style="margin-bottom:6px;">
+                <div>
+                  <div class="slider-head"><span>↔ Horizontal Offset X</span><b id="val-vs-mh-x">0 px</b></div>
+                  <input type="range" id="rng-vs-mh-x" min="-400" max="600" step="4" value="0" />
+                </div>
+                <div>
+                  <div class="slider-head"><span>↕ Vertical Offset Y</span><b id="val-vs-mh-y">0 px</b></div>
+                  <input type="range" id="rng-vs-mh-y" min="-400" max="400" step="4" value="0" />
+                </div>
+              </div>
+              <div class="row" style="margin-bottom:7px;">
+                <div>
+                  <div class="slider-head"><span>Scale / Size</span><b id="val-vs-mh-scale">100%</b></div>
+                  <input type="range" id="rng-vs-mh-scale" min="70" max="135" step="5" value="100" />
+                </div>
+                <div>
+                  <div class="slider-head"><span>Opacity</span><b id="val-vs-mh-op">92%</b></div>
+                  <input type="range" id="rng-vs-mh-op" min="20" max="100" step="2" value="92" />
+                </div>
+              </div>
+              <details style="padding:6px 8px;border-radius:7px;border:1px solid rgba(148,163,184,0.2);background:rgba(9,13,24,0.55);">
+                <summary style="cursor:pointer;font-size:11px;font-weight:800;color:#7dd3fc;">🎨 Custom Colors, Font &amp; W/L Badges (Optional) ▾</summary>
+                <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;">
+                  <div class="row">
+                    <div>
+                      <label for="vs-mh-font">Font Family</label>
+                      <select id="vs-mh-font"></select>
+                    </div>
+                    <div>
+                      <div class="slider-head"><span>Radius (-1 Auto)</span><b id="val-vs-mh-rad">Auto</b></div>
+                      <input type="range" id="rng-vs-mh-rad" min="-1" max="24" step="1" value="-1" />
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                    <div class="color-pick" style="flex:1;">BG <input type="color" id="vs-mh-bg" value="#060912" /></div>
+                    <div class="color-pick" style="flex:1;">Text <input type="color" id="vs-mh-text" value="#ffffff" /></div>
+                    <div class="color-pick" style="flex:1;">Win <input type="color" id="vs-mh-win" value="#22c55e" /></div>
+                    <div class="color-pick" style="flex:1;">Loss <input type="color" id="vs-mh-loss" value="#334155" /></div>
+                    <button type="button" id="btn-vs-mh-auto-style" class="mini-tool-btn">↺ Follow Design</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- START.GG PROFILES, SYNC & PER-PLAYER COMPETITIVE DATA MANAGER -->
+          <div class="studio-box" id="vs-card-stats-profiles">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <h3 style="margin:0;">🔗 Start.gg Profiles, Auto-Sync &amp; Manual Linking</h3>
+                <div id="vs-stats-ctx-status" style="font-size:11px;color:var(--muted);margin-top:2px;">Connect a tournament or link Start.gg player profiles below.</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="btn-vs-stats-sync-both" class="primary">🔄 Sync Both Players</button>
+                <button type="button" id="btn-vs-stats-refresh-cache" title="Bypass 30-min cache and re-query Start.gg live (also loads latest event logos)">⚡ Force Refresh</button>
+                <button type="button" id="btn-vs-stats-demo" title="Load sample Gold/Silver/Bronze career results &amp; W/L match history to preview design">🎬 Sample Preview</button>
+                <button type="button" id="btn-vs-stats-clear" title="Clear cached career results &amp; match history for both sides">🧹 Clear</button>
+              </div>
+            </div>
+            <div class="studio-grid" id="vs-stats-players-grid">
+              <!-- P1 PROFILE & DATA -->
+              <div class="vs-stats-pbox" id="vs-stats-box-p1" style="background:rgba(10,14,26,0.7);border:1px solid rgba(255,81,47,0.32);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <strong id="vs-stats-p1-title" style="font-size:12px;color:#fb923c;">P1 · PLAYER 1</strong>
+                  <span id="vs-stats-p1-badge" style="font-size:10px;color:var(--muted);">Unlinked</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:5px;">
+                  <select id="vs-stats-p1-entrant" title="Associate exact player from synced tournament entrants">
+                    <option value="">— Select from synced tournament entrants —</option>
+                  </select>
+                  <button type="button" id="btn-vs-stats-p1-sync" style="padding:4px 9px;font-size:11px;">🔄 Sync</button>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:5px;">
+                  <input type="text" id="inp-vs-stats-p1-link" placeholder="Start.gg profile URL (start.gg/user/...) or Player ID" style="font-size:11px;" />
+                  <button type="button" id="btn-vs-stats-p1-link" style="padding:4px 9px;font-size:11px;">🔗 Link</button>
+                </div>
+                <div style="font-size:10.5px;font-weight:800;color:#fde047;margin-top:2px;">🏅 Career Results (<span id="vs-stats-p1-plm-cnt">0</span>)</div>
+                <div id="vs-stats-p1-plm-list" style="display:flex;flex-direction:column;gap:4px;max-height:145px;overflow-y:auto;"></div>
+                <div style="display:grid;grid-template-columns:54px 1fr 86px auto;gap:4px;align-items:center;">
+                  <input type="number" id="inp-vs-p1-add-place" min="1" max="512" value="1" title="Final placement" style="padding:4px 6px;font-size:11px;" />
+                  <input type="text" id="inp-vs-p1-add-tname" placeholder="Manual tournament (e.g. EVO 2025)" style="padding:4px 6px;font-size:11px;" />
+                  <input type="text" id="inp-vs-p1-add-game" placeholder="Game / Year" style="padding:4px 6px;font-size:11px;" />
+                  <button type="button" id="btn-vs-p1-add-plm" style="padding:4px 8px;font-size:11px;" title="Add manual result">+ Add</button>
+                </div>
+                <div style="font-size:10.5px;font-weight:800;color:#86efac;margin-top:2px;">📋 Tournament Completed Sets (<span id="vs-stats-p1-mh-cnt">0</span>)</div>
+                <div id="vs-stats-p1-mh-list" style="display:flex;flex-direction:column;gap:3px;max-height:115px;overflow-y:auto;font-size:11px;"></div>
+              </div>
+
+              <!-- P2 PROFILE & DATA -->
+              <div class="vs-stats-pbox" id="vs-stats-box-p2" style="background:rgba(10,14,26,0.7);border:1px solid rgba(37,99,235,0.38);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <strong id="vs-stats-p2-title" style="font-size:12px;color:#60a5fa;">P2 · PLAYER 2</strong>
+                  <span id="vs-stats-p2-badge" style="font-size:10px;color:var(--muted);">Unlinked</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:5px;">
+                  <select id="vs-stats-p2-entrant" title="Associate exact player from synced tournament entrants">
+                    <option value="">— Select from synced tournament entrants —</option>
+                  </select>
+                  <button type="button" id="btn-vs-stats-p2-sync" style="padding:4px 9px;font-size:11px;">🔄 Sync</button>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:5px;">
+                  <input type="text" id="inp-vs-stats-p2-link" placeholder="Start.gg profile URL (start.gg/user/...) or Player ID" style="font-size:11px;" />
+                  <button type="button" id="btn-vs-stats-p2-link" style="padding:4px 9px;font-size:11px;">🔗 Link</button>
+                </div>
+                <div style="font-size:10.5px;font-weight:800;color:#fde047;margin-top:2px;">🏅 Career Results (<span id="vs-stats-p2-plm-cnt">0</span>)</div>
+                <div id="vs-stats-p2-plm-list" style="display:flex;flex-direction:column;gap:4px;max-height:145px;overflow-y:auto;"></div>
+                <div style="display:grid;grid-template-columns:54px 1fr 86px auto;gap:4px;align-items:center;">
+                  <input type="number" id="inp-vs-p2-add-place" min="1" max="512" value="2" title="Final placement" style="padding:4px 6px;font-size:11px;" />
+                  <input type="text" id="inp-vs-p2-add-tname" placeholder="Manual tournament (e.g. Combo Breaker)" style="padding:4px 6px;font-size:11px;" />
+                  <input type="text" id="inp-vs-p2-add-game" placeholder="Game / Year" style="padding:4px 6px;font-size:11px;" />
+                  <button type="button" id="btn-vs-p2-add-plm" style="padding:4px 8px;font-size:11px;" title="Add manual result">+ Add</button>
+                </div>
+                <div style="font-size:10.5px;font-weight:800;color:#86efac;margin-top:2px;">📋 Tournament Completed Sets (<span id="vs-stats-p2-mh-cnt">0</span>)</div>
+                <div id="vs-stats-p2-mh-list" style="display:flex;flex-direction:column;gap:3px;max-height:115px;overflow-y:auto;font-size:11px;"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -4362,6 +4670,7 @@
           <div class="seg-bar" id="trn-provider-tabs">
             <button type="button" data-prov="startgg" class="active-chip">🟣 Start.gg</button>
             <button type="button" data-prov="challonge">🟠 Challonge</button>
+            <button type="button" data-prov="parrygg">🟢 Parry.gg</button>
             <button type="button" data-prov="demo">⚡ Demo (Offline)</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -4416,7 +4725,7 @@
               <strong>Import Tournament</strong>
               <span class="trn-wf-badge" id="trn-wf-b1">IDLE</span>
             </div>
-            <div class="trn-wf-desc" id="trn-wf-d1">Paste a Start.gg / Challonge URL (or select Demo) and click Connect &amp; Import.</div>
+            <div class="trn-wf-desc" id="trn-wf-d1">Paste a Start.gg / Challonge / Parry.gg URL (or select Demo) and click Connect &amp; Import.</div>
           </div>
           <div class="trn-wf-step" id="trn-wf-step2" data-state="idle">
             <div class="trn-wf-head">
@@ -4639,6 +4948,10 @@
             <button type="button" data-res-jump="5">6th</button>
             <button type="button" data-res-jump="6">7th</button>
             <button type="button" data-res-jump="7">8th</button>
+            <button type="button" data-res-jump="8" class="is-top12-jump" style="display:none;">9th A</button>
+            <button type="button" data-res-jump="9" class="is-top12-jump" style="display:none;">9th B</button>
+            <button type="button" data-res-jump="10" class="is-top12-jump" style="display:none;">9th C</button>
+            <button type="button" data-res-jump="11" class="is-top12-jump" style="display:none;">9th D</button>
           </div>
         </div>
       </section>
@@ -4647,7 +4960,7 @@
       <section class="res-trn-bar" id="res-trn-bar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="res-trn-status" id="res-trn-status">🔌 NOT LINKED</span>
-          <strong id="res-trn-name" style="font-size:12px;">Connect a Start.gg or Challonge tournament to auto-populate live &amp; final Top 8 results</strong>
+          <strong id="res-trn-name" style="font-size:12px;">Connect a Start.gg, Challonge, or Parry.gg tournament to auto-populate live &amp; final Top 8 results</strong>
           <span id="res-trn-meta" style="font-size:11px;color:var(--muted);"></span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -4911,6 +5224,59 @@
                 <button type="button" data-val="soft">Soft Fade</button>
                 <button type="button" data-val="wide">Wide Cinematic Fade</button>
                 <button type="button" data-val="none">Sharp (No Fade)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-grid" style="margin-top:10px;">
+            <div class="studio-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+                <h3 style="margin:0;">🏳️ Card Flag Background (Per-Player Country Backdrop)</h3>
+                <label class="toggle-item" style="padding:3px 8px;margin:0;"><input type="checkbox" id="chk-res-flagbg" /> Enable</label>
+              </div>
+              <p style="font-size:10.5px;color:var(--muted);margin:0 0 8px;">Uses each player's country flag as their card background (off by default). Override flag, opacity, or disable individually inside each row's 🎯 panel.</p>
+              <div class="slider-row" style="margin-top:0;">
+                <div class="slider-head"><span>🌫️ Flag Background Opacity</span><b id="val-res-flagbg-op">32%</b></div>
+                <input type="range" id="rng-res-flagbg-op" min="5" max="100" step="1" value="32" />
+              </div>
+              <label style="margin-top:8px;">Flag Blend / Fade Mask</label>
+              <div class="seg-bar" id="seg-res-flagbg-style">
+                <button type="button" data-val="cover" class="active-chip">Full Cover</button>
+                <button type="button" data-val="fade-top">Fade Down</button>
+                <button type="button" data-val="fade-bottom">Fade Up</button>
+                <button type="button" data-val="diagonal">Diagonal</button>
+              </div>
+            </div>
+
+            <div class="studio-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+                <h3 style="margin:0;">👥 Multi-Character Team Layout (KOF 3v3 · 2v2 · Teams)</h3>
+                <button type="button" id="btn-res-team-reset-global" class="mini-tool-btn">↺ Reset</button>
+              </div>
+              <p style="font-size:10.5px;color:var(--muted);margin:0 0 8px;">Add 2–6 characters (pack renders or custom PNGs) via the 👥 or 🎯 button on any player row. Adaptive Mini-Box stays clean on every card; single-character mode stays default.</p>
+              <label>Default Multi-Character Composition</label>
+              <div class="seg-bar" id="seg-res-team-layout" style="margin-bottom:8px;flex-wrap:wrap;">
+                <button type="button" data-val="auto" class="active-chip">📦 Mini-Box</button>
+                <button type="button" data-val="mini-box-all">📦 Box (All)</button>
+                <button type="button" data-val="trio-hero">🔺 3v3 Trio</button>
+                <button type="button" data-val="row">↔ Row</button>
+                <button type="button" data-val="grid">⊞ Grid</button>
+                <button type="button" data-val="stack">↕ Stack</button>
+              </div>
+              <label>Character Mini-Box Position</label>
+              <div class="seg-bar" id="seg-res-team-boxpos" style="margin-bottom:8px;flex-wrap:wrap;">
+                <button type="button" data-val="top-right" class="active-chip">↗ Top-Right</button>
+                <button type="button" data-val="bottom-right">↘ Bottom-Right</button>
+                <button type="button" data-val="top-left">↖ Top-Left</button>
+                <button type="button" data-val="right-strip">▐ Right Strip</button>
+              </div>
+              <div class="slider-row" style="margin-top:0;">
+                <div class="slider-head"><span>📐 Mini-Box Size</span><b id="val-res-team-boxscale">100%</b></div>
+                <input type="range" id="rng-res-team-boxscale" min="65" max="150" step="5" value="100" />
+              </div>
+              <div class="slider-row" style="margin-top:6px;">
+                <div class="slider-head"><span>↔ Split Spacing / Overlap</span><b id="val-res-team-gap">0 px</b></div>
+                <input type="range" id="rng-res-team-gap" min="-40" max="40" step="2" value="0" />
               </div>
             </div>
           </div>
@@ -5391,6 +5757,7 @@
           <button type="button" data-fscope="countries" class="active-chip">🏳️ Countries</button>
           <button type="button" data-fscope="regions">🗺️ Regions</button>
           <button type="button" data-fscope="builtin">⭐ FGC Core</button>
+          <button type="button" data-fscope="meme">🏴‍☠️ Fun / Memes</button>
           <button type="button" data-fscope="all">🌐 All</button>
         </div>
         <button type="button" id="btn-clear-flag-slot" style="white-space:nowrap;">✕ Clear</button>
@@ -5405,6 +5772,7 @@
         <button type="button" data-fcont="AS">🌏 Asia</button>
         <button type="button" data-fcont="AF">🌍 Africa</button>
         <button type="button" data-fcont="OC">🌏 Oceania</button>
+        <button type="button" data-fcont="MEME">🏴‍☠️ Pirate / Memes</button>
         <button type="button" data-fcont="cached">💾 Offline Cached</button>
       </div>
 
@@ -5593,7 +5961,7 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-card">
           <small>Installed Version</small>
-          <strong id="upd-cur-ver">v3.0.0</strong>
+          <strong id="upd-cur-ver">v3.1.0</strong>
         </div>
         <div class="upd-ver-card">
           <small>Latest on GitHub</small>
@@ -5606,8 +5974,14 @@
       </div>
 
       <div id="upd-notes-wrap" style="display:none;">
-        <label style="margin-bottom:4px;">Release Notes</label>
+        <div class="wn-head">
+          <span class="wn-title" id="wn-title-lbl">✨ What's New</span>
+          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.1.0</span>
+        </div>
         <div class="upd-notes-box" id="upd-notes-box"></div>
+        <div class="wn-footer" id="wn-footer" style="margin-top:6px;padding-top:0;border-top:none;">
+          <a class="wn-more-link" id="lnk-wn-github" href="https://github.com/N5K-dev/fgc-open-scorebars/releases" target="_blank" rel="noopener noreferrer">Read full release notes on GitHub ↗</a>
+        </div>
       </div>
 
       <div id="upd-safe-notice" class="guide-callout" style="background:rgba(56,189,248,0.09);border-color:rgba(56,189,248,0.35);color:#e0f2fe;">
@@ -6076,6 +6450,10 @@
 <script src="js/panel/panel-perf.js"></script>
 <script src="js/panel/panel-team-battle.js"></script>
 <script src="js/panel/panel-presets.js"></script>
+<script src="js/panel/panel-results-pro.js"></script>
+<script src="js/panel/panel-dock-cfg.js"></script>
+<script src="js/panel/panel-vs-stats.js"></script>
+<script src="js/panel/panel-whats-new.js"></script>
 <script src="js/panel/panel-audio.js"></script>
 <script src="js/panel/panel-sessions.js"></script>
 <script src="js/panel/tutorial-diagrams.js"></script>

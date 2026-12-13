@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Unified Contextual Tutorial Engine (Zero-Dependency)
  * Renders modular, bilingual (EN/ES) interactive tutorials from tutorial-content.js

@@ -4,10 +4,10 @@
 
 # FGC Open Scorebars — Broadcast Suite for the FGC
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B%20Zero%20Dependencies-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![OBS Ready](https://img.shields.io/badge/OBS%20Studio-1920x1080%20Browser%20Source-302E31?logo=obsstudio&logoColor=white)](https://obsproject.com/)
-[![Start.gg & Challonge](https://img.shields.io/badge/Tournaments-Start.gg%20%2B%20Challonge-7C3AED)](#tournament-integration-startgg--challonge)
+[![Start.gg, Challonge & Parry.gg](https://img.shields.io/badge/Tournaments-Start.gg%20%2B%20Challonge%20%2B%20Parry.gg-7C3AED)](#tournament-integration-startgg-challonge--parrygg)
 [![Bilingual EN / ES](https://img.shields.io/badge/UI-English%20%7C%20Espa%C3%B1ol-0EA5E9)](#key-highlights)
 [![Ko-fi Support](https://img.shields.io/badge/Ko--fi-Optional%20Tip-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/nordi5ke)
 
@@ -137,9 +137,9 @@ node app/server/server.mjs
 
 ---
 
-## Tournament Integration (Start.gg & Challonge)
+## Tournament Integration (Start.gg, Challonge & Parry.gg)
 
-All API tokens stay **strictly local** (RAM-only by default, with optional local persistence in gitignored `data/integrations.json`) and are never displayed back in the UI so they cannot leak on stream. Start.gg, Challonge, and Demo snapshots stay strictly isolated so loading two providers never clobbers each other.
+All API tokens stay **strictly local** (RAM-only by default, with optional local persistence in gitignored `data/integrations.json`) and are never displayed back in the UI so they cannot leak on stream. Start.gg, Challonge, Parry.gg, and Demo snapshots stay strictly isolated so loading multiple providers never clobbers each other.
 
 ### Start.gg
 1. Generate a free Personal Access Token at [start.gg/admin/profile/developer](https://start.gg/admin/profile/developer).
@@ -150,6 +150,10 @@ All API tokens stay **strictly local** (RAM-only by default, with optional local
 1. Copy your free API key from [challonge.com/settings/developer](https://challonge.com/settings/developer).
 2. Paste your tournament URL (`challonge.com/slug` or `subdomain.challonge.com/slug`) and API key, then click **Connect**.
 3. Supports **Live Score Sync**, **Report Result**, **Top 8 Bracket**, and **Final Standings**.
+
+### Parry.gg
+1. Paste your public `parry.gg` tournament URL into the **Tournaments** tab and select your event.
+2. Supports native zero-dependency live sync of participants, active/completed sets, Top 8 brackets, standings, and optional authenticated score reporting.
 
 ### Offline 64-Entrant Multi-Game Demo Mode
 Select **Demo Tournament (No Token)**, pick any fighting game configuration (Tekken 8, SSBU, SF6, 2XKO, Fatal Fury CotW, GGST, Avatar Legends, etc.), and click **Connect** to test Stream Queue, Seeding, Brackets, Matchups 2×2, Top 8 Results, and H2H completely offline.
@@ -173,9 +177,16 @@ Available whenever the Control Panel window or OBS Dock has focus:
 
 ## Creator, Community & Optional Support
 
-Created with love for the Fighting Game Community by **Nordi5ke** ([N5K-dev](https://github.com/N5K-dev)).
+### Original Authorship & Project Philosophy
 
-**FGC Open Scorebars is and will always remain 100% free & open-source** — zero paywalls, zero subscriptions, and zero locked features. If this tool helped power your local, weekly, major, or stream and you would like to leave an optional tip to support future updates, feel free to buy a coffee on Ko-fi!
+**FGC Open Scorebars** was originally created and developed by **Nordi5ke ([N5K-dev](https://github.com/N5K-dev))** as an independent project built for the Fighting Game Community (FGC).
+
+- **100% Free & Open-Source:** Every core feature is free for locals, weeklies, majors, and community broadcasts — no paywalls, no subscriptions, and no mandatory cloud accounts.
+- **Contributions & Forks Welcome:** Community improvements, custom themes, bug reports, pull requests, and forks are always welcome.
+- **Copyleft Protection (`GPL-3.0-only`):** Starting with **v3.1.0**, official distributions are published under the **GNU General Public License v3.0 (`GPL-3.0-only`)**. Anyone may use, study, modify, and redistribute the software (including for commercial events), provided that distributed derivative versions honor the freedoms and source-sharing obligations of GPL-3.0.
+- **Clear Distinction for Forks:** Official releases are published exclusively from [`N5K-dev/fgc-open-scorebars`](https://github.com/N5K-dev/fgc-open-scorebars/releases) (and distributed via the built-in 1-click Data-Safe Auto-Updater). Third-party forks must identify themselves clearly as independent projects rather than presenting themselves as the official release — see [TRADEMARKS.md](TRADEMARKS.md).
+
+If this tool helped power your local, weekly, major, or stream and you would like to leave an optional tip to support future updates, feel free to buy a coffee on Ko-fi!
 
 ### Questions, Feature Requests & Feedback
 Got a question, idea, or bug to report? Feel free to open an issue directly on **[GitHub Issues](../../issues)** or reach out on **[X / Twitter (@Nordi5ke)](https://x.com/Nordi5ke)**. I maintain this in my spare time so it may take me a bit to reply, but I always read everything and take every suggestion into consideration.
@@ -188,6 +199,9 @@ Got a question, idea, or bug to report? Feel free to open an issue directly on *
 
 ---
 
-## License
+## License & Legal Documentation
 
-Released under the [MIT License](LICENSE). Free for personal streams, local weeklies, community majors, and custom forks.
+- **Software License:** Released under the **[GNU General Public License v3.0 (`GPL-3.0-only`)](LICENSE)** (`Copyright (c) 2026 Nordi5ke (N5K-dev)`). Earlier distributions published prior to v3.1.0 retain the MIT License terms granted with those copies.
+- **Credits & Third-Party Notices:** See [CREDITS.md](CREDITS.md) for original authorship details and third-party community assets, fonts, APIs, and non-GPL reference materials.
+- **Project Identity & Fork Guidelines:** See [TRADEMARKS.md](TRADEMARKS.md) for naming, logo, and fork attribution guidelines.
+- **Future Community Hub Notes:** See [FUTURE-LICENSING.md](FUTURE-LICENSING.md) for licensing considerations regarding a potential future web hub and user-shared community assets.

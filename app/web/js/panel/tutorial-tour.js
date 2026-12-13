@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Live Interactive Spotlight Walkthrough Tour Engine (Zero-Dependency)
  * Steps the user interactively across real UI controls & submenus inside each of the 5 workspaces:

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Top 8 / Results Vector Card Geometry, Border & Safe-Inset Engine
  * Zero-dependency precision SVG frame renderer for results.html + shared catalog for panel.html.

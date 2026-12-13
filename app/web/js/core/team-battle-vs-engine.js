@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — VS Splash TEAM BATTLE Renderer & 1080p PNG Exporter
  * Renders both sub-modes inside #vs-tb-view (1920x1080):

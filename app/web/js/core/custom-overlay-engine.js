@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars v3.0 — Universal Custom Overlay Render Engine
  * Renders any Schema v1 Custom Overlay manifest onto a 1920x1080 container.

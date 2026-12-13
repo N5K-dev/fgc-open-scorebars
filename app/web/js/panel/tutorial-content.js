@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Complete Bilingual Tutorial Content (EN / ES)
  * 100% grounded in the real codebase controls, real design counts, and honest feature status.

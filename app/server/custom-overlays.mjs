@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars v3.0 — Custom Overlays Manager & Portable .fgcpack.zip Engine
  * Zero external dependencies (pure Node.js fs + path + zlib + crypto).

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — 42 Distinct Broadcast VS Match Splash Designs
  * Shared single source of truth between vs.html (OBS 1920x1080) and panel.html (Control Panel).

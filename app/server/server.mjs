@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Ultra-Lightweight Zero-Dependency Local Server
  * Uses only Node.js built-in modules (~15MB RAM, <5ms SSE latency).
@@ -66,13 +68,24 @@ import {
   DEMO_GAME_CONFIGS,
   resolveDemoGameId,
   reportDemoSet,
-  cleanSeedNum
+  cleanSeedNum,
+  parseStartGGProfileInput,
+  resolveStartGGPlayerProfile,
+  fetchStartGGPlayerCareer,
+  fetchStartGGPlayerEventSets,
+  extractTournamentMatchHistoryFromSnap
 } from './tournaments.mjs';
 import { createAssetManager } from './assets.mjs';
 import { createFlagManager } from './flags-manager.mjs';
 import { createSfxManager, DEFAULT_AUDIO_STATE, normalizeAudioState, mergeAudioState } from './sfx-manager.mjs';
 import { createTeamBattleManager } from './team-battle.mjs';
 import { createCustomOverlayManager, isCustomOverlayId } from './custom-overlays.mjs';
+import {
+  syncParryggTournament,
+  fetchParryggTournamentLogo,
+  reportParryggMatch,
+  parseParryggUrl
+} from './parrygg.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -80,8 +93,107 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const WEB_DIR = path.join(ROOT_DIR, 'app', 'web');
 const ASSETS_STATIC_DIR = path.join(ROOT_DIR, 'assets');
 
-export const APP_VERSION = '3.0.0';
+export const APP_VERSION = '3.1.0';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
+
+// Curated offline-ready bilingual highlights for installed versions (shown in Version & What's New modal)
+const RELEASE_HIGHLIGHTS = {
+  '3.1.0': {
+    title: {
+      en: 'OBS Live Dock, VS Splash Career & History, Parry.gg & Top 12 Teams',
+      es: 'OBS Live Dock, Palmarés e Historial VS, Parry.gg y Equipos Top 12'
+    },
+    items: {
+      en: [
+        'Customizable OBS Live Dock (/dock.html) + live configurator in OBS & LAN with real-time tournament queue sync, saved players dropdown, @handle, and regional flags.',
+        'VS Splash Pro: Career Results with official Start.gg event logos, Current Tournament Match History, adaptive theme styling, free 2D drag, and bottom-center event logo.',
+        'Top 8 / Top 12 Results: multi-character team support (2v2 / 3v3 KOF), national/custom flag card backdrops with opacity control, and unclipped Top 12 framing.',
+        'Native zero-dependency Parry.gg tournament integration alongside Start.gg & Challonge.',
+        'Sharable My Presets export/import (.fgcpreset.json / .fgcpack.json), Pirate & Meme flags, and Version "What\'s New" summary modal.'
+      ],
+      es: [
+        'Panel Acoplable OBS (/dock.html) personalizable desde OBS y LAN con cola de torneo en vivo, desplegable de jugadores guardados, @usuario y banderas regionales.',
+        'Pantalla VS Pro: Palmarés con logos oficiales de Start.gg, historial de combates del torneo actual, estilo adaptable al diseño, movimiento libre 2D y logo abajo-centro.',
+        'Resultados Top 8 / Top 12: soporte multi-personaje (2v2 / 3v3 KOF), banderas de fondo en tarjetas con control de opacidad y encuadre Top 12 sin recortes.',
+        'Integración nativa sin dependencias con Parry.gg junto a Start.gg y Challonge.',
+        'Exportación/importación compartible en Mis Presets (.fgcpreset.json / .fgcpack.json), bandera pirata/memes y resumen de novedades por versión.'
+      ]
+    }
+  },
+  '3.0.0': {
+    title: {
+      en: 'Overlay Studio, Live Piece Recoloring & Broadcast Suite v3.0',
+      es: 'Overlay Studio, Recoloreado en Vivo y Suite de Retransmisión v3.0'
+    },
+    items: {
+      en: [
+        'FGC Overlay Studio: build custom PNG/SVG scorebars visually with live reactive piece recoloring, grouped drag, and 1-click Save/Restore.',
+        '93 built-in multi-game HUD-calibrated scorebars, 48 VS Splash designs, 38 Results layouts, and Live Brackets.',
+        '1-click portable .fgcpack.zip export/import and Adobe Photoshop Auto-Exporter script.'
+      ],
+      es: [
+        'FGC Overlay Studio: crea marcadores propios con piezas PNG/SVG, recoloreado reactivo en vivo, arrastre en grupo y guardado/restauración en 1 clic.',
+        '93 marcadores calibrados para múltiples juegos, 48 pantallas VS, 38 diseños de Resultados y Brackets en vivo.',
+        'Exportación/importación portátil .fgcpack.zip en 1 clic y script auto-exportador para Adobe Photoshop.'
+      ]
+    }
+  }
+};
+
+function summarizeReleaseNotesMarkdown(raw, maxItems = 6) {
+  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  const seen = new Set();
+  let inCode = false;
+
+  const cleanLine = (str) => String(str || '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')                 // strip images/badges
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')              // markdown links -> label
+    .replace(/`([^`]+)`/g, '$1')                          // inline code
+    .replace(/\*\*([^*]+)\*\*/g, '$1')                    // bold
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')                        // italic
+    .replace(/<[^>]+>/g, '')                              // inline html
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('```')) { inCode = !inCode; continue; }
+    if (inCode || !trimmed) continue;
+    if (/^[-*_]{3,}$/.test(trimmed)) continue;
+    if (/^\|/.test(trimmed)) continue; // skip markdown tables
+    if (/^!\[/.test(trimmed)) continue; // skip standalone badges/screenshots
+
+    // Prefer explicit bullet items (-, *, •)
+    const bulletMatch = trimmed.match(/^(?:[-*•]|(?:\d+\.))\s+(.+)$/);
+    if (bulletMatch) {
+      const cleaned = cleanLine(bulletMatch[1]);
+      if (cleaned.length >= 12 && !/^full changelog/i.test(cleaned)) {
+        const key = cleaned.toLowerCase().slice(0, 48);
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(cleaned.length > 165 ? `${cleaned.slice(0, 162)}…` : cleaned);
+        }
+      }
+      if (out.length >= maxItems) break;
+    }
+  }
+
+  // Fallback: if release had paragraphs/headings instead of bullets, take top meaningful lines
+  if (!out.length) {
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed || trimmed.startsWith('```') || /^!\[/.test(trimmed) || /^[-*_]{3,}$/.test(trimmed)) continue;
+      const cleaned = cleanLine(trimmed.replace(/^#{1,6}\s+/, ''));
+      if (cleaned.length >= 16) {
+        out.push(cleaned.length > 165 ? `${cleaned.slice(0, 162)}…` : cleaned);
+        if (out.length >= maxItems) break;
+      }
+    }
+  }
+  return out;
+}
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = path.join(ROOT_DIR, 'data');
@@ -91,6 +203,7 @@ const PRESETS_FILE = path.join(DATA_DIR, 'presets.json');
 const INTEGRATIONS_FILE = path.join(DATA_DIR, 'integrations.json');
 const TOURNAMENT_SYNC_FILE = path.join(DATA_DIR, 'tournament-sync.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
+const STARTGG_PLAYER_CACHE_FILE = path.join(DATA_DIR, 'startgg-player-cache.json');
 const FONTS_DIR = path.join(DATA_DIR, 'fonts');
 const FONTS_FILE = path.join(FONTS_DIR, 'fonts.json');
 
@@ -268,7 +381,7 @@ export const DEFAULT_VS = {
   logoSource: '',              // '' | 'auto' | 'manual'
   logoTournamentSlug: '',
   logoScale: 100,              // 50..180 %
-  logoPos: 'bottom-left',      // 'bottom-left' | 'bottom-right' | 'bottom-center' | 'top-left' | 'top-right'
+  logoPos: 'bottom-center',    // 'bottom-center' (clean default!) | 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right'
   h2hOffsetY: 84,              // 20..240 px from bottom
   // Millimeter Character Framing & Custom 1v1 Images
   p1CustomImage: '',           // '' = active game/pack character render, else /media/vs-art/...
@@ -300,7 +413,65 @@ export const DEFAULT_VS = {
   tbShowScoreOn1v1: true,
   tb1v1BarOffsetX: 0,
   tb1v1BarOffsetY: 0,
-  nextMatch: null
+  nextMatch: null,
+  // Competitive Intelligence Modules (A: Career Results | B: Current Tournament Match History)
+  // Both OFF by default so standard VS Splash stays clean until explicitly enabled!
+  showPalmares: false,
+  palmaresMode: 'best',              // 'best' | 'recent'
+  palmaresMax: 5,                    // 1..6 visible career results per player
+  palmaresFilterGame: false,         // Filter Start.gg recentStandings to active event videogameId
+  palmaresLayout: 'side-panel',      // 'side-panel' (default top-outer stack) | 'cards' | 'compact-pills'
+  palmaresShowLogo: true,            // Integrate official Start.gg event logo into each career card
+  palmaresShowDate: true,
+  palmaresShowGame: false,
+  palmaresOffsetX: 0,                // -400..600 px free horizontal placement
+  palmaresOffsetY: 0,                // -240..650 px free vertical placement
+  palmaresScale: 100,                // 70..135 %
+  palmaresStyleMode: 'theme',        // 'theme' (adapts to loaded VS design) | 'solid' | 'glass' | 'gradient' | 'minimal'
+  palmaresFont: 'theme',             // 'theme' | custom/Google font name
+  palmaresBgColor: '',               // '' = follow active VS design
+  palmaresTextColor: '',             // '' = follow active VS design
+  palmaresBorderColor: '',           // '' = follow active VS design
+  palmaresOpacity: 92,               // 20..100 %
+  palmaresRadius: -1,                // -1 = follow active VS design, else 0..24 px
+  showMatchHistory: false,
+  matchHistoryMax: 3,                // 1..6 recent completed tournament matches per player
+  matchHistoryLayout: 'above-plate', // 'above-plate' (default right above plates) | 'below-plate' | 'side-panel'
+  matchHistoryStyle: 'theme',        // 'theme' (adapts to loaded VS design) | 'broadcast' | 'glass-card' | 'minimal'
+  matchHistoryOffsetX: 0,            // -400..600 px free horizontal placement
+  matchHistoryOffsetY: 0,            // -400..400 px free vertical placement
+  matchHistoryScale: 100,            // 70..135 %
+  matchHistoryFont: 'theme',         // 'theme' | custom/Google font name
+  matchHistoryBgColor: '',           // '' = follow active VS design
+  matchHistoryTextColor: '',         // '' = follow active VS design
+  matchHistoryBorderColor: '',       // '' = follow active VS design
+  matchHistoryWinColor: '',          // '' = default green (#22c55e)
+  matchHistoryLossColor: '',         // '' = default crimson-slate (#334155)
+  matchHistoryOpacity: 92,           // 20..100 %
+  matchHistoryRadius: -1,            // -1 = follow active VS design, else 0..24 px
+  statsAutoSync: true,
+  p1Stats: {
+    playerId: '',
+    userSlug: '',
+    entrantId: '',
+    linkedName: '',
+    profileUrl: '',
+    source: '',
+    updatedAt: 0,
+    palmares: [],
+    matchHistory: []
+  },
+  p2Stats: {
+    playerId: '',
+    userSlug: '',
+    entrantId: '',
+    linkedName: '',
+    profileUrl: '',
+    source: '',
+    updatedAt: 0,
+    palmares: [],
+    matchHistory: []
+  }
 };
 
 export const DEFAULT_STYLE = {
@@ -482,6 +653,15 @@ export const DEFAULT_RESULTS = {
   cardCutSize: 0,              // 0 auto | 8..44 px
   cardBorderColor: '',         // '' auto (rank/theme) | custom hex
   cardBorderFx: 'none',        // 'none' | 'soft-glow' | 'neon-pulse' | 'shimmer' | 'marching-trace' | 'champ-trace'
+  // National/Custom Flag as Card Background (OFF by default to preserve current look!)
+  cardFlagBg: false,           // false (default) | true
+  cardFlagBgOpacity: 32,       // 5..100 %
+  cardFlagBgStyle: 'cover',    // 'cover' | 'fade-top' | 'fade-bottom' | 'diagonal'
+  // Multi-Character Team Compositions (1-char default preserved when pl.teamChars is empty!)
+  teamLayout: 'auto',          // 'auto' (= adaptive mini-box) | 'mini-box' | 'mini-box-all' | 'row' | 'trio-hero' | 'grid' | 'stack'
+  teamGap: 0,                  // -40..40 px
+  teamBoxPos: 'top-right',     // 'top-right' | 'bottom-right' | 'top-left' | 'bottom-left'
+  teamBoxScale: 100,           // 65..150 % size of the adaptive character mini-box inside each card
   introNonce: 0,
   // Live Tournament Auto-Sync Link
   autoSyncTournament: true,
@@ -490,18 +670,18 @@ export const DEFAULT_RESULTS = {
   tournamentStatus: '',      // '' | 'live' | 'completed' | 'upcoming'
   lastSyncAt: 0,
   placements: [
-    { place: 1, name: 'PLAYER 1', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 2, name: 'PLAYER 2', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 3, name: 'PLAYER 3', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 4, name: 'PLAYER 4', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 5, name: 'PLAYER 5', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 5, name: 'PLAYER 6', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 7, name: 'PLAYER 7', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 7, name: 'PLAYER 8', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 9, name: 'PLAYER 9', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 9, name: 'PLAYER 10', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 9, name: 'PLAYER 11', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
-    { place: 9, name: 'PLAYER 12', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' }
+    { place: 1, name: 'PLAYER 1', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 2, name: 'PLAYER 2', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 3, name: 'PLAYER 3', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 4, name: 'PLAYER 4', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 5, name: 'PLAYER 5', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 5, name: 'PLAYER 6', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 7, name: 'PLAYER 7', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 7, name: 'PLAYER 8', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 9, name: 'PLAYER 9', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 9, name: 'PLAYER 10', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 9, name: 'PLAYER 11', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null },
+    { place: 9, name: 'PLAYER 12', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global', flagBgMode: 'auto', flagBgCode: '', flagBgOpacity: -1, teamChars: [], teamLayout: 'auto', teamGap: null }
   ]
 };
 
@@ -615,6 +795,20 @@ export const DEFAULT_BRACKETS = {
   rosterShowSeed: true,
   rosterShowPlacement: false,
   rosterCompact: false
+};
+
+export const DEFAULT_DOCK_CONFIG = {
+  preset: 'simple',       // 'simple' | 'operator' | 'full-dock' | 'custom'
+  showScores: true,       // Big +1 / -1 & Reset 0-0
+  showSwap: true,         // Swap P1 ⇄ P2
+  showEditNames: true,    // Editable names & sponsor tags (false = read-only lock)
+  showHandles: false,     // Editable / visible @handle per player
+  showFlags: false,       // Quick country + region + meme flag picker
+  showRound: false,       // Round + Format quick selector
+  showObsActions: false,  // Show/Hide Overlay + Replay OBS Intro
+  showQueue: false,       // Tournament Queue (Next Set + Sync + Report)
+  showScenes: false,      // Quick Show/Hide toggles for VS / Brackets / Top 8
+  safeReset: true         // 2-click safety arming on Reset 0-0 when score > 0
 };
 
 export const DEFAULT_STATE = {
@@ -781,6 +975,7 @@ export const DEFAULT_STATE = {
   top8: structuredClone(DEFAULT_TOP8),
   brackets: structuredClone(DEFAULT_BRACKETS),
   audio: structuredClone(DEFAULT_AUDIO_STATE),
+  dockConfig: structuredClone(DEFAULT_DOCK_CONFIG),
   teamBattleLive: {
     scorebarPublishedAt: 0,
     vsPublishedAt: 0,
@@ -880,11 +1075,33 @@ export function migrateState(raw) {
     scorebar: (src.teamBattleLive?.scorebar && typeof src.teamBattleLive.scorebar === 'object') ? src.teamBattleLive.scorebar : null,
     vs: (src.teamBattleLive?.vs && typeof src.teamBattleLive.vs === 'object') ? src.teamBattleLive.vs : null
   };
+  const normalizeSideStats = (raw) => {
+    const base = structuredClone(DEFAULT_VS.p1Stats);
+    if (!raw || typeof raw !== 'object') return base;
+    return {
+      ...base,
+      ...raw,
+      palmares: Array.isArray(raw.palmares) ? raw.palmares : [],
+      matchHistory: Array.isArray(raw.matchHistory) ? raw.matchHistory : []
+    };
+  };
+  const needsV31Defaults = !srcVs._v31StatsDefaults;
   next.vs = {
     ...structuredClone(DEFAULT_VS),
     ...srcVs,
+    _v31StatsDefaults: true,
+    ...(needsV31Defaults && (!srcVs.logoPos || srcVs.logoPos === 'bottom-left') ? { logoPos: 'bottom-center' } : {}),
+    ...(needsV31Defaults && !srcVs.palmaresStyleMode ? {
+      palmaresLayout: 'side-panel',
+      matchHistoryLayout: 'above-plate',
+      palmaresStyleMode: 'theme',
+      matchHistoryStyle: 'theme',
+      palmaresShowLogo: true
+    } : {}),
     viewMode: validVsModes.includes(srcVs.viewMode) ? srcVs.viewMode : '1v1',
     matchupArtPos: (srcVs.matchupArtPos && typeof srcVs.matchupArtPos === 'object' && !Array.isArray(srcVs.matchupArtPos)) ? srcVs.matchupArtPos : {},
+    p1Stats: normalizeSideStats(srcVs.p1Stats),
+    p2Stats: normalizeSideStats(srcVs.p2Stats),
     customMatch: {
       ...structuredClone(DEFAULT_VS.customMatch),
       ...(srcVs.customMatch && typeof srcVs.customMatch === 'object' ? srcVs.customMatch : {}),
@@ -957,18 +1174,22 @@ let integrationsCfg = {
   startggUrl: '',
   challongeKey: '',
   challongeUrl: '',
+  parryggKey: '',
+  parryggUrl: '',
   persistTokens: false,
   ...readJsonSafe(INTEGRATIONS_FILE, {})
 };
 // Keep active API tokens in RAM by default; only persist to local gitignored data/integrations.json if user opts in
 const sessionTokens = {
   startgg: integrationsCfg.startggToken || '',
-  challonge: integrationsCfg.challongeKey || ''
+  challonge: integrationsCfg.challongeKey || '',
+  parrygg: integrationsCfg.parryggKey || ''
 };
 function getAuthToken(provider, bodyToken) {
   if (bodyToken && bodyToken !== '__KEEP__') return String(bodyToken).trim();
   if (provider === 'startgg') return sessionTokens.startgg || integrationsCfg.startggToken || '';
   if (provider === 'challonge') return sessionTokens.challonge || integrationsCfg.challongeKey || '';
+  if (provider === 'parrygg') return sessionTokens.parrygg || integrationsCfg.parryggKey || '';
   return '';
 }
 function saveIntegrationsSafe() {
@@ -976,9 +1197,11 @@ function saveIntegrationsSafe() {
     provider: integrationsCfg.provider || 'startgg',
     startggUrl: integrationsCfg.startggUrl || '',
     challongeUrl: integrationsCfg.challongeUrl || '',
+    parryggUrl: integrationsCfg.parryggUrl || '',
     persistTokens: Boolean(integrationsCfg.persistTokens),
     startggToken: integrationsCfg.persistTokens ? (sessionTokens.startgg || '') : '',
-    challongeKey: integrationsCfg.persistTokens ? (sessionTokens.challonge || '') : ''
+    challongeKey: integrationsCfg.persistTokens ? (sessionTokens.challonge || '') : '',
+    parryggKey: integrationsCfg.persistTokens ? (sessionTokens.parrygg || '') : ''
   };
   integrationsCfg = onDisk;
   writeJsonAtomic(INTEGRATIONS_FILE, onDisk);
@@ -989,8 +1212,8 @@ let fontsDb = readJsonSafe(FONTS_FILE, []).filter(f => {
   if (f.kind === 'file') return Boolean(f.file && fs.existsSync(path.join(FONTS_DIR, path.basename(f.file))));
   return f.kind === 'system' && Boolean(f.family);
 });
-// Strictly isolated tournament snapshots per provider so Start.gg, Challonge & Demo NEVER overwrite each other!
-const tournamentSnapshots = { startgg: null, challonge: null, demo: null };
+// Strictly isolated tournament snapshots per provider so Start.gg, Challonge, Parry.gg & Demo NEVER overwrite each other!
+const tournamentSnapshots = { startgg: null, challonge: null, parrygg: null, demo: null };
 let activeTournamentProvider = null;
 
 // Layer 1: Persistent Centralized Start.gg Synchronized Data Store (Strictly separate from data/state.json!)
@@ -1017,7 +1240,7 @@ function normalizeTournamentSyncStore(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
   const m = (src.syncMeta && typeof src.syncMeta === 'object') ? src.syncMeta : {};
   const data = (src.data && typeof src.data === 'object') ? src.data : null;
-  if (data && (data.provider === 'startgg' || data.provider === 'challonge')) {
+  if (data && (data.provider === 'startgg' || data.provider === 'challonge' || data.provider === 'parrygg')) {
     if (data.provider === 'challonge') {
       repairCachedChallongeStandings(data);
     }
@@ -1051,16 +1274,307 @@ function normalizeTournamentSyncStore(raw) {
 }
 
 let tournamentSyncStore = normalizeTournamentSyncStore(readJsonSafe(TOURNAMENT_SYNC_FILE, DEFAULT_TOURNAMENT_SYNC_STORE));
-if (tournamentSyncStore.data && (tournamentSyncStore.data.provider === 'startgg' || tournamentSyncStore.data.provider === 'challonge')) {
+if (tournamentSyncStore.data && (tournamentSyncStore.data.provider === 'startgg' || tournamentSyncStore.data.provider === 'challonge' || tournamentSyncStore.data.provider === 'parrygg')) {
   tournamentSnapshots[tournamentSyncStore.data.provider] = tournamentSyncStore.data;
 }
 let activeStartggSyncPromise = null;
 let syncGeneration = 0;
 
+// Persistent Start.gg Player Competitive Cache (Career Palmarés 30m TTL + Event Sets 90s TTL)
+const CAREER_CACHE_TTL_MS = 30 * 60 * 1000;
+const EVENT_SETS_CACHE_TTL_MS = 90 * 1000;
+let startggPlayerCache = (() => {
+  const raw = readJsonSafe(STARTGG_PLAYER_CACHE_FILE, { version: 1, career: {}, eventSets: {}, profiles: {} });
+  return {
+    version: 1,
+    career: (raw?.career && typeof raw.career === 'object') ? raw.career : {},
+    eventSets: (raw?.eventSets && typeof raw.eventSets === 'object') ? raw.eventSets : {},
+    profiles: (raw?.profiles && typeof raw.profiles === 'object') ? raw.profiles : {}
+  };
+})();
+
+function saveStartggPlayerCache() {
+  // Prune old cache keys to keep disk footprint minimal
+  const pruneMap = (obj, maxEntries) => {
+    const entries = Object.entries(obj || {});
+    if (entries.length <= maxEntries) return obj;
+    entries.sort((a, b) => Number(b[1]?.ts || 0) - Number(a[1]?.ts || 0));
+    return Object.fromEntries(entries.slice(0, maxEntries));
+  };
+  startggPlayerCache.career = pruneMap(startggPlayerCache.career, 160);
+  startggPlayerCache.eventSets = pruneMap(startggPlayerCache.eventSets, 160);
+  startggPlayerCache.profiles = pruneMap(startggPlayerCache.profiles, 160);
+  try { writeJsonAtomic(STARTGG_PLAYER_CACHE_FILE, startggPlayerCache); } catch {}
+}
+
+function getActiveVsCompetitiveSnap() {
+  if (activeTournamentProvider === 'demo' && tournamentSnapshots.demo) {
+    return tournamentSnapshots.demo;
+  }
+  if (tournamentSyncStore?.data) {
+    return tournamentSyncStore.data;
+  }
+  if (activeTournamentProvider && tournamentSnapshots[activeTournamentProvider]) {
+    return tournamentSnapshots[activeTournamentProvider];
+  }
+  return tournamentSnapshots.demo || null;
+}
+
+function getActiveVsDisplayPlayers() {
+  const vs = currentState?.vs || {};
+  if (vs.source === 'custom' && vs.customMatch) {
+    return { p1: vs.customMatch.p1 || {}, p2: vs.customMatch.p2 || {} };
+  }
+  if (vs.source === 'next' && vs.nextMatch?.p1 && vs.nextMatch?.p2) {
+    return { p1: vs.nextMatch.p1 || {}, p2: vs.nextMatch.p2 || {} };
+  }
+  return { p1: currentState?.p1 || {}, p2: currentState?.p2 || {} };
+}
+
+function resolveTournamentEntrant(snap, { entrantId = '', playerId = '', name = '' } = {}) {
+  const entrants = Array.isArray(snap?.entrants) ? snap.entrants : [];
+  const eid = String(entrantId || '').trim();
+  const pid = String(playerId || '').trim();
+  const nm = String(name || '').trim().toLowerCase();
+
+  if (eid) {
+    const hit = entrants.find(e => e.entrantId && String(e.entrantId) === eid);
+    if (hit) return hit;
+  }
+  if (pid) {
+    const hit = entrants.find(e => e.playerId && String(e.playerId) === pid);
+    if (hit) return hit;
+  }
+  if (nm && nm !== 'tbd') {
+    const exact = entrants.filter(e => String(e.name || '').trim().toLowerCase() === nm);
+    // Only auto-associate by gamertag if unambiguous inside this tournament!
+    if (exact.length === 1) return exact[0];
+  }
+  return null;
+}
+
+function resolveSideActiveMatchEntrantId(side) {
+  const vs = currentState?.vs || {};
+  if (vs.source === 'next' && vs.nextMatch) {
+    return String(vs.nextMatch[side]?.entrantId || '').trim();
+  }
+  if (vs.source === 'custom') return '';
+  const am = currentState?.activeMatch;
+  if (!am) return '';
+  if (side === 'p1') return String(am.swapped ? (am.slot2EntrantId || '') : (am.slot1EntrantId || '')).trim();
+  return String(am.swapped ? (am.slot1EntrantId || '') : (am.slot2EntrantId || '')).trim();
+}
+
+function refreshVsMatchHistoryOnSync(snap) {
+  // Always invalidate cached active-event sets on fresh tournament sync
+  startggPlayerCache.eventSets = {};
+  const vs = currentState?.vs;
+  if (!snap || !vs || !vs.showMatchHistory || vs.statsAutoSync === false) return;
+  const { p1, p2 } = getActiveVsDisplayPlayers();
+  let changed = false;
+
+  for (const [side, playerObj] of [['p1', p1], ['p2', p2]]) {
+    const key = side === 'p1' ? 'p1Stats' : 'p2Stats';
+    const curStats = vs[key] || structuredClone(DEFAULT_VS.p1Stats);
+    const pName = String(playerObj?.name || '').trim();
+    if (!pName || pName.toUpperCase() === 'TBD') continue;
+    const sameLinked = curStats.linkedName && curStats.linkedName.toLowerCase() === pName.toLowerCase();
+    const hintEntrant = resolveSideActiveMatchEntrantId(side) || (sameLinked ? curStats.entrantId : '');
+    const hintPlayer = sameLinked ? curStats.playerId : '';
+    const ent = resolveTournamentEntrant(snap, { entrantId: hintEntrant, playerId: hintPlayer, name: pName });
+    const history = extractTournamentMatchHistoryFromSnap(snap, {
+      entrantId: ent?.entrantId || hintEntrant || '',
+      playerId: ent?.playerId || hintPlayer || '',
+      name: pName
+    });
+    const prevJson = JSON.stringify(curStats.matchHistory || []);
+    const nextJson = JSON.stringify(history);
+    if (prevJson !== nextJson || (!sameLinked && history.length > 0)) {
+      currentState.vs[key] = {
+        ...curStats,
+        entrantId: ent?.entrantId || hintEntrant || curStats.entrantId || '',
+        playerId: ent?.playerId || hintPlayer || curStats.playerId || '',
+        userSlug: ent?.userSlug || curStats.userSlug || '',
+        linkedName: pName,
+        source: curStats.source === 'startgg' ? 'startgg' : (snap.provider || 'tournament'),
+        updatedAt: Date.now(),
+        matchHistory: history
+      };
+      changed = true;
+    }
+  }
+  if (changed) {
+    scheduleStatePersist();
+    broadcastState();
+  }
+}
+
+async function computePlayerCompetitiveStats({
+  side = 'p1',
+  playerId = '',
+  entrantId = '',
+  userInput = '',
+  name = '',
+  filterByGame = false,
+  forceRefresh = false,
+  includeCareer = true,
+  includeEventSets = true
+} = {}) {
+  const snap = getActiveVsCompetitiveSnap();
+  const sggToken = getAuthToken('startgg');
+  const activeEventId = (snap?.provider === 'startgg' && snap?.selectedEventId) ? String(snap.selectedEventId) : '';
+  const activeVideogameId = (filterByGame && snap?.provider === 'startgg' && snap?.selectedEventVideogameId)
+    ? String(snap.selectedEventVideogameId)
+    : '';
+  const warnings = [];
+  let cached = false;
+
+  let resolvedProfile = null;
+  let finalPlayerId = String(playerId || '').trim();
+  let finalEntrantId = String(entrantId || '').trim();
+  let finalUserSlug = '';
+  let finalName = String(name || '').trim();
+
+  // 1. Explicit manual Start.gg profile link (URL, user/slug, or Player ID)
+  if (userInput && String(userInput).trim()) {
+    const inp = String(userInput).trim();
+    const cacheKey = `u:${inp.toLowerCase()}`;
+    const hit = !forceRefresh ? startggPlayerCache.profiles[cacheKey] : null;
+    if (hit && (Date.now() - hit.ts) < CAREER_CACHE_TTL_MS && hit.profile) {
+      resolvedProfile = hit.profile;
+      cached = true;
+    } else {
+      resolvedProfile = await resolveStartGGPlayerProfile(inp, sggToken);
+      startggPlayerCache.profiles[cacheKey] = { ts: Date.now(), profile: resolvedProfile };
+      saveStartggPlayerCache();
+    }
+    finalPlayerId = resolvedProfile.playerId;
+    finalUserSlug = resolvedProfile.userSlug || '';
+    if (!finalName && resolvedProfile.gamerTag) finalName = resolvedProfile.gamerTag;
+  }
+
+  // 2. Match against currently synced tournament entrants using real IDs first (never guessing on collisions)
+  const matchedEntrant = resolveTournamentEntrant(snap, {
+    entrantId: finalEntrantId || resolveSideActiveMatchEntrantId(side),
+    playerId: finalPlayerId,
+    name: finalName
+  });
+  if (matchedEntrant) {
+    if (!finalEntrantId && matchedEntrant.entrantId) finalEntrantId = String(matchedEntrant.entrantId);
+    if (!finalPlayerId && matchedEntrant.playerId) finalPlayerId = String(matchedEntrant.playerId);
+    if (!finalUserSlug && matchedEntrant.userSlug) finalUserSlug = String(matchedEntrant.userSlug);
+    if (!finalName && matchedEntrant.name) finalName = String(matchedEntrant.name);
+  }
+
+  // 3. Module A — Career Results from Start.gg (cached 30m server-side; NEVER fabricated!)
+  let palmares = [];
+  let source = snap?.provider || '';
+  if (includeCareer && finalPlayerId) {
+    if (!sggToken) {
+      warnings.push('No Start.gg API token configured — connect Start.gg in the Tournaments tab to fetch career results.');
+    } else {
+      const cKey = `p2:${finalPlayerId}:g:${activeVideogameId || 'all'}`;
+      const hit = !forceRefresh ? startggPlayerCache.career[cKey] : null;
+      if (hit && (Date.now() - hit.ts) < CAREER_CACHE_TTL_MS) {
+        palmares = Array.isArray(hit.palmares) ? hit.palmares : [];
+        if (!resolvedProfile && hit.profile) resolvedProfile = hit.profile;
+        source = 'startgg';
+        cached = true;
+      } else {
+        try {
+          const res = await fetchStartGGPlayerCareer(finalPlayerId, sggToken, {
+            limit: 20,
+            videogameId: activeVideogameId || null
+          });
+          palmares = Array.isArray(res.palmares) ? res.palmares : [];
+          if (res.profile) {
+            resolvedProfile = { ...(resolvedProfile || {}), ...res.profile };
+            if (!finalUserSlug && res.profile.userSlug) finalUserSlug = res.profile.userSlug;
+          }
+          startggPlayerCache.career[cKey] = { ts: Date.now(), profile: resolvedProfile, palmares };
+          saveStartggPlayerCache();
+          source = 'startgg';
+        } catch (err) {
+          warnings.push(`Start.gg career fetch failed: ${err.message}`);
+        }
+      }
+    }
+  } else if (includeCareer && !finalPlayerId && snap?.provider === 'startgg') {
+    warnings.push(`Could not reliably identify a Start.gg Player ID for "${finalName || side.toUpperCase()}". Link their Start.gg profile manually.`);
+  }
+
+  // 4. Module B — Current Tournament Completed Match History
+  let matchHistory = [];
+  if (includeEventSets) {
+    // 4a. Local instant extraction from synced tournament sets (works for Start.gg, Challonge, Parry.gg & Demo!)
+    const localSets = snap
+      ? extractTournamentMatchHistoryFromSnap(snap, {
+          entrantId: finalEntrantId,
+          playerId: finalPlayerId,
+          name: finalName
+        })
+      : [];
+
+    // 4b. When Start.gg token + playerId + activeEventId exist, pull ALL completed sets for this player in the event (including earlier pools!)
+    let sggSets = [];
+    if (finalPlayerId && activeEventId && sggToken) {
+      const eKey = `p:${finalPlayerId}:e:${activeEventId}`;
+      const hit = !forceRefresh ? startggPlayerCache.eventSets[eKey] : null;
+      if (hit && (Date.now() - hit.ts) < EVENT_SETS_CACHE_TTL_MS) {
+        sggSets = Array.isArray(hit.sets) ? hit.sets : [];
+      } else {
+        try {
+          sggSets = await fetchStartGGPlayerEventSets(finalPlayerId, activeEventId, sggToken, { perPage: 15 });
+          startggPlayerCache.eventSets[eKey] = { ts: Date.now(), sets: sggSets };
+          saveStartggPlayerCache();
+        } catch (err) {
+          warnings.push(`Start.gg event sets fetch warning: ${err.message}`);
+        }
+      }
+    }
+
+    // Merge deduplicated by setId (prefer Start.gg full player event sets, supplement with local synced sets)
+    const seen = new Set();
+    for (const item of [...sggSets, ...localSets]) {
+      const k = String(item.setId || `${item.opponentName}:${item.roundText}`);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      matchHistory.push(item);
+    }
+    matchHistory.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+  }
+
+  const profileUrl = resolvedProfile?.profileUrl
+    || (finalUserSlug ? `https://www.start.gg/${finalUserSlug.replace(/^\/+/, '')}` : '');
+
+  return {
+    ok: true,
+    side,
+    cached,
+    source: source || (matchHistory.length ? (snap?.provider || 'tournament') : ''),
+    warnings,
+    resolvedProfile: {
+      playerId: finalPlayerId,
+      userSlug: finalUserSlug,
+      entrantId: finalEntrantId,
+      linkedName: finalName || resolvedProfile?.gamerTag || '',
+      profileUrl,
+      avatar: resolvedProfile?.avatar || matchedEntrant?.avatar || '',
+      flag: resolvedProfile?.flag || matchedEntrant?.flag || '',
+      region: resolvedProfile?.region || matchedEntrant?.region || ''
+    },
+    palmares,
+    matchHistory
+  };
+}
+
 function extractNormalizedTournamentSlug(provider, urlOrSlug) {
   const raw = String(urlOrSlug || '').trim();
   if (!raw) return '';
   if (provider === 'challonge') return String(parseChallongeUrl(raw).slug || raw).toLowerCase();
+  if (provider === 'parrygg') {
+    try { return String(parseParryggUrl(raw).tournamentSlug || raw).toLowerCase(); } catch { return raw.toLowerCase(); }
+  }
   const parsed = parseStartGGUrl(raw);
   return String(parsed.tournamentSlug || raw.replace(/^tournament\//i, '')).toLowerCase();
 }
@@ -1191,13 +1705,14 @@ function getActiveTournamentSnap() {
   return getProviderSnap(activeTournamentProvider)
     || tournamentSnapshots.startgg
     || tournamentSnapshots.challonge
+    || tournamentSnapshots.parrygg
     || tournamentSnapshots.demo
     || null;
 }
 
 function summarizeTournamentStatus() {
   const providers = {};
-  for (const key of ['startgg', 'challonge', 'demo']) {
+  for (const key of ['startgg', 'challonge', 'parrygg', 'demo']) {
     const s = tournamentSnapshots[key];
     providers[key] = s ? {
       connected: true,
@@ -1255,6 +1770,7 @@ function mergeImportedPlayers(list) {
   }
   playersDb = playersDb.slice(0, 400);
   writeJsonAtomic(PLAYERS_FILE, playersDb);
+  broadcastPlayers();
   return { added, total: playersDb.length };
 }
 
@@ -1446,9 +1962,50 @@ function broadcastAudio(audioEv) {
   sseWriteAll(`event: audio\ndata: ${JSON.stringify(audioEv)}\n\n`);
 }
 
-// Broadcast centralized Start.gg sync updates ONLY to Control Panel clients (NEVER to OBS overlays!)
+// Broadcast centralized tournament sync updates ONLY to Control Panel & OBS Dock clients (NEVER to OBS overlays!)
 function broadcastTournamentSync() {
   const payload = `event: tournament\ndata: ${JSON.stringify(tournamentSyncStore)}\n\n`;
+  for (const [res, meta] of sseSessions) {
+    if (meta?.client !== 'panel') continue;
+    try {
+      res.write(payload);
+    } catch {
+      sseSessions.delete(res);
+    }
+  }
+}
+
+// Broadcast active provider + Demo snapshot ONLY to Control Panel & OBS Dock clients so Demo & provider switches stay live!
+function getTournamentActivePayload() {
+  const demo = tournamentSnapshots.demo;
+  return {
+    activeProvider: activeTournamentProvider || tournamentSyncStore?.data?.provider || (demo ? 'demo' : null),
+    demoData: demo ? {
+      provider: 'demo',
+      tournament: demo.tournament || null,
+      selectedEventName: demo.selectedEventName || '',
+      sets: Array.isArray(demo.sets) ? demo.sets : [],
+      streamQueue: Array.isArray(demo.streamQueue) ? demo.streamQueue : [],
+      entrants: Array.isArray(demo.entrants) ? demo.entrants : []
+    } : null
+  };
+}
+
+function broadcastTournamentActive() {
+  const payload = `event: tournament-active\ndata: ${JSON.stringify(getTournamentActivePayload())}\n\n`;
+  for (const [res, meta] of sseSessions) {
+    if (meta?.client !== 'panel') continue;
+    try {
+      res.write(payload);
+    } catch {
+      sseSessions.delete(res);
+    }
+  }
+}
+
+// Broadcast saved Players DB ONLY to Control Panel & OBS Dock clients
+function broadcastPlayers() {
+  const payload = `event: players\ndata: ${JSON.stringify(playersDb)}\n\n`;
   for (const [res, meta] of sseSessions) {
     if (meta?.client !== 'panel') continue;
     try {
@@ -1691,6 +2248,22 @@ function deepMergeState(prev, patch) {
       viewMode: mergedViewMode,
       matchupArtPos: nextMuArtPos,
       nextMatch: nextMatchVal,
+      p1Stats: patch.vs.p1Stats
+        ? {
+          ...(nextVs.p1Stats || structuredClone(DEFAULT_VS.p1Stats)),
+          ...patch.vs.p1Stats,
+          palmares: Array.isArray(patch.vs.p1Stats.palmares) ? patch.vs.p1Stats.palmares : (nextVs.p1Stats?.palmares || []),
+          matchHistory: Array.isArray(patch.vs.p1Stats.matchHistory) ? patch.vs.p1Stats.matchHistory : (nextVs.p1Stats?.matchHistory || [])
+        }
+        : (nextVs.p1Stats || structuredClone(DEFAULT_VS.p1Stats)),
+      p2Stats: patch.vs.p2Stats
+        ? {
+          ...(nextVs.p2Stats || structuredClone(DEFAULT_VS.p2Stats)),
+          ...patch.vs.p2Stats,
+          palmares: Array.isArray(patch.vs.p2Stats.palmares) ? patch.vs.p2Stats.palmares : (nextVs.p2Stats?.palmares || []),
+          matchHistory: Array.isArray(patch.vs.p2Stats.matchHistory) ? patch.vs.p2Stats.matchHistory : (nextVs.p2Stats?.matchHistory || [])
+        }
+        : (nextVs.p2Stats || structuredClone(DEFAULT_VS.p2Stats)),
       customMatch: patch.vs.customMatch
         ? {
           ...(nextVs.customMatch || DEFAULT_VS.customMatch),
@@ -1787,6 +2360,9 @@ function deepMergeState(prev, patch) {
       }
       : (prev.teamBattleLive || { scorebarPublishedAt: 0, vsPublishedAt: 0, scorebar: null, vs: null }),
     audio: patch.audio ? mergeAudioState(prev.audio, patch.audio) : normalizeAudioState(prev.audio),
+    dockConfig: patch.dockConfig
+      ? { ...DEFAULT_DOCK_CONFIG, ...(prev.dockConfig || {}), ...patch.dockConfig }
+      : { ...DEFAULT_DOCK_CONFIG, ...(prev.dockConfig || {}) },
     updatedAt: Date.now()
   };
   delete next._silentAudio;
@@ -1852,28 +2428,40 @@ async function checkGithubUpdate(force = false) {
     );
     const downloadUrl = zipAsset?.browser_download_url || rel.zipball_url || '';
     const notesRaw = String(rel.body || '').replace(/\r\n/g, '\n').trim();
+    const currentReleaseUrl = `https://github.com/${GITHUB_REPO}/releases/tag/v${APP_VERSION}`;
+    const latestReleaseUrl = String(rel.html_url || `https://github.com/${GITHUB_REPO}/releases/tag/${latestTag || `v${latestVersion}`}`);
+    const latestHighlights = summarizeReleaseNotesMarkdown(notesRaw, 6);
     const result = {
       status,
       currentVersion: APP_VERSION,
       latestVersion,
       latestTag: latestTag || `v${latestVersion}`,
       releaseTitle: String(rel.name || latestTag || `v${latestVersion}`).trim(),
-      releaseUrl: String(rel.html_url || `https://github.com/${GITHUB_REPO}/releases`),
+      releaseUrl: latestReleaseUrl,
+      currentReleaseUrl,
+      targetReleaseUrl: status === 'update-available' ? latestReleaseUrl : currentReleaseUrl,
       publishedAt: rel.published_at || '',
       downloadUrl,
       assetName: zipAsset?.name || `FGC-Open-Scorebars-${latestTag}.zip`,
       assetSize: Number(zipAsset?.size || 0),
       notes: notesRaw.slice(0, 1400),
+      latestHighlights,
+      currentHighlights: RELEASE_HIGHLIGHTS[APP_VERSION] || null,
       checkedAt: now
     };
     updateCache = result;
     return result;
   } catch (err) {
+    const currentReleaseUrl = `https://github.com/${GITHUB_REPO}/releases/tag/v${APP_VERSION}`;
     return {
       status: 'offline',
       currentVersion: APP_VERSION,
       latestVersion: '',
-      releaseUrl: `https://github.com/${GITHUB_REPO}/releases`,
+      releaseUrl: currentReleaseUrl,
+      currentReleaseUrl,
+      targetReleaseUrl: currentReleaseUrl,
+      latestHighlights: [],
+      currentHighlights: RELEASE_HIGHLIGHTS[APP_VERSION] || null,
       error: err.message,
       checkedAt: now
     };
@@ -2104,6 +2692,8 @@ const server = http.createServer(async (req, res) => {
     res.write(`event: sessions\ndata: ${JSON.stringify(getSessionsSnapshot())}\n\n`);
     if (client === 'panel') {
       res.write(`event: tournament\ndata: ${JSON.stringify(tournamentSyncStore)}\n\n`);
+      res.write(`event: tournament-active\ndata: ${JSON.stringify(getTournamentActivePayload())}\n\n`);
+      res.write(`event: players\ndata: ${JSON.stringify(playersDb)}\n\n`);
       res.write(`event: teambattle\ndata: ${JSON.stringify(tbMgr.getState())}\n\n`);
     }
     scheduleSessionsBroadcast();
@@ -2250,6 +2840,7 @@ const server = http.createServer(async (req, res) => {
           playersDb = playersDb.slice(0, 300);
         }
         writeJsonAtomic(PLAYERS_FILE, playersDb);
+        broadcastPlayers();
         return sendJson(res, 200, playersDb);
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -2266,15 +2857,102 @@ const server = http.createServer(async (req, res) => {
       try {
         const body = await readBody(req);
         const VALID_SCOPES = new Set(['scorebar', 'vs', 'brackets', 'results', 'team-battle', 'bundle']);
-        const normalizePreset = (item) => {
-          const scope = VALID_SCOPES.has(item.scope) ? item.scope : 'scorebar';
-          const name = String(item.name || '').trim().slice(0, 48);
-          if (!name) return null;
-          const base = {
-            id: item.id || `preset-${scope}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            scope,
+        const stripUnsafeKeys = (val, depth = 0) => {
+          if (depth > 14 || val === null || typeof val !== 'object') return val;
+          if (Array.isArray(val)) return val.map(v => stripUnsafeKeys(v, depth + 1));
+          const out = {};
+          for (const [k, v] of Object.entries(val)) {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+            out[k] = stripUnsafeKeys(v, depth + 1);
+          }
+          return out;
+        };
+        const normalizeMeta = (rawMeta, scope, name) => {
+          const m = (rawMeta && typeof rawMeta === 'object') ? rawMeta : {};
+          const author = String(m.author || '').trim().slice(0, 36);
+          const game = String(m.game || '').trim().slice(0, 24);
+          const appVersion = String(m.appVersion || m.version || APP_VERSION).trim().slice(0, 20);
+          const exportedAt = String(m.exportedAt || m.date || '').trim().slice(0, 40);
+          return {
             name,
-            savedAt: Date.now()
+            author,
+            type: scope,
+            game,
+            appVersion,
+            exportedAt: exportedAt || new Date().toISOString()
+          };
+        };
+        const makeUniquePresetName = (scope, desiredName) => {
+          const baseName = String(desiredName || 'Preset').trim().slice(0, 48) || 'Preset';
+          const exists = (cand) => presetsDb.some(p => (p.scope || 'scorebar') === scope && String(p.name || '').toLowerCase() === cand.toLowerCase());
+          if (!exists(baseName)) return { name: baseName, renamed: false };
+          for (let n = 2; n < 500; n++) {
+            const suffix = ` (${n})`;
+            const cand = `${baseName.slice(0, 48 - suffix.length)}${suffix}`;
+            if (!exists(cand)) return { name: cand, renamed: true };
+          }
+          return { name: `${baseName.slice(0, 40)}-${Date.now().toString(36).slice(-4)}`, renamed: true };
+        };
+        const validateImportItem = (raw) => {
+          if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+            return { ok: false, error: 'Preset entry must be a JSON object.' };
+          }
+          const unwrapped = (raw.preset && typeof raw.preset === 'object' && !Array.isArray(raw.preset))
+            ? { ...raw.preset, meta: { ...(raw.meta || {}), ...(raw.preset.meta || {}) } }
+            : raw;
+          let scope = unwrapped.scope || unwrapped.meta?.type || '';
+          if (!VALID_SCOPES.has(scope)) {
+            if (unwrapped.modules && typeof unwrapped.modules === 'object') scope = 'bundle';
+            else if (unwrapped.teamBattleStyle && typeof unwrapped.teamBattleStyle === 'object') scope = 'team-battle';
+            else if (unwrapped.vs && typeof unwrapped.vs === 'object' && !unwrapped.style) scope = 'vs';
+            else if (unwrapped.brackets && typeof unwrapped.brackets === 'object' && !unwrapped.style) scope = 'brackets';
+            else if (unwrapped.results && typeof unwrapped.results === 'object' && !unwrapped.style) scope = 'results';
+            else if (unwrapped.theme || unwrapped.style || unwrapped.tweaks) scope = 'scorebar';
+          }
+          if (!VALID_SCOPES.has(scope)) {
+            return { ok: false, error: 'Unrecognized preset type/scope.' };
+          }
+          if (scope === 'scorebar' && !unwrapped.theme && !(unwrapped.style && typeof unwrapped.style === 'object') && !(unwrapped.tweaks && typeof unwrapped.tweaks === 'object')) {
+            return { ok: false, error: 'Scorebar preset is missing theme/style/tweaks data.' };
+          }
+          if (scope === 'vs' && !(unwrapped.vs && typeof unwrapped.vs === 'object')) {
+            return { ok: false, error: 'VS preset is missing vs configuration object.' };
+          }
+          if (scope === 'brackets' && !(unwrapped.brackets && typeof unwrapped.brackets === 'object')) {
+            return { ok: false, error: 'Brackets preset is missing brackets configuration object.' };
+          }
+          if (scope === 'results' && !(unwrapped.results && typeof unwrapped.results === 'object')) {
+            return { ok: false, error: 'Results preset is missing results configuration object.' };
+          }
+          if (scope === 'team-battle' && !(unwrapped.teamBattleStyle && typeof unwrapped.teamBattleStyle === 'object')) {
+            return { ok: false, error: 'Team Battle preset is missing teamBattleStyle object.' };
+          }
+          if (scope === 'bundle' && (!(unwrapped.modules && typeof unwrapped.modules === 'object') || !Object.keys(unwrapped.modules).length)) {
+            return { ok: false, error: 'Tournament Pack bundle has no modules.' };
+          }
+          return { ok: true, item: stripUnsafeKeys({ ...unwrapped, scope }) };
+        };
+        const normalizePreset = (item, opts = {}) => {
+          const scope = VALID_SCOPES.has(item.scope) ? item.scope : 'scorebar';
+          const rawName = String(item.name || item.meta?.name || '').trim().slice(0, 48);
+          if (!rawName) return null;
+          let finalName = rawName;
+          let renamed = false;
+          if (opts.dedupeName) {
+            const u = makeUniquePresetName(scope, rawName);
+            finalName = u.name;
+            renamed = u.renamed;
+          }
+          const cleanId = opts.forceNewId
+            ? `preset-${scope}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+            : (item.id || `preset-${scope}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+          const base = {
+            id: cleanId,
+            scope,
+            name: finalName,
+            savedAt: Date.now(),
+            meta: normalizeMeta(item.meta, scope, finalName),
+            ...(renamed ? { _renamedFrom: rawName } : {})
           };
           if (scope === 'scorebar') {
             return {
@@ -2326,17 +3004,30 @@ const server = http.createServer(async (req, res) => {
         if (body.action === 'delete' && body.id) {
           presetsDb = presetsDb.filter(p => p.id !== body.id);
         } else if (body.action === 'import') {
-          const items = Array.isArray(body.presets) ? body.presets : (body.preset ? [body.preset] : []);
-          for (const raw of items) {
-            const entry = normalizePreset(raw);
-            if (!entry) continue;
-            const idx = presetsDb.findIndex(p => p.id === entry.id || ((p.scope || 'scorebar') === entry.scope && p.name.toLowerCase() === entry.name.toLowerCase()));
-            if (idx >= 0) presetsDb[idx] = entry;
-            else presetsDb.unshift(entry);
+          const rawItems = Array.isArray(body.presets) ? body.presets : (body.preset ? [body.preset] : []);
+          if (!rawItems.length) {
+            return sendJson(res, 400, { error: 'No preset entries found in imported file.' });
+          }
+          const importedSummary = [];
+          const errors = [];
+          for (const raw of rawItems.slice(0, 50)) {
+            const check = validateImportItem(raw);
+            if (!check.ok) { errors.push(check.error); continue; }
+            const entry = normalizePreset(check.item, { dedupeName: true, forceNewId: true });
+            if (!entry) { errors.push('Imported preset is missing a valid name.'); continue; }
+            const renamedFrom = entry._renamedFrom || null;
+            delete entry._renamedFrom;
+            presetsDb.unshift(entry);
+            importedSummary.push({ id: entry.id, name: entry.name, scope: entry.scope, renamedFrom });
+          }
+          if (!importedSummary.length) {
+            return sendJson(res, 400, { error: errors[0] || 'Invalid or incompatible preset file.' });
           }
           presetsDb = presetsDb.slice(0, 200);
+          writeJsonAtomic(PRESETS_FILE, presetsDb);
+          return sendJson(res, 200, { ok: true, imported: importedSummary, warnings: errors, presets: presetsDb });
         } else if (body.name && String(body.name).trim()) {
-          const entry = normalizePreset(body);
+          const entry = normalizePreset(stripUnsafeKeys(body));
           if (entry) {
             const idx = presetsDb.findIndex(p => p.id === entry.id || ((p.scope || 'scorebar') === entry.scope && p.name.toLowerCase() === entry.name.toLowerCase()));
             if (idx >= 0) presetsDb[idx] = entry;
@@ -2361,6 +3052,8 @@ const server = http.createServer(async (req, res) => {
         hasStartggToken: Boolean(getAuthToken('startgg')),
         challongeUrl: integrationsCfg.challongeUrl || '',
         hasChallongeKey: Boolean(getAuthToken('challonge')),
+        parryggUrl: integrationsCfg.parryggUrl || '',
+        hasParryggKey: Boolean(getAuthToken('parrygg')),
         persistTokens: Boolean(integrationsCfg.persistTokens)
       });
     }
@@ -2377,11 +3070,16 @@ const server = http.createServer(async (req, res) => {
             sessionTokens.challonge = '';
             integrationsCfg.challongeKey = '';
           }
+          if (target === 'all' || target === 'parrygg') {
+            sessionTokens.parrygg = '';
+            integrationsCfg.parryggKey = '';
+          }
           saveIntegrationsSafe();
           return sendJson(res, 200, {
             ok: true,
             hasStartggToken: Boolean(getAuthToken('startgg')),
             hasChallongeKey: Boolean(getAuthToken('challonge')),
+            hasParryggKey: Boolean(getAuthToken('parrygg')),
             persistTokens: Boolean(integrationsCfg.persistTokens)
           });
         }
@@ -2395,11 +3093,16 @@ const server = http.createServer(async (req, res) => {
         if (body.challongeKey !== undefined && body.challongeKey !== '__KEEP__') {
           sessionTokens.challonge = String(body.challongeKey).trim();
         }
+        if (body.parryggUrl !== undefined) integrationsCfg.parryggUrl = String(body.parryggUrl).trim();
+        if (body.parryggKey !== undefined && body.parryggKey !== '__KEEP__') {
+          sessionTokens.parrygg = String(body.parryggKey).trim();
+        }
         saveIntegrationsSafe();
         return sendJson(res, 200, {
           ok: true,
           hasStartggToken: Boolean(getAuthToken('startgg')),
           hasChallongeKey: Boolean(getAuthToken('challonge')),
+          hasParryggKey: Boolean(getAuthToken('parrygg')),
           persistTokens: Boolean(integrationsCfg.persistTokens)
         });
       } catch (err) {
@@ -2508,7 +3211,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readBody(req).catch(() => ({}));
       const prov = String(body.provider || '').trim().toLowerCase();
-      if (!['startgg', 'challonge', 'demo'].includes(prov)) {
+      if (!['startgg', 'challonge', 'parrygg', 'demo'].includes(prov)) {
         return sendJson(res, 400, { error: 'Invalid provider' });
       }
       if (!tournamentSnapshots[prov]) {
@@ -2516,6 +3219,7 @@ const server = http.createServer(async (req, res) => {
       }
       activeTournamentProvider = prov;
       integrationsCfg.provider = prov;
+      broadcastTournamentActive();
       return sendJson(res, 200, { ok: true, snapshot: tournamentSnapshots[prov], ...summarizeTournamentStatus() });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
@@ -2528,7 +3232,7 @@ const server = http.createServer(async (req, res) => {
       const prov = String(body.provider || activeTournamentProvider || 'all').trim().toLowerCase();
       const clearUrl = body.clearUrl !== false;
       const resetLiveData = Boolean(body.resetLiveData);
-      const targets = prov === 'all' ? ['startgg', 'challonge', 'demo'] : ([prov].filter(p => ['startgg', 'challonge', 'demo'].includes(p)));
+      const targets = prov === 'all' ? ['startgg', 'challonge', 'parrygg', 'demo'] : ([prov].filter(p => ['startgg', 'challonge', 'parrygg', 'demo'].includes(p)));
       if (!targets.length) return sendJson(res, 400, { error: `Invalid provider: ${prov}` });
 
       // Invalidate any in-flight sync so slow network replies can NEVER resurrect a cleared tournament!
@@ -2542,6 +3246,7 @@ const server = http.createServer(async (req, res) => {
         if (clearUrl) {
           if (p === 'startgg') integrationsCfg.startggUrl = '';
           if (p === 'challonge') integrationsCfg.challongeUrl = '';
+          if (p === 'parrygg') integrationsCfg.parryggUrl = '';
         }
         if (prov === 'all' || tournamentSyncStore?.syncMeta?.provider === p || tournamentSyncStore?.data?.provider === p) {
           tournamentSyncStore = structuredClone(DEFAULT_TOURNAMENT_SYNC_STORE);
@@ -2555,8 +3260,9 @@ const server = http.createServer(async (req, res) => {
       if (clearUrl) saveIntegrationsSafe();
 
       if (!activeTournamentProvider || targets.includes(activeTournamentProvider)) {
-        activeTournamentProvider = ['startgg', 'challonge', 'demo'].find(p => Boolean(tournamentSnapshots[p])) || null;
+        activeTournamentProvider = ['startgg', 'challonge', 'parrygg', 'demo'].find(p => Boolean(tournamentSnapshots[p])) || null;
       }
+      broadcastTournamentActive();
 
       if (resetLiveData) {
         const cleanPatch = buildCleanTournamentStateReset(currentState);
@@ -2621,6 +3327,8 @@ const server = http.createServer(async (req, res) => {
     tournamentSnapshots[provider] = synced;
     saveTournamentSyncStore();
     broadcastTournamentSync();
+    broadcastTournamentActive();
+    refreshVsMatchHistoryOnSync(synced);
   };
 
   if (pathname === '/api/tournament/sync' && req.method === 'GET') {
@@ -2642,15 +3350,17 @@ const server = http.createServer(async (req, res) => {
         const rawUrl = String(body.url || '').trim();
         let targetProv = String(body.provider || '').toLowerCase();
         if (!targetProv) {
-          if (/challonge\.com/i.test(rawUrl)) targetProv = 'challonge';
+          if (/parry\.gg/i.test(rawUrl)) targetProv = 'parrygg';
+          else if (/challonge\.com/i.test(rawUrl)) targetProv = 'challonge';
           else if (/(start|smash)\.gg/i.test(rawUrl)) targetProv = 'startgg';
-          else if (activeTournamentProvider === 'challonge' || activeTournamentProvider === 'startgg') targetProv = activeTournamentProvider;
-          else if (prevMeta.provider === 'challonge' || prevMeta.provider === 'startgg') targetProv = prevMeta.provider;
+          else if (['challonge', 'startgg', 'parrygg'].includes(activeTournamentProvider)) targetProv = activeTournamentProvider;
+          else if (['challonge', 'startgg', 'parrygg'].includes(prevMeta.provider)) targetProv = prevMeta.provider;
+          else if (integrationsCfg.provider === 'parrygg' && integrationsCfg.parryggUrl) targetProv = 'parrygg';
           else if (integrationsCfg.provider === 'challonge' && integrationsCfg.challongeUrl) targetProv = 'challonge';
           else targetProv = 'startgg';
         }
-        if (targetProv !== 'startgg' && targetProv !== 'challonge') {
-          throw new Error(`Unsupported sync provider: ${targetProv}. Use Start.gg or Challonge.`);
+        if (!['startgg', 'challonge', 'parrygg'].includes(targetProv)) {
+          throw new Error(`Unsupported sync provider: ${targetProv}. Use Start.gg, Challonge, or Parry.gg.`);
         }
 
         const attemptTs = Date.now();
@@ -2658,7 +3368,9 @@ const server = http.createServer(async (req, res) => {
         const prevForSameProv = prevData?.provider === targetProv ? prevData : null;
         const url = targetProv === 'challonge'
           ? String(rawUrl || integrationsCfg.challongeUrl || prevForSameProv?.tournament?.slug || '').trim()
-          : String(rawUrl || integrationsCfg.startggUrl || prevForSameProv?.tournament?.slug || '').trim();
+          : targetProv === 'parrygg'
+            ? String(rawUrl || integrationsCfg.parryggUrl || prevForSameProv?.tournament?.slug || '').trim()
+            : String(rawUrl || integrationsCfg.startggUrl || prevForSameProv?.tournament?.slug || '').trim();
         const token = getAuthToken(targetProv, body.token);
 
         // CRITICAL: Never leak eventId, selectedPoolId, or previousData from a DIFFERENT tournament!
@@ -2668,6 +3380,7 @@ const server = http.createServer(async (req, res) => {
 
         if (rawUrl) {
           if (targetProv === 'challonge') integrationsCfg.challongeUrl = rawUrl;
+          else if (targetProv === 'parrygg') integrationsCfg.parryggUrl = rawUrl;
           else integrationsCfg.startggUrl = rawUrl;
           saveIntegrationsSafe();
         }
@@ -2695,6 +3408,18 @@ const server = http.createServer(async (req, res) => {
             syncedRaw = await syncChallongeTournament({
               url,
               apiKey: token,
+              selectedPoolId,
+              previousData: safePrevData
+            });
+          } else if (targetProv === 'parrygg') {
+            const snapMatchesUrl = isSameTournamentSlug('parrygg', url, tournamentSnapshots.parrygg?.tournament?.slug);
+            const eventId = body.eventId || (snapMatchesUrl ? tournamentSnapshots.parrygg?.selectedEventId : null) || safePrevData?.selectedEventId || null;
+            const selectedPoolId = body.selectedPoolId || safePrevData?.pools?.poolTreePoolId || null;
+            syncedRaw = await syncParryggTournament({
+              url,
+              apiKey: token,
+              eventId,
+              phaseId: body.phaseId || null,
               selectedPoolId,
               previousData: safePrevData
             });
@@ -2773,12 +3498,14 @@ const server = http.createServer(async (req, res) => {
         const demoGame = resolveDemoGameId(body.demoGame || body.game || currentState.vs?.game || 'tekken8');
         const snap = await attachCachedTournamentLogo(getDemoSyncedSnapshot(demoGame, 64));
         tournamentSnapshots.demo = snap;
-        // If Demo is taking over as active (not isolated behind a live Start.gg/Challonge), clear stale Layer 1 real store so old real events never leak into Demo!
-        if (!isolated && !tournamentSnapshots.startgg && !tournamentSnapshots.challonge && tournamentSyncStore?.data) {
+        // If Demo is taking over as active (not isolated behind a live Start.gg/Challonge/Parry.gg), clear stale Layer 1 real store so old real events never leak into Demo!
+        if (!isolated && !tournamentSnapshots.startgg && !tournamentSnapshots.challonge && !tournamentSnapshots.parrygg && tournamentSyncStore?.data) {
           tournamentSyncStore = structuredClone(DEFAULT_TOURNAMENT_SYNC_STORE);
           saveTournamentSyncStore();
           broadcastTournamentSync();
         }
+        broadcastTournamentActive();
+        refreshVsMatchHistoryOnSync(snap);
         return sendJson(res, 200, { ...snap, _tournamentSync: tournamentSyncStore, _status: summarizeTournamentStatus() });
       }
 
@@ -2852,6 +3579,39 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      if (provider === 'parrygg') {
+        const myGen = syncGeneration;
+        const url = String(body.url ?? integrationsCfg.parryggUrl ?? '').trim();
+        const key = getAuthToken('parrygg', body.token);
+        if (url) integrationsCfg.parryggUrl = url;
+        if (body.rememberToken !== undefined) integrationsCfg.persistTokens = Boolean(body.rememberToken);
+        if (body.token && body.token !== '__KEEP__') sessionTokens.parrygg = key;
+        saveIntegrationsSafe();
+
+        const prevSame = tournamentSyncStore?.data?.provider === 'parrygg' && isSameTournamentSlug('parrygg', url, tournamentSyncStore.data.tournament?.slug)
+          ? tournamentSyncStore.data
+          : null;
+        if (!prevSame) clearSeedCache();
+
+        const data = await attachCachedTournamentLogo(await syncParryggTournament({
+          url,
+          apiKey: key,
+          eventId: body.eventId || (prevSame?.selectedEventId || null),
+          previousData: prevSame
+        }));
+        if (myGen !== syncGeneration) {
+          return sendJson(res, 409, { error: 'Connection aborted because tournament was cleared.' });
+        }
+        tournamentSnapshots.parrygg = data;
+        if (!isolated) commitSyncedStore('parrygg', data, Date.now());
+        return sendJson(res, 200, {
+          ...data,
+          _synced: !isolated,
+          _tournamentSync: !isolated ? tournamentSyncStore : null,
+          _status: summarizeTournamentStatus()
+        });
+      }
+
       return sendJson(res, 400, { error: `Unknown provider: ${provider}` });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
@@ -2911,6 +3671,16 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 400, { error: 'Connect a Challonge tournament first in the Tournaments tab.' });
         }
         const meta = await fetchChallongeTournamentLogo(url, key);
+        tName = meta.name;
+        tSlug = meta.slug;
+        rawLogo = meta.logoUrl;
+      } else if (provider === 'parrygg') {
+        const url = String(body.url || integrationsCfg.parryggUrl || '').trim();
+        const key = getAuthToken('parrygg', body.token);
+        if (!url) {
+          return sendJson(res, 400, { error: 'Connect a Parry.gg tournament first in the Tournaments tab.' });
+        }
+        const meta = await fetchParryggTournamentLogo(url, key);
         tName = meta.name;
         tSlug = meta.slug;
         rawLogo = meta.logoUrl;
@@ -2982,6 +3752,29 @@ const server = http.createServer(async (req, res) => {
           seeds: data.seeds
         });
       }
+      if (provider === 'parrygg') {
+        const url = String(body.url || integrationsCfg.parryggUrl || provSnap?.tournament?.slug || '').trim();
+        const data = await attachCachedTournamentLogo(await syncParryggTournament({
+          url,
+          apiKey: getAuthToken('parrygg', body.token),
+          eventId: body.eventId || provSnap?.selectedEventId || null,
+          previousData: provSnap
+        }));
+        tournamentSnapshots.parrygg = data;
+        if (activeTournamentProvider === 'parrygg' || tournamentSyncStore?.data?.provider === 'parrygg') {
+          commitSyncedStore('parrygg', data, Date.now());
+        }
+        return sendJson(res, 200, {
+          sets: data.sets,
+          streamQueue: data.streamQueue,
+          phases: data.phases,
+          selectedPhaseId: data.selectedPhaseId,
+          seedingAvailable: data.seedingAvailable,
+          seeds: data.seeds,
+          events: data.events,
+          selectedEventId: data.selectedEventId
+        });
+      }
       return sendJson(res, 400, { error: 'Unsupported provider' });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
@@ -3017,6 +3810,29 @@ const server = http.createServer(async (req, res) => {
         } else {
           const snap = await connectChallonge(integrationsCfg.challongeUrl, getAuthToken('challonge', body.token));
           tournamentSnapshots.challonge = snap;
+          seeding = {
+            phases: snap.phases,
+            selectedPhaseId: snap.selectedPhaseId,
+            seedingAvailable: snap.seedingAvailable,
+            seeds: snap.seeds
+          };
+        }
+      } else if (provider === 'parrygg') {
+        if (!forceRefresh && provSnap && Array.isArray(provSnap.seeds)) {
+          seeding = {
+            phases: provSnap.phases || [],
+            selectedPhaseId: phaseId || provSnap.selectedPhaseId || provSnap.phases?.[0]?.id || null,
+            seedingAvailable: Boolean(provSnap.seedingAvailable),
+            seeds: provSnap.seeds
+          };
+        } else {
+          const snap = await syncParryggTournament({
+            url: integrationsCfg.parryggUrl || provSnap?.tournament?.slug || '',
+            apiKey: getAuthToken('parrygg', body.token),
+            eventId: body.eventId || provSnap?.selectedEventId || null,
+            phaseId
+          });
+          tournamentSnapshots.parrygg = snap;
           seeding = {
             phases: snap.phases,
             selectedPhaseId: snap.selectedPhaseId,
@@ -3077,6 +3893,33 @@ const server = http.createServer(async (req, res) => {
         }
         const { snap: _drop, ...cleanOut } = resCh;
         out = cleanOut;
+      } else if (provider === 'parrygg') {
+        let pSnap = getProviderSnap('parrygg');
+        const url = String(body.url || integrationsCfg.parryggUrl || pSnap?.tournament?.slug || '').trim();
+        if (!url) throw new Error('Connect a Parry.gg tournament first in the Tournaments tab.');
+        if (!pSnap || requestedPhaseId || body.forceRefresh) {
+          pSnap = await attachCachedTournamentLogo(await syncParryggTournament({
+            url,
+            apiKey: getAuthToken('parrygg', body.token),
+            eventId: body.eventId || pSnap?.selectedEventId || null,
+            phaseId: requestedPhaseId
+          }));
+          tournamentSnapshots.parrygg = pSnap;
+        }
+        out = {
+          provider: 'parrygg',
+          tournamentName: pSnap.tournament?.name || '',
+          eventName: pSnap.selectedEventName || '',
+          logoUrl: pSnap.tournament?.cachedLogoUrl || pSnap.tournament?.logoUrl || '',
+          phaseId: pSnap.bracket?.phaseId || null,
+          phaseName: pSnap.bracket?.phaseName || 'Main Bracket',
+          phases: pSnap.phases || [],
+          bracketType: pSnap.bracket?.bracketType || 'DOUBLE_ELIMINATION',
+          format: pSnap.bracket?.format || null,
+          slots: pSnap.bracket?.slots || {},
+          hasReset: Boolean(pSnap.bracket?.hasReset),
+          bracketTree: pSnap.bracket?.bracketTree || null
+        };
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
       }
@@ -3164,6 +4007,30 @@ const server = http.createServer(async (req, res) => {
         const key = getAuthToken('challonge', body.token);
         if (!url || !key) throw new Error('Connect a Challonge tournament first in the Tournaments tab.');
         result = await fetchChallongePools(url, key, selectedPoolId);
+      } else if (provider === 'parrygg') {
+        let pSnap = provSnap;
+        const url = String(body.url || integrationsCfg.parryggUrl || pSnap?.tournament?.slug || '').trim();
+        if (!url) throw new Error('Connect a Parry.gg tournament first in the Tournaments tab.');
+        if (!pSnap || selectedPoolId || body.forceRefresh) {
+          pSnap = await attachCachedTournamentLogo(await syncParryggTournament({
+            url,
+            apiKey: getAuthToken('parrygg', body.token),
+            eventId: body.eventId || pSnap?.selectedEventId || null,
+            selectedPoolId
+          }));
+          tournamentSnapshots.parrygg = pSnap;
+        }
+        result = {
+          provider: 'parrygg',
+          available: Boolean(pSnap.pools?.available),
+          phaseId: pSnap.pools?.phaseId || null,
+          phaseName: pSnap.pools?.phaseName || 'Pools',
+          pools: pSnap.pools?.list || [],
+          poolTreePoolId: pSnap.pools?.poolTreePoolId || null,
+          poolTreeTitle: pSnap.pools?.poolTreeTitle || '',
+          poolTreeData: pSnap.pools?.poolTreeData || null,
+          top16Rows: pSnap.standings?.rows || []
+        };
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
       }
@@ -3286,6 +4153,39 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      if (provider === 'parrygg') {
+        const synced = tournamentSyncStore?.data;
+        if (!body.forceRefresh && synced?.provider === 'parrygg' && Array.isArray(synced.entrants) && synced.entrants.length > 0) {
+          return sendJson(res, 200, {
+            ok: true,
+            provider: 'parrygg',
+            fromSyncStore: true,
+            tournamentName: synced.tournament?.name || '',
+            eventName: synced.selectedEventName || '',
+            entrantsCount: synced.entrants.length,
+            lifecycle: synced.lifecycle || null,
+            entrants: synced.entrants
+          });
+        }
+        const url = String(body.url || integrationsCfg.parryggUrl || provSnap?.tournament?.slug || '').trim();
+        let pSnap = provSnap;
+        if (!pSnap || body.forceRefresh) {
+          if (!url) throw new Error('Connect a Parry.gg tournament first in the Tournaments tab.');
+          pSnap = await attachCachedTournamentLogo(await syncParryggTournament({ url, apiKey: getAuthToken('parrygg', body.token), eventId: body.eventId || null }));
+          commitSyncedStore('parrygg', pSnap, Date.now());
+        }
+        const pEntrants = Array.isArray(pSnap.entrants) && pSnap.entrants.length ? pSnap.entrants : (pSnap.participants || []);
+        return sendJson(res, 200, {
+          ok: true,
+          provider: 'parrygg',
+          tournamentName: pSnap.tournament?.name || '',
+          eventName: pSnap.selectedEventName || '',
+          entrantsCount: pEntrants.length,
+          lifecycle: pSnap.lifecycle || null,
+          entrants: pEntrants
+        });
+      }
+
       throw new Error(`Unsupported provider: ${provider}`);
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
@@ -3322,6 +4222,17 @@ const server = http.createServer(async (req, res) => {
           poolTreePoolId: ch.poolTreePoolId,
           poolTreeTitle: ch.poolTreeTitle,
           poolTreeData: ch.poolTreeData
+        };
+      } else if (provider === 'parrygg') {
+        const url = String(body.url || integrationsCfg.parryggUrl || provSnap?.tournament?.slug || '').trim();
+        if (!url) throw new Error('Connect a Parry.gg tournament first.');
+        const pSnap = await syncParryggTournament({ url, apiKey: getAuthToken('parrygg', body.token), eventId: body.eventId || provSnap?.selectedEventId || null, selectedPoolId: poolId });
+        tournamentSnapshots.parrygg = pSnap;
+        result = {
+          provider: 'parrygg',
+          poolTreePoolId: pSnap.pools?.poolTreePoolId || poolId,
+          poolTreeTitle: pSnap.pools?.poolTreeTitle || '',
+          poolTreeData: pSnap.pools?.poolTreeData || null
         };
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
@@ -3361,6 +4272,25 @@ const server = http.createServer(async (req, res) => {
         const key = getAuthToken('challonge', body.token);
         if (!url || !key) throw new Error('Connect a Challonge tournament first in the Tournaments tab.');
         result = await fetchChallongeStandings(url, key, limit);
+      } else if (provider === 'parrygg') {
+        let pSnap = getProviderSnap('parrygg');
+        const url = String(body.url || integrationsCfg.parryggUrl || pSnap?.tournament?.slug || '').trim();
+        if (!url) throw new Error('Connect a Parry.gg tournament first in the Tournaments tab.');
+        if (!pSnap || body.forceRefresh) {
+          pSnap = await attachCachedTournamentLogo(await syncParryggTournament({ url, apiKey: getAuthToken('parrygg', body.token), eventId: body.eventId || pSnap?.selectedEventId || null }));
+          tournamentSnapshots.parrygg = pSnap;
+        }
+        result = {
+          provider: 'parrygg',
+          tournamentName: pSnap.tournament?.name || '',
+          tournamentSlug: pSnap.tournament?.slug || '',
+          eventName: pSnap.selectedEventName || '',
+          entrantsCount: pSnap.entrantsCount || 0,
+          logoUrl: pSnap.tournament?.logoUrl || '',
+          cachedLogoUrl: pSnap.tournament?.cachedLogoUrl || '',
+          status: pSnap.standings?.isCompleted ? 'completed' : 'live',
+          placements: (pSnap.standings?.rows || []).slice(0, limit)
+        };
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
       }
@@ -3415,6 +4345,9 @@ const server = http.createServer(async (req, res) => {
       } else if (provider === 'challonge') {
         const snap = provSnap || await connectChallonge(integrationsCfg.challongeUrl, getAuthToken('challonge'));
         imported = snap.participants || [];
+      } else if (provider === 'parrygg') {
+        const snap = provSnap || await syncParryggTournament({ url: integrationsCfg.parryggUrl, apiKey: getAuthToken('parrygg') });
+        imported = snap.participants || snap.entrants || [];
       }
       const stats = mergeImportedPlayers(imported);
       return sendJson(res, 200, { ...stats, players: playersDb });
@@ -3431,6 +4364,12 @@ const server = http.createServer(async (req, res) => {
       let result = null;
       if (provider === 'demo') {
         result = reportDemoSet({ setId, winnerEntrantId, p1Score, p2Score });
+        if (tournamentSnapshots.demo) {
+          const demoGame = tournamentSnapshots.demo.gameId || currentState.vs?.game || 'tekken8';
+          tournamentSnapshots.demo = await attachCachedTournamentLogo(getDemoSyncedSnapshot(demoGame, 64));
+        }
+        broadcastTournamentActive();
+        if (tournamentSnapshots.demo) refreshVsMatchHistoryOnSync(tournamentSnapshots.demo);
       } else if (provider === 'startgg') {
         result = await reportStartGGSet({
           setId, winnerEntrantId, p1EntrantId, p2EntrantId, p1Score, p2Score,
@@ -3447,12 +4386,200 @@ const server = http.createServer(async (req, res) => {
           apiKey: getAuthToken('challonge'),
           liveOnly: Boolean(liveOnly)
         });
+      } else if (provider === 'parrygg') {
+        const pSnap = getProviderSnap('parrygg');
+        const mHit = (pSnap?.sets || []).find(s => String(s.id) === String(setId));
+        result = await reportParryggMatch({
+          matchId: setId,
+          p1Score,
+          p2Score,
+          p1SlotIndex: mHit?.p1?.slotIndex ?? 0,
+          p2SlotIndex: mHit?.p2?.slotIndex ?? 1,
+          apiKey: getAuthToken('parrygg'),
+          liveOnly: Boolean(liveOnly)
+        });
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
       }
       return sendJson(res, 200, { ok: true, result });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  // --- API: VS Splash Competitive Intelligence (Start.gg Career Results & Tournament Match History) ---
+  if (pathname === '/api/vs/event-logo' && req.method === 'GET') {
+    try {
+      const rawUrl = String(urlObj.searchParams.get('url') || '').trim();
+      if (!rawUrl || !/^https:\/\//i.test(rawUrl)) return sendJson(res, 400, { error: 'Invalid logo URL' });
+      const u = new URL(rawUrl);
+      const allowedHost = /(^|\.)(start\.gg|smash\.gg|parry\.gg|challonge\.com|cloudinary\.com)$/i.test(u.hostname);
+      if (!allowedHost) return sendJson(res, 403, { error: 'Logo host not allowed' });
+
+      const cacheDir = path.join(DATA_DIR, 'cache', 'event-logos');
+      fs.mkdirSync(cacheDir, { recursive: true });
+      // Deterministic safe hash filename
+      let hash = 2166136261;
+      for (let i = 0; i < rawUrl.length; i++) {
+        hash ^= rawUrl.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const key = `ev-${(hash >>> 0).toString(16)}`;
+      const metaPath = path.join(cacheDir, `${key}.json`);
+      const binPath = path.join(cacheDir, `${key}.bin`);
+
+      if (fs.existsSync(metaPath) && fs.existsSync(binPath)) {
+        const meta = readJsonSafe(metaPath, { ct: 'image/png' });
+        res.writeHead(200, {
+          'Content-Type': meta.ct || 'image/png',
+          'Cache-Control': 'public, max-age=604800',
+          'Access-Control-Allow-Origin': '*'
+        });
+        return res.end(fs.readFileSync(binPath));
+      }
+
+      const r = await fetch(rawUrl, { headers: { 'User-Agent': 'FGC-Open-Scorebars/3.0' }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return sendJson(res, 404, { error: 'Logo unavailable' });
+      const ct = String(r.headers.get('content-type') || 'image/png').split(';')[0].trim();
+      if (!/^image\//i.test(ct)) return sendJson(res, 415, { error: 'Not an image' });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 2 * 1024 * 1024) return sendJson(res, 413, { error: 'Image too large' });
+      fs.writeFileSync(binPath, buf);
+      fs.writeFileSync(metaPath, JSON.stringify({ ct, url: rawUrl, ts: Date.now() }));
+      res.writeHead(200, {
+        'Content-Type': ct,
+        'Cache-Control': 'public, max-age=604800',
+        'Access-Control-Allow-Origin': '*'
+      });
+      return res.end(buf);
+    } catch {
+      return sendJson(res, 404, { error: 'Logo fetch failed' });
+    }
+  }
+
+  if (pathname === '/api/vs/competitive-context' && req.method === 'GET') {
+    const snap = getActiveVsCompetitiveSnap();
+    const entrants = (Array.isArray(snap?.entrants) ? snap.entrants : []).map(e => ({
+      entrantId: e.entrantId || '',
+      playerId: e.playerId || '',
+      userSlug: e.userSlug || '',
+      name: e.name || '',
+      sponsor: e.sponsor || '',
+      flag: e.flag || '',
+      region: e.region || '',
+      seed: e.seed ?? null,
+      avatar: e.avatar || ''
+    }));
+    const { p1, p2 } = getActiveVsDisplayPlayers();
+    return sendJson(res, 200, {
+      ok: true,
+      hasStartggToken: Boolean(getAuthToken('startgg')),
+      provider: snap?.provider || '',
+      tournamentName: snap?.tournament?.name || '',
+      tournamentSlug: snap?.tournament?.slug || '',
+      eventId: snap?.selectedEventId || '',
+      eventName: snap?.selectedEventName || '',
+      videogameId: snap?.selectedEventVideogameId || '',
+      gameName: snap?.gameName || '',
+      entrantsCount: entrants.length,
+      entrants: entrants.slice(0, 512),
+      activePlayers: {
+        p1: { name: p1?.name || '', sponsor: p1?.sponsor || '', entrantId: resolveSideActiveMatchEntrantId('p1') },
+        p2: { name: p2?.name || '', sponsor: p2?.sponsor || '', entrantId: resolveSideActiveMatchEntrantId('p2') }
+      }
+    });
+  }
+
+  if (pathname === '/api/vs/player-stats' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const side = body.side === 'p2' ? 'p2' : 'p1';
+      const out = await computePlayerCompetitiveStats({
+        side,
+        playerId: body.playerId || '',
+        entrantId: body.entrantId || '',
+        userInput: body.userInput || '',
+        name: body.name || '',
+        filterByGame: Boolean(body.filterByGame ?? currentState.vs?.palmaresFilterGame),
+        forceRefresh: Boolean(body.forceRefresh),
+        includeCareer: body.includeCareer !== false,
+        includeEventSets: body.includeEventSets !== false
+      });
+
+      if (body.applyToState !== false) {
+        const key = side === 'p1' ? 'p1Stats' : 'p2Stats';
+        const prev = currentState.vs?.[key] || structuredClone(DEFAULT_VS.p1Stats);
+        const manualPalmares = Array.isArray(prev.palmares) ? prev.palmares.filter(x => x && x.manual) : [];
+        const mergedPalmares = body.keepManualPalmares !== false
+          ? [...manualPalmares, ...out.palmares]
+          : out.palmares;
+        currentState.vs[key] = {
+          ...prev,
+          playerId: out.resolvedProfile.playerId || '',
+          userSlug: out.resolvedProfile.userSlug || '',
+          entrantId: out.resolvedProfile.entrantId || '',
+          linkedName: out.resolvedProfile.linkedName || prev.linkedName || '',
+          profileUrl: out.resolvedProfile.profileUrl || '',
+          source: out.source || prev.source || '',
+          updatedAt: Date.now(),
+          palmares: mergedPalmares,
+          matchHistory: out.matchHistory
+        };
+        scheduleStatePersist();
+        broadcastState();
+      }
+
+      return sendJson(res, 200, { ...out, state: body.applyToState !== false ? currentState : undefined });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message });
+    }
+  }
+
+  if (pathname === '/api/vs/sync-stats' && req.method === 'POST') {
+    try {
+      const body = await readBody(req).catch(() => ({}));
+      const { p1, p2 } = getActiveVsDisplayPlayers();
+      const vs = currentState.vs || {};
+      const filterByGame = Boolean(body.filterByGame ?? vs.palmaresFilterGame);
+      const forceRefresh = Boolean(body.forceRefresh);
+      const results = {};
+
+      for (const [side, pl] of [['p1', p1], ['p2', p2]]) {
+        const key = side === 'p1' ? 'p1Stats' : 'p2Stats';
+        const prev = vs[key] || structuredClone(DEFAULT_VS.p1Stats);
+        const pName = String(pl?.name || '').trim();
+        const samePlayer = prev.linkedName && pName && prev.linkedName.toLowerCase() === pName.toLowerCase();
+        const out = await computePlayerCompetitiveStats({
+          side,
+          playerId: samePlayer ? (prev.playerId || '') : '',
+          entrantId: resolveSideActiveMatchEntrantId(side) || (samePlayer ? (prev.entrantId || '') : ''),
+          name: pName,
+          filterByGame,
+          forceRefresh,
+          includeCareer: body.includeCareer !== false,
+          includeEventSets: body.includeEventSets !== false
+        });
+        const manualPalmares = (samePlayer && Array.isArray(prev.palmares)) ? prev.palmares.filter(x => x && x.manual) : [];
+        currentState.vs[key] = {
+          ...prev,
+          playerId: out.resolvedProfile.playerId || '',
+          userSlug: out.resolvedProfile.userSlug || '',
+          entrantId: out.resolvedProfile.entrantId || '',
+          linkedName: out.resolvedProfile.linkedName || pName,
+          profileUrl: out.resolvedProfile.profileUrl || '',
+          source: out.source || '',
+          updatedAt: Date.now(),
+          palmares: [...manualPalmares, ...out.palmares],
+          matchHistory: out.matchHistory
+        };
+        results[side] = out;
+      }
+
+      scheduleStatePersist();
+      broadcastState();
+      return sendJson(res, 200, { ok: true, results, state: currentState });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message });
     }
   }
 
@@ -4820,10 +5947,11 @@ const server = http.createServer(async (req, res) => {
   let relPath =
     pathname === '/' ? '/index.html' :
       pathname === '/panel' ? '/panel.html' :
-        pathname === '/vs' ? '/vs.html' :
-          pathname === '/brackets' ? '/brackets.html' :
-            pathname === '/audio' ? '/audio.html' :
-              (pathname === '/results' || pathname === '/top8') ? '/results.html' : pathname;
+        pathname === '/dock' ? '/dock.html' :
+          pathname === '/vs' ? '/vs.html' :
+            pathname === '/brackets' ? '/brackets.html' :
+              pathname === '/audio' ? '/audio.html' :
+                (pathname === '/results' || pathname === '/top8') ? '/results.html' : pathname;
   try {
     relPath = decodeURIComponent(relPath);
   } catch {

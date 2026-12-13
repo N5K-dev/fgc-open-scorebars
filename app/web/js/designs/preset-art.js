@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Bespoke Game-Integrated SVG Architectural Art Engine (0 dependencies)
  * Handcrafted 1920x1080 precision overlays with hardware-accelerated transparent orb cutouts,

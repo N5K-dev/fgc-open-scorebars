@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Unified Top 8 Engine (Phase 4)
  * Shared zero-dependency Bracket + Matchup (1v1 & 2x2) normalizer, non-destructive

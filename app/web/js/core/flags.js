@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Offline Vector SVG Flag Catalog
  * 110+ crisp 30x20 vector SVG flags (100% offline, zero external requests):
@@ -485,6 +487,42 @@
     {
       code: 'ZA', name: 'South Africa', cat: 'world', aliases: 'south africa sudafrica',
       svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="10" fill="#e03c31"/><rect y="10" width="30" height="10" fill="#001489"/><polygon points="0,0 13,10 0,20" fill="#000"/><path d="M0 0L13 10L0 20M13 10H30" fill="none" stroke="#fff" stroke-width="5.2"/><path d="M0 0L13 10L0 20M13 10H30" fill="none" stroke="#007749" stroke-width="3.2"/><path d="M0 3.2L8.8 10L0 16.8" fill="none" stroke="#ffb81c" stroke-width="1.5"/></svg>`
+    },
+
+    // =========================================================================
+    // 5. PIRATE & MEME / COMMUNITY FLAGS (100% OFFLINE VECTOR SVGs, 30x20)
+    // =========================================================================
+    {
+      code: 'XX-PIR', name: 'Pirate Flag (Jolly Roger)', cat: 'meme', aliases: 'pirata pirate jolly roger calavera skull huesos corsario bandera pirata meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#0c0e12"/><g stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round"><line x1="7.5" y1="15.8" x2="22.5" y2="5.4"/><line x1="7.5" y1="5.4" x2="22.5" y2="15.8"/></g><g fill="#f8fafc"><circle cx="7.1" cy="5" r="1.2"/><circle cx="6.7" cy="6.1" r="1.1"/><circle cx="22.9" cy="5" r="1.2"/><circle cx="23.3" cy="6.1" r="1.1"/><circle cx="7.1" cy="16.2" r="1.2"/><circle cx="6.7" cy="15.1" r="1.1"/><circle cx="22.9" cy="16.2" r="1.2"/><circle cx="23.3" cy="15.1" r="1.1"/></g><ellipse cx="15" cy="9.2" rx="4.7" ry="4.4" fill="#f8fafc" stroke="#0c0e12" stroke-width="0.6"/><rect x="12.2" y="12.2" width="5.6" height="3.2" rx="0.9" fill="#f8fafc" stroke="#0c0e12" stroke-width="0.5"/><circle cx="13.2" cy="9.2" r="1.25" fill="#0c0e12"/><circle cx="16.8" cy="9.2" r="1.25" fill="#0c0e12"/><polygon points="15,10.5 14.3,11.9 15.7,11.9" fill="#0c0e12"/><path d="M13.6 13.1v1.8M15 13.1v1.8M16.4 13.1v1.8" stroke="#0c0e12" stroke-width="0.6"/></svg>`
+    },
+    {
+      code: 'XX-MUG', name: 'Straw Hat Pirate', cat: 'meme', aliases: 'pirata sombrero de paja straw hat luffy mugiwara one piece anime jolly roger meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#0b0c10"/><g stroke="#f8fafc" stroke-width="1.65" stroke-linecap="round"><line x1="7.2" y1="16" x2="22.8" y2="6.2"/><line x1="7.2" y1="6.2" x2="22.8" y2="16"/></g><g fill="#f8fafc"><circle cx="6.8" cy="5.9" r="1.1"/><circle cx="23.2" cy="5.9" r="1.1"/><circle cx="6.8" cy="16.3" r="1.1"/><circle cx="23.2" cy="16.3" r="1.1"/></g><ellipse cx="15" cy="10.4" rx="4.2" ry="3.8" fill="#f8fafc"/><rect x="12.5" y="12.8" width="5" height="2.8" rx="0.9" fill="#f8fafc"/><circle cx="13.4" cy="10.3" r="1.15" fill="#0b0c10"/><circle cx="16.6" cy="10.3" r="1.15" fill="#0b0c10"/><path d="M12.9 13.9h4.2M14 13.1v2M16 13.1v2" stroke="#0b0c10" stroke-width="0.55"/><path d="M10.4 7.8C10.8 4.4 12.6 3.2 15 3.2s4.2 1.2 4.6 4.6z" fill="#facc15"/><rect x="10.5" y="6.6" width="9" height="1.35" fill="#dc2626"/><ellipse cx="15" cy="8.1" rx="7.2" ry="1.15" fill="#facc15" stroke="#a16207" stroke-width="0.45"/></svg>`
+    },
+    {
+      code: 'XX-FGC', name: 'FGC Arcade Fightstick', cat: 'meme', aliases: 'fgc arcade fightstick joystick stick fighting games hitbox leverless botones meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#0f172a"/><rect x="1.5" y="1.5" width="27" height="17" rx="2.2" fill="#1e293b" stroke="#38bdf8" stroke-width="0.9"/><circle cx="8.8" cy="11.2" r="3.4" fill="#090d16" stroke="#64748b" stroke-width="0.7"/><line x1="8.8" y1="11.2" x2="7.4" y2="6.8" stroke="#cbd5e1" stroke-width="1.3" stroke-linecap="round"/><circle cx="7.2" cy="6.2" r="2.3" fill="#ef4444"/><circle cx="6.4" cy="5.4" r="0.65" fill="#fecaca"/><circle cx="16.5" cy="7.6" r="1.75" fill="#38bdf8"/><circle cx="20.7" cy="6.8" r="1.75" fill="#facc15"/><circle cx="24.9" cy="7.6" r="1.75" fill="#ef4444"/><circle cx="16.5" cy="12.6" r="1.75" fill="#22c55e"/><circle cx="20.7" cy="11.8" r="1.75" fill="#a855f7"/><circle cx="24.9" cy="12.6" r="1.75" fill="#f97316"/></svg>`
+    },
+    {
+      code: 'XX-CHK', name: 'Checkered Racing (GG)', cat: 'meme', aliases: 'meta cuadros racing checkered flag carreras gg finish speedrun meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#f8fafc"/><g fill="#0f172a"><rect x="0" y="0" width="5" height="5"/><rect x="10" y="0" width="5" height="5"/><rect x="20" y="0" width="5" height="5"/><rect x="5" y="5" width="5" height="5"/><rect x="15" y="5" width="5" height="5"/><rect x="25" y="5" width="5" height="5"/><rect x="0" y="10" width="5" height="5"/><rect x="10" y="10" width="5" height="5"/><rect x="20" y="10" width="5" height="5"/><rect x="5" y="15" width="5" height="5"/><rect x="15" y="15" width="5" height="5"/><rect x="25" y="15" width="5" height="5"/></g></svg>`
+    },
+    {
+      code: 'XX-CLW', name: 'Clown Nation', cat: 'meme', aliases: 'payaso clown circus circo honk troll meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#fef3c7"/><g fill="#dc2626"><rect x="0" width="5" height="20"/><rect x="10" width="5" height="20"/><rect x="20" width="5" height="20"/></g><circle cx="15" cy="10" r="6.6" fill="#fffbeb" stroke="#0f172a" stroke-width="0.9"/><circle cx="9.6" cy="7.6" r="2.2" fill="#ef4444"/><circle cx="20.4" cy="7.6" r="2.2" fill="#ef4444"/><circle cx="12.6" cy="8.2" r="1" fill="#0f172a"/><circle cx="17.4" cy="8.2" r="1" fill="#0f172a"/><circle cx="15" cy="10.4" r="2" fill="#ef4444"/><circle cx="14.4" cy="9.8" r="0.5" fill="#fecaca"/><path d="M12.2 13.1c1 1.3 4.6 1.3 5.6 0" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-linecap="round"/></svg>`
+    },
+    {
+      code: 'XX-UFO', name: 'Alien / Area 51', cat: 'meme', aliases: 'alien ovni ufo marciano extraterrestre area 51 espacio space meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#090b1d"/><g fill="#fde047"><circle cx="4.5" cy="4.2" r="0.65"/><circle cx="25.5" cy="3.8" r="0.7"/><circle cx="24" cy="15.5" r="0.6"/><circle cx="6" cy="15.8" r="0.55"/></g><path d="M15 2.8c4.4 0 6.8 3.2 6.2 7.2-.5 3.6-3.7 7.2-6.2 7.2s-5.7-3.6-6.2-7.2c-.6-4 1.8-7.2 6.2-7.2z" fill="#4ade80" stroke="#14532d" stroke-width="0.7"/><ellipse cx="12.4" cy="9.8" rx="2.3" ry="1.45" transform="rotate(24 12.4 9.8)" fill="#090b1d"/><ellipse cx="17.6" cy="9.8" rx="2.3" ry="1.45" transform="rotate(-24 17.6 9.8)" fill="#090b1d"/><path d="M13.6 13.8c.9.7 1.9.7 2.8 0" fill="none" stroke="#090b1d" stroke-width="0.8" stroke-linecap="round"/></svg>`
+    },
+    {
+      code: 'XX-CAT', name: 'Cat Nation (Michi)', cat: 'meme', aliases: 'gato cat neko michi kitty gatito meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#312e81"/><rect y="14" width="30" height="6" fill="#4338ca"/><polygon points="9.2,9.2 10.2,3.4 13.6,7.2" fill="#f8fafc"/><polygon points="20.8,9.2 19.8,3.4 16.4,7.2" fill="#f8fafc"/><polygon points="10.2,8.4 10.7,4.9 12.7,7.2" fill="#f472b6"/><polygon points="19.8,8.4 19.3,4.9 17.3,7.2" fill="#f472b6"/><ellipse cx="15" cy="11.2" rx="6.2" ry="5.1" fill="#f8fafc"/><circle cx="12.7" cy="10.4" r="1.05" fill="#0f172a"/><circle cx="17.3" cy="10.4" r="1.05" fill="#0f172a"/><polygon points="15,12.5 14.1,11.6 15.9,11.6" fill="#f472b6"/><path d="M13.6 13.4c.5.5 1.1.5 1.4 0 .3.5.9.5 1.4 0" fill="none" stroke="#0f172a" stroke-width="0.65" stroke-linecap="round"/><g stroke="#cbd5e1" stroke-width="0.55" stroke-linecap="round"><line x1="6.4" y1="10.6" x2="10" y2="11.2"/><line x1="6.4" y1="12.6" x2="10" y2="12.2"/><line x1="23.6" y1="10.6" x2="20" y2="11.2"/><line x1="23.6" y1="12.6" x2="20" y2="12.2"/></g></svg>`
+    },
+    {
+      code: 'XX-GIG', name: 'Boss Crown (King)', cat: 'meme', aliases: 'rey corona king boss chad gigachad sigma champion meme',
+      svg: `<svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="20" fill="#111827"/><rect y="15.5" width="30" height="4.5" fill="#991b1b"/><rect y="14.7" width="30" height="0.9" fill="#facc15"/><polygon points="6.5,14.2 5.4,6.4 10.8,9.8 15,4.2 19.2,9.8 24.6,6.4 23.5,14.2" fill="#facc15" stroke="#92400e" stroke-width="0.7" stroke-linejoin="round"/><circle cx="5.4" cy="5.7" r="1.05" fill="#fef08a"/><circle cx="15" cy="3.6" r="1.2" fill="#fef08a"/><circle cx="24.6" cy="5.7" r="1.05" fill="#fef08a"/><circle cx="15" cy="11.2" r="1.1" fill="#dc2626"/></svg>`
     }
   ];
 
@@ -511,7 +549,9 @@ const ISO3_OVERRIDES = {
     'EC': 'ECU', 'UY': 'URU', 'DO': 'DOM', 'CR': 'CRC', 'AU': 'AUS', 'NZ': 'NZL',
     'PH': 'PHL', 'ID': 'INA', 'HK': 'HKG', 'TW': 'TWN', 'CN': 'CHN', 'SG': 'SGP',
     'MY': 'MAS', 'TH': 'THA', 'IN': 'IND', 'SA': 'KSA', 'AE': 'UAE', 'MA': 'MAR',
-    'EG': 'EGY', 'ZA': 'RSA'
+    'EG': 'EGY', 'ZA': 'RSA',
+    'XX-PIR': 'PIR', 'XX-MUG': 'MUG', 'XX-FGC': 'FGC', 'XX-CHK': 'GG',
+    'XX-CLW': 'CLW', 'XX-UFO': 'UFO', 'XX-CAT': 'CAT', 'XX-GIG': 'PRO'
   };
 
   const BUILTIN_CONTINENTS = {
@@ -539,9 +579,11 @@ const ISO3_OVERRIDES = {
     const cc = item.code.includes('-') ? item.code.split('-')[0] : item.code;
     item.iso3 = ISO3_OVERRIDES[item.code] || item.code.replace(/^[A-Z]{2}-/, '').slice(0, 3).toUpperCase();
     item.country = cc;
-    item.isRegion = item.code.includes('-');
-    item.continent = BUILTIN_CONTINENTS[cc] || 'OTHER';
+    item.isMeme = item.cat === 'meme';
+    item.isRegion = item.isMeme ? false : item.code.includes('-');
+    item.continent = item.isMeme ? 'MEME' : (BUILTIN_CONTINENTS[cc] || 'OTHER');
     item.builtin = true;
+    item.cached = true;
     FLAGS_RAW[item.code] = item;
   }
 

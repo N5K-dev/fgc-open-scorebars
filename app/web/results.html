@@ -665,6 +665,97 @@
     background: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--res-gold) 32%, transparent), transparent 68%);
   }
 
+  /* Optional National / Custom Flag Card Background (OFF by default — z-index 1 behind characters & scrim!) */
+  .res-card-flag-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: var(--res-flag-bg-op, 0.32);
+    border-radius: inherit;
+  }
+  .res-card-flag-bg svg,
+  .res-card-flag-bg img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+  }
+  .res-card-flag-bg[data-fbg-style="fade-top"] {
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.72) 56%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.72) 56%, transparent 100%);
+  }
+  .res-card-flag-bg[data-fbg-style="fade-bottom"] {
+    -webkit-mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.72) 56%, transparent 100%);
+    mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.72) 56%, transparent 100%);
+  }
+  .res-card-flag-bg[data-fbg-style="diagonal"] {
+    -webkit-mask-image: linear-gradient(135deg, #000 0%, rgba(0, 0, 0, 0.68) 54%, transparent 94%);
+    mask-image: linear-gradient(135deg, #000 0%, rgba(0, 0, 0, 0.68) 54%, transparent 94%);
+  }
+  .res-t12-card {
+    position: relative;
+    overflow: hidden;
+  }
+  .res-t12-card .res-card-flag-bg {
+    z-index: 1;
+  }
+  .res-t12-card .res-t12-img {
+    position: absolute;
+    left: auto;
+    right: 0;
+    top: 0;
+    width: 58%;
+    height: auto;
+    min-height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: unset;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
+    transform: translate(calc(var(--char-x, 0px) + var(--p-x, 0px)), calc(var(--char-y, 0px) + var(--p-y, 0px))) scale(calc(var(--char-zoom, 1) * var(--p-zoom, 1))) scaleX(calc(var(--char-flip, 1) * var(--p-flip, 1)));
+    transform-origin: 50% 0%;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .res-t12-card .res-t12-img.loaded {
+    opacity: 0.90;
+  }
+  .res-t12-card::after {
+    z-index: 3;
+  }
+  .res-t12-card .res-t12-rank,
+  .res-t12-card .res-t12-info {
+    z-index: 4;
+  }
+  .res-t12-card .res-team-box {
+    --tbox-cell: 34px;
+    top: 6px;
+    right: 8px;
+    bottom: auto;
+    left: auto;
+    padding: 3px;
+    gap: 3px;
+    border-radius: 7px;
+    z-index: 6;
+    flex-direction: row;
+    flex-wrap: nowrap;
+  }
+  body.preview-mode .res-t12-card {
+    cursor: grab;
+  }
+  body.preview-mode .res-t12-card:hover {
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.7), 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  body.preview-mode .res-t12-card.res-selected {
+    box-shadow: 0 0 0 3px #22d3ee, 0 0 18px rgba(34, 211, 238, 0.45);
+  }
+
   /* Character Render Art inside Card — Unified Lifted Factory Centering + Global & Per-Player Framing */
   .res-char-layer {
     position: absolute;
@@ -691,6 +782,384 @@
     will-change: transform;
   }
   .res-char-img.loaded { display: block; }
+
+  /* Multi-Character Team Layer (KOF 3v3, 2v2 Duos, Tag Teams, Flexible 2..6 Characters!) */
+  .res-team-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .res-team-slot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-width: 0;
+    min-height: 0;
+  }
+  body.preview-mode .res-team-layer .res-team-slot {
+    pointer-events: auto;
+    cursor: grab;
+  }
+  body.preview-mode .res-team-slot:hover {
+    outline: 2px dashed rgba(56, 189, 248, 0.72);
+    outline-offset: -2px;
+  }
+  body.preview-mode .res-team-slot.res-team-selected {
+    outline: 2.5px solid #22d3ee;
+    outline-offset: -2px;
+  }
+  .res-team-img {
+    width: 100%;
+    height: 104%;
+    object-fit: contain;
+    object-position: center 18%;
+    display: none;
+    transform:
+      translate(calc(var(--char-x, 0px) + var(--p-x, 0px) + var(--tc-x, 0px)), calc(var(--char-y, 0px) + var(--p-y, 0px) + var(--tc-y, 0px)))
+      scale(calc(var(--char-zoom, 1) * var(--p-zoom, 1) * var(--tc-zoom, 1)))
+      scaleX(calc(var(--char-flip, 1) * var(--p-flip, 1) * var(--tc-flip, 1)));
+    transform-origin: center 18%;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+    will-change: transform;
+  }
+  .res-team-img.loaded { display: block; }
+
+  /* Layout A: Horizontal Side-by-Side Row (2, 3, 4+ equal clean vertical slices) */
+  .res-team-layer[data-team-layout="row"] {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: max(0px, var(--team-gap, 0px));
+    padding: 0 2px;
+  }
+  .res-team-layer[data-team-layout="row"] .res-team-slot {
+    flex: 1 1 0;
+    height: 100%;
+    overflow: visible;
+    margin-left: min(0px, var(--team-gap, 0px));
+  }
+  .res-team-layer[data-team-layout="row"] .res-team-slot:first-child {
+    margin-left: 0;
+  }
+  .res-team-layer[data-team-layout="row"] .res-team-img {
+    width: 118%;
+    height: 104%;
+    object-fit: contain;
+  }
+
+  /* Layout B: Classic 3v3 Hero Trio / V-Formation (Center anchor prominently forward, teammates flanking!) */
+  .res-team-layer[data-team-layout="trio-hero"] {
+    display: block;
+  }
+  .res-team-layer[data-team-layout="trio-hero"] .res-team-slot {
+    position: absolute;
+    overflow: visible;
+  }
+  /* 2-char diagonal duo hero */
+  .res-team-layer[data-team-layout="trio-hero"][data-team-count="2"] .res-team-slot[data-team-idx="0"] {
+    left: calc(-2% - var(--team-gap, 0px) * 0.4);
+    top: 2%;
+    width: 62%;
+    height: 98%;
+    z-index: 3;
+  }
+  .res-team-layer[data-team-layout="trio-hero"][data-team-count="2"] .res-team-slot[data-team-idx="1"] {
+    right: calc(-2% - var(--team-gap, 0px) * 0.4);
+    top: 6%;
+    width: 60%;
+    height: 94%;
+    z-index: 2;
+  }
+  /* 3-char KOF / MvC3 / DBFZ signature trio: [1]=Left flank, [0]=Center lead, [2]=Right flank */
+  .res-team-layer[data-team-layout="trio-hero"][data-team-count="3"] .res-team-slot[data-team-idx="0"] {
+    left: 16%;
+    top: 0%;
+    width: 68%;
+    height: 100%;
+    z-index: 4;
+  }
+  .res-team-layer[data-team-layout="trio-hero"][data-team-count="3"] .res-team-slot[data-team-idx="1"] {
+    left: calc(-6% - var(--team-gap, 0px) * 0.5);
+    top: 7%;
+    width: 56%;
+    height: 92%;
+    z-index: 2;
+  }
+  .res-team-layer[data-team-layout="trio-hero"][data-team-count="3"] .res-team-slot[data-team-idx="2"] {
+    right: calc(-6% - var(--team-gap, 0px) * 0.5);
+    top: 7%;
+    width: 56%;
+    height: 92%;
+    z-index: 2;
+  }
+  /* Fallback for 4+ chars in trio-hero -> auto clean grid */
+  .res-team-layer[data-team-layout="trio-hero"]:not([data-team-count="2"]):not([data-team-count="3"]) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
+    gap: max(0px, var(--team-gap, 0px));
+  }
+  .res-team-layer[data-team-layout="trio-hero"]:not([data-team-count="2"]):not([data-team-count="3"]) .res-team-slot {
+    position: relative;
+  }
+
+  /* Layout C: Clean Grid (2x2 for 4, 1+2 hero grid for 3, 3x2 for 5-6) */
+  .res-team-layer[data-team-layout="grid"] {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
+    gap: max(2px, var(--team-gap, 2px));
+    padding: 4px 4px 22%;
+  }
+  .res-team-layer[data-team-layout="grid"][data-team-count="3"] .res-team-slot[data-team-idx="0"] {
+    grid-column: 1 / -1;
+  }
+  .res-team-layer[data-team-layout="grid"][data-team-count="5"],
+  .res-team-layer[data-team-layout="grid"][data-team-count="6"] {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .res-team-layer[data-team-layout="grid"] .res-team-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center 14%;
+  }
+
+  /* Layout D: Vertical Stacked Bands (ideal for tall narrow cards) */
+  .res-team-layer[data-team-layout="stack"] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: max(2px, var(--team-gap, 2px));
+    padding-bottom: 18%;
+  }
+  .res-team-layer[data-team-layout="stack"] .res-team-slot {
+    flex: 1 1 0;
+    width: 100%;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .res-team-layer[data-team-layout="stack"] .res-team-slot:last-child {
+    border-bottom: none;
+  }
+  .res-team-layer[data-team-layout="stack"] .res-team-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 16%;
+  }
+
+  /* Compact Tower-Ladder Horizontal Row Team Override */
+  #res-stage[data-layout="tower-ladder"] .res-card .res-char-layer:has(.res-team-layer) {
+    width: 196px;
+  }
+  #res-stage[data-layout="tower-ladder"] .res-card .res-team-layer {
+    display: flex !important;
+    flex-direction: row !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  #res-stage[data-layout="tower-ladder"] .res-card .res-team-slot {
+    position: relative !important;
+    inset: auto !important;
+    width: auto !important;
+    height: 100% !important;
+    flex: 1 1 0 !important;
+  }
+
+  /* =========================================================================
+     ADAPTIVE CHARACTER MINI-BOX ("CUADRADITO DE PERSONAJES" INSIDE EACH CARD)
+     Main character stays big & crisp; extra/team characters sit in an adaptive
+     framed square tray tucked cleanly inside every card (1ST, 2ND-4TH, 5TH-8TH)!
+     ========================================================================= */
+  .res-team-box {
+    --tbox-cell: 52px;
+    --tbox-scale: 1;
+    position: absolute;
+    z-index: 6;
+    display: inline-flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 10px;
+    background: rgba(7, 11, 22, 0.80);
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    pointer-events: none;
+    max-width: calc(100% - 24px);
+  }
+  #res-stage[data-light-card="1"] .res-team-box {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: rgba(15, 23, 42, 0.22);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+  }
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box,
+  .res-champ-spotlight .res-team-box,
+  .res-winner-card .res-team-box,
+  #res-stage[data-layout="top4-quad"] .res-card .res-team-box,
+  #res-stage[data-layout="podium-3"] .res-card .res-team-box {
+    --tbox-cell: 66px;
+  }
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-count="3"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-count="4"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-count="5"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-count="6"] {
+    --tbox-cell: 58px;
+  }
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="4"] .res-team-box,
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="5"] .res-team-box,
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="6"] .res-team-box,
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="7"] .res-team-box,
+  #res-stage[data-layout="podium-5"] .res-card[data-idx="3"] .res-team-box,
+  #res-stage[data-layout="podium-5"] .res-card[data-idx="4"] .res-team-box,
+  #res-stage[data-layout="podium-5"] .res-card[data-idx="5"] .res-team-box,
+  #res-stage[data-layout="podium-5"] .res-card[data-idx="6"] .res-team-box,
+  #res-stage[data-layout="podium-5"] .res-card[data-idx="7"] .res-team-box {
+    --tbox-cell: 44px;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 8px;
+  }
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="4"] .res-team-box[data-box-count="3"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="5"] .res-team-box[data-box-count="3"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="6"] .res-team-box[data-box-count="3"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="7"] .res-team-box[data-box-count="3"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="4"] .res-team-box[data-box-count="4"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="5"] .res-team-box[data-box-count="4"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="6"] .res-team-box[data-box-count="4"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="7"] .res-team-box[data-box-count="4"] {
+    --tbox-cell: 38px;
+  }
+  .res-team-box[data-box-count="4"],
+  .res-team-box[data-box-count="5"],
+  .res-team-box[data-box-count="6"] {
+    display: grid;
+    grid-template-columns: repeat(2, calc(var(--tbox-cell) * var(--tbox-scale)));
+  }
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-count="5"],
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-count="6"] {
+    grid-template-columns: repeat(3, calc(var(--tbox-cell) * var(--tbox-scale)));
+  }
+  .res-team-box[data-box-pos="top-right"] {
+    top: calc(12px + var(--rc-in-t, 0px));
+    right: calc(12px + var(--rc-in-r, 0px));
+  }
+  .res-team-box[data-box-pos="bottom-right"] {
+    bottom: calc(92px + var(--rc-in-b, 0px));
+    right: calc(10px + var(--rc-in-r, 0px));
+  }
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-pos="bottom-right"],
+  .res-champ-spotlight .res-team-box[data-box-pos="bottom-right"] {
+    bottom: calc(114px + var(--rc-in-b, 0px));
+    right: calc(14px + var(--rc-in-r, 0px));
+  }
+  .res-team-box[data-box-pos="top-left"] {
+    top: calc(54px + var(--rc-in-t, 0px));
+    left: calc(12px + var(--rc-in-l, 0px));
+    justify-content: flex-start;
+  }
+  #res-stage[data-layout="champ-left"] .res-card[data-idx="0"] .res-team-box[data-box-pos="top-left"] {
+    top: calc(66px + var(--rc-in-t, 0px));
+  }
+  .res-team-box[data-box-pos="right-strip"] {
+    top: calc(12px + var(--rc-in-t, 0px));
+    right: calc(10px + var(--rc-in-r, 0px));
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  #res-stage:not([data-layout="poster-rows"]) .res-card[data-rank="1"]:has(.res-team-box[data-box-pos="top-right"]) .res-crown,
+  #res-stage:not([data-layout="poster-rows"]) .res-card[data-rank="1"]:has(.res-team-box[data-box-pos="right-strip"]) .res-crown {
+    right: auto;
+    left: calc(114px + var(--rc-in-l, 0px));
+    top: calc(14px + var(--rc-in-t, 0px));
+  }
+  #res-stage[data-layout="poster-rows"] .res-card[data-rank="1"]:has(.res-team-box) .res-crown {
+    display: none !important;
+  }
+  #res-stage[data-layout="tower-ladder"] .res-card .res-team-box {
+    --tbox-cell: 38px;
+    top: 50%;
+    bottom: auto;
+    left: auto;
+    right: 16px;
+    transform: translateY(-50%);
+    flex-direction: row;
+    flex-wrap: nowrap;
+  }
+  .res-tbox-cell {
+    position: relative;
+    width: calc(var(--tbox-cell) * var(--tbox-scale));
+    height: calc(var(--tbox-cell) * var(--tbox-scale));
+    border-radius: 7px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.16), rgba(9, 13, 24, 0.94));
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+  }
+  .res-card[data-rank="1"] .res-tbox-cell,
+  .res-tbox-cell.is-lead {
+    border-color: var(--res-gold, #facc15);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.34);
+  }
+  body.preview-mode .res-tbox-cell {
+    pointer-events: auto;
+    cursor: grab;
+  }
+  body.preview-mode .res-tbox-cell:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55);
+  }
+  body.preview-mode .res-tbox-cell.res-team-selected {
+    border-color: #22d3ee;
+    box-shadow: 0 0 0 2px #22d3ee;
+  }
+  .res-tbox-img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    max-width: none;
+    max-height: none;
+    display: block;
+    transform: translate(var(--tc-x, 0px), var(--tc-y, 0px)) scale(var(--tc-zoom, 1)) scaleX(var(--tc-flip, 1));
+    transform-origin: 50% 10%;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .res-tbox-img.loaded {
+    opacity: 1;
+  }
+  .res-tbox-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: rgba(148, 163, 184, 0.85);
+    border: 1px dashed rgba(148, 163, 184, 0.45);
+    border-radius: 6px;
+  }
 
   .res-hero-avatar {
     position: absolute;
@@ -1210,19 +1679,165 @@
     }, 2600);
   }
 
-  function buildCardHtml(pl, idx, res, isSpotlight = false) {
+  function resolveCardFlagBg(pl, res) {
+    const mode = String(pl?.flagBgMode || 'auto');
+    const active = mode === 'on' || (mode === 'auto' && Boolean(res?.cardFlagBg));
+    if (!active) return null;
+    const code = String(pl?.flagBgCode || pl?.flag || '').trim().toUpperCase();
+    if (!code) return null;
+    const entry = FLAGS_MAP[code];
+    if (!entry) return null;
+    const rawOp = (typeof pl?.flagBgOpacity === 'number' && pl.flagBgOpacity >= 0)
+      ? pl.flagBgOpacity
+      : Number(res?.cardFlagBgOpacity ?? 32);
+    const opacity = Math.max(5, Math.min(100, Number.isFinite(rawOp) ? rawOp : 32));
+    const style = String(res?.cardFlagBgStyle || 'cover');
+    return { code, entry, opacity, style };
+  }
+
+  function buildFlagBgLayerHtml(pl, res) {
+    const fbg = resolveCardFlagBg(pl, res);
+    if (!fbg) return '';
+    // Preserve true 3:2 flag proportions inside tall/wide cards via xMidYMid slice!
+    const svgCover = String(fbg.entry.svg || '').replace(/preserveAspectRatio="none"/gi, 'preserveAspectRatio="xMidYMid slice"');
+    return `<div class="res-card-flag-bg" data-fbg-style="${escHtml(fbg.style)}" style="--res-flag-bg-op:${(fbg.opacity / 100).toFixed(2)}">${svgCover}</div>`;
+  }
+
+  function resolvePlayerTeamChars(pl, res) {
+    const raw = Array.isArray(pl?.teamChars) ? pl.teamChars : [];
+    const game = res.game || 'tekken8';
+    const pack = res.pack || defaultPackForResGame(game);
+    const out = [];
+    if (raw.length) {
+      for (let k = 0; k < raw.length; k++) {
+        const it = raw[k];
+        if (!it || typeof it !== 'object') continue;
+        const customSrc = resolveMediaSrc(it.imageUrl || '');
+        const charName = String(it.character || '').trim();
+        const src = customSrc || (charName ? buildCharRenderUrl(game, pack, charName) : '');
+        if (!src && !charName) continue;
+        out.push({
+          idx: k,
+          origIdx: k,
+          id: String(it.id || `tc-${k}`),
+          character: charName,
+          imageUrl: customSrc,
+          src,
+          zoom: Math.max(30, Math.min(360, Number(it.zoom ?? 100))),
+          x: Math.max(-400, Math.min(400, Number(it.x ?? 0))),
+          y: Math.max(-400, Math.min(400, Number(it.y ?? 0))),
+          flip: Boolean(it.flip)
+        });
+      }
+      return out;
+    }
+    const secs = Array.isArray(pl?.secondaryChars) ? pl.secondaryChars.map(s => String(s || '').trim()).filter(Boolean) : [];
+    if (secs.length) {
+      const mainChar = String(pl?.character || '').trim();
+      const names = mainChar ? [mainChar, ...secs] : secs;
+      names.slice(0, 6).forEach((cn, k) => {
+        out.push({
+          idx: k,
+          origIdx: -1,
+          id: `sec-${k}`,
+          character: cn,
+          imageUrl: '',
+          src: buildCharRenderUrl(game, pack, cn),
+          zoom: 100,
+          x: 0,
+          y: 0,
+          flip: false
+        });
+      });
+    }
+    return out;
+  }
+
+  function isMiniBoxTeamLayout(lay) {
+    return lay === 'mini-box' || lay === 'mini-box-all';
+  }
+
+  function resolveEffectiveTeamLayout(count, idx, effLayout, pl, res, isSpotlight = false) {
+    const pref = (pl?.teamLayout && pl.teamLayout !== 'auto')
+      ? pl.teamLayout
+      : ((res?.teamLayout && res.teamLayout !== 'auto') ? res.teamLayout : 'auto');
+    if (pref === 'auto') return 'mini-box';
+    return pref;
+  }
+
+  function resolveEffectiveTeamGap(pl, res) {
+    const v = (pl?.teamGap !== null && pl?.teamGap !== undefined && pl?.teamGap !== '')
+      ? Number(pl.teamGap)
+      : Number(res?.teamGap ?? 0);
+    return Math.max(-40, Math.min(40, Number.isFinite(v) ? v : 0));
+  }
+
+  function resolveTeamBoxItems(teamChars, effTeamLayout) {
+    if (!Array.isArray(teamChars) || !teamChars.length) return [];
+    if (effTeamLayout === 'mini-box-all') return teamChars;
+    return teamChars.length >= 2 ? teamChars.slice(1) : [];
+  }
+
+  function buildTeamMiniBoxHtml(teamChars, effTeamLayout, res, cardIdx) {
+    const items = resolveTeamBoxItems(teamChars, effTeamLayout);
+    if (!items.length) return '';
+    const boxPos = ['top-right', 'bottom-right', 'top-left', 'right-strip'].includes(res?.teamBoxPos)
+      ? res.teamBoxPos
+      : 'top-right';
+    const boxScale = Math.max(65, Math.min(150, Number(res?.teamBoxScale ?? 100))) / 100;
+    const isAll = effTeamLayout === 'mini-box-all';
+    const cellsHtml = items.map((tc, j) => {
+      const k = tc.origIdx >= 0 ? tc.origIdx : tc.idx;
+      const selCls = (tc.origIdx >= 0 && selectedIdx === cardIdx && selectedTeamIdx === k) ? ' res-team-selected' : '';
+      const leadCls = (isAll && j === 0) ? ' is-lead' : '';
+      const dataAttr = tc.origIdx >= 0 ? `data-team-idx="${k}"` : '';
+      return `
+        <div class="res-tbox-cell${leadCls}${selCls}" ${dataAttr} title="${escHtml(tc.character)}" style="--tc-zoom:${(tc.zoom / 100).toFixed(2)};--tc-x:${tc.x}px;--tc-y:${tc.y}px;--tc-flip:${tc.flip ? '-1' : '1'}">
+          ${tc.src ? `<img class="res-tbox-img" data-char-src="${escHtml(tc.src)}" alt="${escHtml(tc.character)}" crossorigin="anonymous" />` : `<div class="res-tbox-placeholder">${escHtml((tc.character || '?').slice(0, 3).toUpperCase())}</div>`}
+        </div>`;
+    }).join('');
+    return `<div class="res-team-box" data-box-pos="${escHtml(boxPos)}" data-box-count="${items.length}" style="--tbox-scale:${boxScale.toFixed(2)}">${cellsHtml}</div>`;
+  }
+
+  function buildTeamLayerHtml(teamChars, effTeamLayout, teamGap, cardIdx) {
+    const slotsHtml = teamChars.map((tc, k) => {
+      const tIdx = tc.origIdx >= 0 ? tc.origIdx : k;
+      const selCls = (selectedIdx === cardIdx && selectedTeamIdx === tIdx) ? ' res-team-selected' : '';
+      return `
+        <div class="res-team-slot${selCls}" data-team-idx="${tIdx}" style="--tc-zoom:${(tc.zoom / 100).toFixed(2)};--tc-x:${tc.x}px;--tc-y:${tc.y}px;--tc-flip:${tc.flip ? '-1' : '1'}">
+          ${tc.src ? `<img class="res-team-img" data-char-src="${escHtml(tc.src)}" alt="${escHtml(tc.character)}" crossorigin="anonymous" />` : ''}
+        </div>`;
+    }).join('');
+    return `<div class="res-team-layer" data-team-layout="${escHtml(effTeamLayout)}" data-team-count="${teamChars.length}" style="--team-gap:${teamGap}px">${slotsHtml}</div>`;
+  }
+
+  let selectedTeamIdx = -1;
+
+  function buildCardHtml(pl, idx, res, isSpotlight = false, effLayout = 'champ-left') {
     const rank = Number(pl.place || (idx + 1));
     const flags = resolveFlags(pl, res);
     const flagsHtml = flags.map(f => `<span class="res-flag">${f.svg}</span>`).join('');
+    const flagBgHtml = buildFlagBgLayerHtml(pl, res);
     const sponsor = res.showSponsor !== false && pl.sponsor ? escHtml(pl.sponsor) : '';
     const rawSeed = String(pl.seed ?? '').trim().replace(/^seed\s*/i, '').replace(/^#/, '');
     const seedNum = Number(rawSeed);
     const seedLabel = (res.showSeed !== false && Number.isInteger(seedNum) && seedNum >= 1) ? `SEED #${seedNum}` : '';
-    const charName = res.showCharName !== false && pl.character ? escHtml(pl.character) : '';
+    const teamChars = resolvePlayerTeamChars(pl, res);
+    const hasTeamData = res.avatarMode !== 'avatar-only' && (teamChars.length >= 2 || (teamChars.length === 1 && Boolean(teamChars[0].imageUrl)));
+    const effTeamLayout = hasTeamData ? resolveEffectiveTeamLayout(teamChars.length, idx, effLayout, pl, res, isSpotlight) : 'mini-box';
+    const useMiniBox = hasTeamData && isMiniBoxTeamLayout(effTeamLayout);
+    const useSplitTeam = hasTeamData && !useMiniBox;
+    const teamBoxHtml = useMiniBox ? buildTeamMiniBoxHtml(teamChars, effTeamLayout, res, isSpotlight ? 0 : idx) : '';
+    const teamNamesList = teamChars.map(tc => tc.character).filter(Boolean);
+    const charName = res.showCharName !== false
+      ? (teamNamesList.length >= 2 ? escHtml(teamNamesList.join(' · ')) : (pl.character ? escHtml(pl.character) : (teamNamesList[0] ? escHtml(teamNamesList[0]) : '')))
+      : '';
     const handle = res.showHandles !== false && pl.handle ? escHtml(pl.handle) : '';
     const avUrl = resolveMediaSrc(pl.avatar);
     const avMode = res.avatarMode || 'badge';
-    const charUrl = avMode === 'avatar-only' ? '' : buildCharRenderUrl(res.game || 'tekken8', res.pack || defaultPackForResGame(res.game), pl.character);
+    const primaryCharSrc = (useMiniBox && teamChars[0]?.src) ? teamChars[0].src : buildCharRenderUrl(res.game || 'tekken8', res.pack || defaultPackForResGame(res.game), pl.character);
+    const charUrl = (avMode === 'avatar-only' || useSplitTeam) ? '' : primaryCharSrc;
+    const teamGap = useSplitTeam ? resolveEffectiveTeamGap(pl, res) : 0;
     const cls = isSpotlight ? 'res-champ-spotlight res-anim-item' : 'res-card res-anim-item';
     const pz = (Number(pl.charZoom ?? 100) / 100).toFixed(2);
     const px = `${Number(pl.charX ?? 0)}px`;
@@ -1235,15 +1850,19 @@
 
     return `
       <article class="${cls}${selCls}" ${dataAttrs}>
+        ${flagBgHtml}
         <div class="res-char-layer">
-          ${charUrl ? `<img class="res-char-img" data-char-src="${escHtml(charUrl)}" alt="" crossorigin="anonymous" />` : ''}
+          ${useSplitTeam
+            ? buildTeamLayerHtml(teamChars, effTeamLayout, teamGap, isSpotlight ? 0 : idx)
+            : (charUrl ? `<img class="res-char-img" data-char-src="${escHtml(charUrl)}" alt="" crossorigin="anonymous" />` : '')}
         </div>
         <div class="res-hero-avatar" data-hero-av="${escHtml(avUrl)}">
           ${avUrl ? `<img src="${escHtml(avUrl)}" alt="" crossorigin="anonymous" />` : ''}
         </div>
         <div class="res-scrim"></div>
         <div class="res-sheen"></div>
-        <div class="res-drag-badge">✋ Drag · Wheel Zoom</div>
+        ${teamBoxHtml}
+        <div class="res-drag-badge">${hasTeamData ? '✋ Drag Any Fighter · Wheel Zoom' : '✋ Drag · Wheel Zoom'}</div>
         <div class="res-rank-badge">${isSpotlight ? '🏆 CHAMPION' : ordinal(rank)}</div>
         <div class="res-crown">👑</div>
         <div class="res-info">
@@ -1261,7 +1880,7 @@
             </div>
             ${(idx === 0 && (res.qualifyBadge || '').trim()) ? `<div class="res-qualify-pill active">★ ${escHtml(res.qualifyBadge.trim())}</div>` : ''}
             <div class="res-sub-row">
-              <span class="res-char-name">${charName}${Array.isArray(pl.secondaryChars) && pl.secondaryChars.filter(Boolean).length ? `<span class="res-sec-chars">${pl.secondaryChars.filter(Boolean).slice(0, 2).map(sc => `<span class="res-sec-chip">+ ${escHtml(sc)}</span>`).join('')}</span>` : ''}</span>
+              <span class="res-char-name">${charName}${(!hasTeamData && Array.isArray(pl.secondaryChars) && pl.secondaryChars.filter(Boolean).length) ? `<span class="res-sec-chars">${pl.secondaryChars.filter(Boolean).slice(0, 2).map(sc => `<span class="res-sec-chip">+ ${escHtml(sc)}</span>`).join('')}</span>` : ''}</span>
               <span class="res-handle">${handle}</span>
             </div>
           </div>
@@ -1273,18 +1892,30 @@
     const rank = Number(pl?.place || (wIdx + 1));
     const flags = resolveFlags(pl || {}, res);
     const flagsHtml = flags.map(f => `<span class="res-flag">${f.svg}</span>`).join('');
+    const flagBgHtml = buildFlagBgLayerHtml(pl || {}, res);
     const sponsor = res.showSponsor !== false && pl?.sponsor ? escHtml(pl.sponsor) : '';
     const rawSeed = String(pl?.seed ?? '').trim().replace(/^seed\s*/i, '').replace(/^#/, '');
     const seedNum = Number(rawSeed);
     const seedLabel = (res.showSeed !== false && Number.isInteger(seedNum) && seedNum >= 1) ? `SEED #${seedNum}` : '';
-    const charName = res.showCharName !== false && pl?.character ? escHtml(pl.character) : '';
+    const teamChars = resolvePlayerTeamChars(pl || {}, res);
+    const customArtUrl = resolveMediaSrc(res.winnerCustomImage);
+    const hasTeamData = !customArtUrl && res.avatarMode !== 'avatar-only' && (teamChars.length >= 2 || (teamChars.length === 1 && Boolean(teamChars[0].imageUrl)));
+    const effTeamLayout = hasTeamData ? resolveEffectiveTeamLayout(teamChars.length, wIdx, 'winner-1p', pl, res, true) : 'mini-box';
+    const useMiniBox = hasTeamData && isMiniBoxTeamLayout(effTeamLayout);
+    const useSplitTeam = hasTeamData && !useMiniBox;
+    const teamBoxHtml = useMiniBox ? buildTeamMiniBoxHtml(teamChars, effTeamLayout, res, wIdx) : '';
+    const teamNamesList = teamChars.map(tc => tc.character).filter(Boolean);
+    const charName = res.showCharName !== false
+      ? (teamNamesList.length >= 2 ? escHtml(teamNamesList.join(' · ')) : (pl?.character ? escHtml(pl.character) : (teamNamesList[0] ? escHtml(teamNamesList[0]) : '')))
+      : '';
     const handle = res.showHandles !== false && pl?.handle ? escHtml(pl.handle) : '';
     const avUrl = resolveMediaSrc(pl?.avatar);
     const avMode = res.avatarMode || 'badge';
-    const customArtUrl = resolveMediaSrc(res.winnerCustomImage);
+    const primaryCharSrc = (useMiniBox && teamChars[0]?.src) ? teamChars[0].src : buildCharRenderUrl(res.game || 'tekken8', res.pack || defaultPackForResGame(res.game), pl?.character);
     const charUrl = customArtUrl
       ? customArtUrl
-      : (avMode === 'avatar-only' ? '' : buildCharRenderUrl(res.game || 'tekken8', res.pack || defaultPackForResGame(res.game), pl?.character));
+      : ((avMode === 'avatar-only' || useSplitTeam) ? '' : primaryCharSrc);
+    const teamGap = useSplitTeam ? resolveEffectiveTeamGap(pl, res) : 0;
     const pz = (Number(pl?.charZoom ?? 100) / 100).toFixed(2);
     const px = `${Number(pl?.charX ?? 0)}px`;
     const py = `${Number(pl?.charY ?? 0)}px`;
@@ -1294,13 +1925,15 @@
     const badgeText = String(res.winnerBadge !== undefined ? res.winnerBadge : 'TOURNAMENT CHAMPION').trim();
     const taglineText = String(res.winnerTagline || '').trim();
     const qualifyText = String(res.qualifyBadge || '').trim();
-    const secChars = Array.isArray(pl?.secondaryChars) ? pl.secondaryChars.filter(Boolean).slice(0, 3) : [];
+    const secChars = !hasTeamData && Array.isArray(pl?.secondaryChars) ? pl.secondaryChars.filter(Boolean).slice(0, 3) : [];
     const rankOrd = ordinal(rank);
     return `
       <article class="${cardCls}" data-idx="${wIdx}" data-rank="${rank}" style="--stagger-idx:0;--p-zoom:${pz};--p-x:${px};--p-y:${py};--p-flip:${pf}">
+        ${flagBgHtml}
         <div class="res-win-watermark">${escHtml(rankOrd)}</div>
         <div class="res-win-aura"></div>
         <div class="res-sheen"></div>
+        ${teamBoxHtml}
         <div class="res-drag-badge">✋ Drag / Wheel</div>
 
         <div class="res-win-copy">
@@ -1333,7 +1966,9 @@
         </div>
 
         <div class="res-win-art-stage">
-          <img class="res-char-img" alt="" crossorigin="anonymous" data-char-src="${escHtml(charUrl)}" />
+          ${useSplitTeam
+            ? buildTeamLayerHtml(teamChars, effTeamLayout, teamGap, wIdx)
+            : `<img class="res-char-img" alt="" crossorigin="anonymous" data-char-src="${escHtml(charUrl)}" />`}
           <div class="res-hero-avatar" data-hero-av="${escHtml(avUrl)}">${avUrl ? `<img src="${escHtml(avUrl)}" alt="" crossorigin="anonymous" />` : ''}</div>
         </div>
         <div class="res-win-scrim"></div>
@@ -1342,23 +1977,50 @@
 
   function hydrateCardImages(res) {
     const avMode = res.avatarMode || 'badge';
-    $('res-body').querySelectorAll('.res-card, .res-champ-spotlight, .res-winner-card').forEach(card => {
-      const charImg = card.querySelector('.res-char-img');
+    const syncMiniBoxVisibility = (card) => {
+      card.querySelectorAll('.res-team-box').forEach(box => {
+        const cells = Array.from(box.querySelectorAll('.res-tbox-cell'));
+        const visibleCount = cells.filter(c => c.style.display !== 'none').length;
+        box.style.display = visibleCount > 0 ? '' : 'none';
+      });
+    };
+    $('res-stage').querySelectorAll('.res-card, .res-champ-spotlight, .res-winner-card, .res-t12-card').forEach(card => {
+      const charImgs = Array.from(card.querySelectorAll('.res-char-img, .res-team-img, .res-tbox-img, .res-t12-img'));
       const heroAv = card.querySelector('.res-hero-avatar');
       const badgeAv = card.querySelector('.res-av-badge');
       const hasAv = Boolean(heroAv?.dataset.heroAv);
       const syncAv = () => {
-        const hasChar = Boolean(charImg && charImg.classList.contains('loaded'));
+        const hasChar = charImgs.some(im => im.classList.contains('loaded'));
         const showHero = hasAv && (avMode === 'avatar-only' || (avMode === 'fallback' && !hasChar));
         const showBadge = hasAv && !showHero && (avMode === 'badge' || avMode === 'fallback');
         heroAv?.classList.toggle('active', showHero);
         badgeAv?.classList.toggle('active', showBadge);
       };
-      if (charImg && charImg.dataset.charSrc) {
-        charImg.onload = () => { charImg.classList.add('loaded'); syncAv(); };
-        charImg.onerror = () => { charImg.classList.remove('loaded'); syncAv(); };
-        charImg.src = charImg.dataset.charSrc;
-      }
+      charImgs.forEach(img => {
+        if (img.dataset.charSrc) {
+          img.onload = () => {
+            img.classList.add('loaded');
+            img.style.display = '';
+            const cell = img.closest('.res-tbox-cell');
+            if (cell) cell.style.display = '';
+            syncMiniBoxVisibility(card);
+            syncAv();
+          };
+          img.onerror = () => {
+            img.classList.remove('loaded');
+            img.style.display = 'none';
+            const cell = img.closest('.res-tbox-cell');
+            if (cell) cell.style.display = 'none';
+            syncMiniBoxVisibility(card);
+            syncAv();
+          };
+          img.src = img.dataset.charSrc;
+        } else if (img.classList.contains('res-tbox-img')) {
+          const cell = img.closest('.res-tbox-cell');
+          if (cell) cell.style.display = 'none';
+        }
+      });
+      syncMiniBoxVisibility(card);
       syncAv();
     });
   }
@@ -1517,7 +2179,7 @@
     const placements = Array.isArray(res.placements) && res.placements.length ? res.placements : [];
     const wIdx = Math.max(0, Math.min(7, Number(res.winnerPlayerIdx ?? 0) || 0));
     const cardsSig = JSON.stringify({
-      lay: effLayout === 'winner-1p' ? 'winner-1p' : 'multi',
+      lay: effLayout,
       wIdx: effLayout === 'winner-1p' ? wIdx : -1,
       wComp: effLayout === 'winner-1p' ? effWinnerComp : '',
       wBadge: effLayout === 'winner-1p' ? (res.winnerBadge ?? 'TOURNAMENT CHAMPION') : '',
@@ -1526,11 +2188,16 @@
       g: res.game, p: res.pack, av: Number(currentState?.vs?.assetVersion || 0), fm: res.flagMode, sf: res.showFlags,
       am: res.avatarMode, sp: res.showSponsor, ss: res.showSeed !== false, sc: res.showCharName, sh: res.showHandles,
       t12: showTop12, qb: res.qualifyBadge || '',
+      fbg: Boolean(res.cardFlagBg), fbgs: res.cardFlagBgStyle || 'cover',
+      tl: res.teamLayout || 'auto', tbp: res.teamBoxPos || 'top-right',
       pl: placements.slice(0, 12).map(x => ({
         place: x.place, name: x.name, sponsor: x.sponsor, flag: x.flag,
         region: x.region, seed: x.seed || '', character: x.character,
         sec: Array.isArray(x.secondaryChars) ? x.secondaryChars : [],
-        avatar: x.avatar, handle: x.handle
+        avatar: x.avatar, handle: x.handle,
+        fbm: x.flagBgMode || 'auto', fbc: x.flagBgCode || '',
+        tl: x.teamLayout || 'auto',
+        tc: Array.isArray(x.teamChars) ? x.teamChars.map(c => [c?.character || '', c?.imageUrl || '']) : []
       }))
     });
     if (cardsSig !== lastRenderedCardsSig) {
@@ -1540,34 +2207,48 @@
         const wPlayer = placements[wIdx] || placements[0] || { place: wIdx + 1, name: `PLAYER ${wIdx + 1}` };
         bodyEl.innerHTML = buildWinnerShowcaseHtml(wPlayer, wIdx, res, effWinnerComp);
       } else {
-        const cardsHtml = placements.slice(0, 8).map((pl, idx) => buildCardHtml(pl, idx, res, false)).join('');
-        const spotHtml = placements[0] ? buildCardHtml(placements[0], 0, res, true) : '';
+        const cardsHtml = placements.slice(0, 8).map((pl, idx) => buildCardHtml(pl, idx, res, false, effLayout)).join('');
+        const spotHtml = placements[0] ? buildCardHtml(placements[0], 0, res, true, effLayout) : '';
         bodyEl.innerHTML = cardsHtml + spotHtml;
       }
-      hydrateCardImages(res);
-
-      // Render optional Top 12 strip (4x 9th-place cards)
+      // Render optional Top 12 strip (4x 9th-place cards — full framing, drag, zoom, flag bg & mini-box support!)
       const t12Host = $('res-top12-strip');
       if (t12Host) {
         const extra = placements.slice(8, 12);
         t12Host.innerHTML = extra.map((pl, j) => {
+          const realIdx = 8 + j;
           const flags = resolveFlags(pl, res).map(f => `<span class="res-flag" style="width:20px;height:13px;">${f.svg}</span>`).join('');
-          const charUrl = buildCharRenderUrl(res.game || 'tekken8', res.pack || defaultPackForResGame(res.game), pl.character);
+          const fbgHtml = buildFlagBgLayerHtml(pl, res);
+          const tChars = resolvePlayerTeamChars(pl, res);
+          const hasTeam = res.avatarMode !== 'avatar-only' && (tChars.length >= 2 || (tChars.length === 1 && Boolean(tChars[0].imageUrl)));
+          const effTL = hasTeam ? resolveEffectiveTeamLayout(tChars.length, realIdx, effLayout, pl, res, false) : 'mini-box';
+          const tBoxHtml = hasTeam ? buildTeamMiniBoxHtml(tChars, isMiniBoxTeamLayout(effTL) ? effTL : 'mini-box', res, realIdx) : '';
+          const charUrl = tChars[0]?.src || buildCharRenderUrl(res.game || 'tekken8', res.pack || defaultPackForResGame(res.game), pl.character);
           const avUrl = resolveMediaSrc(pl.avatar);
           const imgSrc = (res.avatarMode === 'avatar-only' ? avUrl : (charUrl || avUrl)) || '';
           const sd = (res.showSeed !== false && Number(pl.seed) >= 1) ? `<span class="res-seed-pill" style="font-size:10px;padding:0 5px;">#${Number(pl.seed)}</span>` : '';
+          const charTxt = tChars.length >= 2 ? tChars.map(c => c.character).filter(Boolean).join(' · ') : pl.character;
+          const pz = (Number(pl.charZoom ?? 100) / 100).toFixed(2);
+          const px = `${Number(pl.charX ?? 0)}px`;
+          const py = `${Number(pl.charY ?? 0)}px`;
+          const pf = pl.charFlip ? '-1' : '1';
+          const selCls = (isPreview && selectedIdx === realIdx) ? ' res-selected' : '';
+          const rk = ordinal(Number(pl.place || 9));
           return `
-            <article class="res-t12-card">
-              ${imgSrc ? `<img class="res-t12-img" src="${escHtml(imgSrc)}" alt="" crossorigin="anonymous" />` : ''}
-              <span class="res-t12-rank">9TH</span>
+            <article class="res-t12-card${selCls}" data-idx="${realIdx}" data-t12-idx="${realIdx}" data-rank="${Number(pl.place || 9)}" style="--p-zoom:${pz};--p-x:${px};--p-y:${py};--p-flip:${pf}">
+              ${fbgHtml}
+              ${imgSrc ? `<img class="res-t12-img" data-char-src="${escHtml(imgSrc)}" alt="" crossorigin="anonymous" />` : ''}
+              ${tBoxHtml}
+              <span class="res-t12-rank">${rk}</span>
               <div class="res-t12-info">
                 <div class="res-t12-top">${flags}${pl.sponsor ? `<span>${escHtml(pl.sponsor)}</span>` : ''}${sd}</div>
                 <div class="res-t12-name">${escHtml(pl.name || `PLAYER ${9 + j}`)}</div>
-                <div class="res-t12-char">${escHtml([pl.character, pl.handle].filter(Boolean).join(' · '))}</div>
+                <div class="res-t12-char">${escHtml([charTxt, pl.handle].filter(Boolean).join(' · '))}</div>
               </div>
             </article>`;
         }).join('');
       }
+      hydrateCardImages(res);
     }
 
     // Render Top 8 Bracket OR Top 8 Matchup views via shared top8-engine.js
@@ -1584,8 +2265,8 @@
       }
     }
 
-    // Update per-player image framing CSS variables in-place at 60fps (no image reload!)
-    $('res-body').querySelectorAll('[data-idx]').forEach(card => {
+    // Update per-player image framing, card flag opacity & individual team character CSS vars in-place at 60fps across ALL 12 cards!
+    $('res-stage').querySelectorAll('[data-idx]').forEach(card => {
       const i = Number(card.dataset.idx);
       const pl = placements[i] || {};
       card.style.setProperty('--p-zoom', (Number(pl.charZoom ?? 100) / 100).toFixed(2));
@@ -1593,6 +2274,31 @@
       card.style.setProperty('--p-y', `${Number(pl.charY ?? 0)}px`);
       card.style.setProperty('--p-flip', pl.charFlip ? '-1' : '1');
       card.classList.toggle('res-selected', isPreview && selectedIdx === i);
+      const fbgEl = card.querySelector('.res-card-flag-bg');
+      const fbgInfo = resolveCardFlagBg(pl, res);
+      if (fbgEl && fbgInfo) {
+        fbgEl.style.setProperty('--res-flag-bg-op', (fbgInfo.opacity / 100).toFixed(2));
+      }
+      const teamLayer = card.querySelector('.res-team-layer');
+      const teamBox = card.querySelector('.res-team-box');
+      if (teamLayer || teamBox) {
+        const tChars = resolvePlayerTeamChars(pl, res);
+        if (teamLayer) teamLayer.style.setProperty('--team-gap', `${resolveEffectiveTeamGap(pl, res)}px`);
+        if (teamBox) {
+          const bs = Math.max(65, Math.min(150, Number(res.teamBoxScale ?? 100))) / 100;
+          teamBox.style.setProperty('--tbox-scale', bs.toFixed(2));
+        }
+        card.querySelectorAll('.res-team-slot[data-team-idx], .res-tbox-cell[data-team-idx]').forEach(slotEl => {
+          const k = Number(slotEl.dataset.teamIdx);
+          const tc = tChars.find(item => item.origIdx === k) || tChars[k];
+          if (!tc) return;
+          slotEl.style.setProperty('--tc-zoom', (tc.zoom / 100).toFixed(2));
+          slotEl.style.setProperty('--tc-x', `${tc.x}px`);
+          slotEl.style.setProperty('--tc-y', `${tc.y}px`);
+          slotEl.style.setProperty('--tc-flip', tc.flip ? '-1' : '1');
+          slotEl.classList.toggle('res-team-selected', isPreview && selectedIdx === i && selectedTeamIdx === k);
+        });
+      }
     });
     rescalePreview();
 
@@ -1636,15 +2342,224 @@
       im.src = src;
     });
   }
-  async function loadSvgAsImg(svg) {
+  async function loadSvgAsImg(svg, targetW = 600, targetH = 400) {
     if (!svg) return null;
     const imgMatch = String(svg).match(/<img[^>]+src="([^"]+)"/i);
     if (imgMatch && imgMatch[1]) return loadImg(imgMatch[1]);
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    let s = String(svg).trim();
+    if (/^<svg\b/i.test(s)) {
+      const openTag = s.match(/^<svg[^>]*>/i)?.[0] || '';
+      if (!/\bxmlns=/i.test(openTag)) {
+        s = s.replace(/^<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      if (!/\bwidth=/i.test(openTag)) {
+        s = s.replace(/^<svg\b/i, `<svg width="${targetW}" height="${targetH}"`);
+      }
+    }
+    const blob = new Blob([s], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const im = await loadImg(url);
     URL.revokeObjectURL(url);
     return im;
+  }
+
+  async function drawCardFlagBgCanvas(ctx, pl, res, rect) {
+    const fbg = resolveCardFlagBg(pl, res);
+    if (!fbg) return;
+    const svgFixed = String(fbg.entry.svg || '').replace(/preserveAspectRatio="none"/gi, 'preserveAspectRatio="xMidYMid slice"');
+    const fim = await loadSvgAsImg(svgFixed, 900, 600);
+    if (!fim || !fim.naturalWidth || !fim.naturalHeight) return;
+    // Offscreen compositing so fade masks affect ONLY the flag layer (never erasing card background!)
+    const off = document.createElement('canvas');
+    off.width = Math.max(1, Math.round(rect.w));
+    off.height = Math.max(1, Math.round(rect.h));
+    const octx = off.getContext('2d');
+    const sc = Math.max(off.width / fim.naturalWidth, off.height / fim.naturalHeight);
+    const dw = fim.naturalWidth * sc;
+    const dh = fim.naturalHeight * sc;
+    octx.drawImage(fim, (off.width - dw) / 2, (off.height - dh) / 2, dw, dh);
+    if (fbg.style && fbg.style !== 'cover') {
+      octx.globalCompositeOperation = 'destination-in';
+      let mg;
+      if (fbg.style === 'fade-top') {
+        mg = octx.createLinearGradient(0, 0, 0, off.height);
+        mg.addColorStop(0, 'rgba(0,0,0,1)');
+        mg.addColorStop(0.56, 'rgba(0,0,0,0.72)');
+        mg.addColorStop(1, 'rgba(0,0,0,0)');
+      } else if (fbg.style === 'fade-bottom') {
+        mg = octx.createLinearGradient(0, off.height, 0, 0);
+        mg.addColorStop(0, 'rgba(0,0,0,1)');
+        mg.addColorStop(0.56, 'rgba(0,0,0,0.72)');
+        mg.addColorStop(1, 'rgba(0,0,0,0)');
+      } else {
+        mg = octx.createLinearGradient(0, 0, off.width, off.height);
+        mg.addColorStop(0, 'rgba(0,0,0,1)');
+        mg.addColorStop(0.54, 'rgba(0,0,0,0.68)');
+        mg.addColorStop(0.94, 'rgba(0,0,0,0)');
+      }
+      octx.fillStyle = mg;
+      octx.fillRect(0, 0, off.width, off.height);
+    }
+    ctx.save();
+    ctx.globalAlpha = fbg.opacity / 100;
+    ctx.drawImage(off, rect.x, rect.y, rect.w, rect.h);
+    ctx.restore();
+  }
+
+  async function drawTeamCharsCanvas(ctx, teamChars, effTeamLayout, teamGap, rect, gZoom, gX, gY, gFlip, pZoom, pX, pY, pFlip) {
+    const imgs = await Promise.all(teamChars.map(tc => loadImg(tc.src)));
+    const count = teamChars.length;
+    const slots = [];
+    const posGap = Math.max(0, teamGap);
+    if (effTeamLayout === 'trio-hero' && count === 3) {
+      // Draw flanking teammates behind, center lead in front!
+      const ox = teamGap * 0.5;
+      slots.push({ idx: 1, x: rect.x - rect.w * 0.06 - ox, y: rect.y + rect.h * 0.07, w: rect.w * 0.56, h: rect.h * 0.92, cover: false });
+      slots.push({ idx: 2, x: rect.x + rect.w * 0.50 + ox, y: rect.y + rect.h * 0.07, w: rect.w * 0.56, h: rect.h * 0.92, cover: false });
+      slots.push({ idx: 0, x: rect.x + rect.w * 0.16, y: rect.y, w: rect.w * 0.68, h: rect.h, cover: false });
+    } else if (effTeamLayout === 'trio-hero' && count === 2) {
+      const ox = teamGap * 0.4;
+      slots.push({ idx: 1, x: rect.x + rect.w * 0.42 + ox, y: rect.y + rect.h * 0.06, w: rect.w * 0.60, h: rect.h * 0.94, cover: false });
+      slots.push({ idx: 0, x: rect.x - rect.w * 0.02 - ox, y: rect.y + rect.h * 0.02, w: rect.w * 0.62, h: rect.h * 0.98, cover: false });
+    } else if (effTeamLayout === 'grid') {
+      const cols = count >= 5 ? 3 : 2;
+      const rows = count === 3 ? 2 : Math.ceil(count / cols);
+      const usableH = rect.h * 0.78;
+      const cellH = (usableH - posGap * (rows - 1)) / rows;
+      const cellW = (rect.w - posGap * (cols - 1)) / cols;
+      for (let k = 0; k < count; k++) {
+        if (count === 3 && k === 0) {
+          slots.push({ idx: 0, x: rect.x, y: rect.y + 4, w: rect.w, h: cellH, cover: false });
+        } else {
+          const adj = count === 3 ? k + 1 : k;
+          const col = adj % cols;
+          const row = Math.floor(adj / cols);
+          slots.push({ idx: k, x: rect.x + col * (cellW + posGap), y: rect.y + 4 + row * (cellH + posGap), w: cellW, h: cellH, cover: false });
+        }
+      }
+    } else if (effTeamLayout === 'stack') {
+      const usableH = rect.h * 0.82;
+      const bandH = (usableH - posGap * (count - 1)) / count;
+      for (let k = 0; k < count; k++) {
+        slots.push({ idx: k, x: rect.x, y: rect.y + k * (bandH + posGap), w: rect.w, h: bandH, cover: true });
+      }
+    } else {
+      // Horizontal side-by-side row
+      const effGap = teamGap;
+      const slotW = (rect.w - effGap * (count - 1)) / count;
+      for (let k = 0; k < count; k++) {
+        slots.push({ idx: k, x: rect.x + k * (slotW + effGap), y: rect.y, w: slotW, h: rect.h, cover: false });
+      }
+    }
+
+    for (const s of slots) {
+      const tc = teamChars[s.idx];
+      const im = imgs[s.idx];
+      if (!tc || !im || !im.naturalWidth || !im.naturalHeight) continue;
+      const totZoom = gZoom * pZoom * (tc.zoom / 100);
+      const totFlip = gFlip * pFlip * (tc.flip ? -1 : 1);
+      const scaleFn = s.cover ? Math.max : Math.min;
+      const sw = effTeamLayout === 'row' ? s.w * 1.18 : s.w;
+      const sh = s.h * 1.04;
+      const baseScale = scaleFn(sw / im.naturalWidth, sh / im.naturalHeight);
+      const bw = im.naturalWidth * baseScale;
+      const bh = im.naturalHeight * baseScale;
+      ctx.save();
+      if (effTeamLayout === 'stack' || effTeamLayout === 'grid') {
+        ctx.beginPath(); ctx.rect(s.x, s.y, s.w, s.h); ctx.clip();
+      }
+      ctx.translate(s.x + s.w / 2 + gX + pX + tc.x, s.y + s.h / 2 + gY + pY + tc.y);
+      ctx.scale(totZoom * totFlip, totZoom);
+      ctx.shadowColor = 'rgba(0,0,0,0.58)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+      ctx.drawImage(im, -bw / 2, -bh * 0.46, bw, bh);
+      ctx.restore();
+    }
+  }
+
+  async function drawTeamMiniBoxCanvas(ctx, teamChars, effTeamLayout, res, rect, cardIdx, isLightCard, gold, isHeroCard) {
+    const rawItems = resolveTeamBoxItems(teamChars, effTeamLayout);
+    if (!rawItems.length) return;
+    const rawImgs = await Promise.all(rawItems.map(tc => loadImg(tc.src)));
+    // Only render cells whose character render loaded cleanly (never leave empty dark squares!)
+    const pairs = rawItems.map((tc, j) => ({ tc, im: rawImgs[j] })).filter(p => p.im && p.im.naturalWidth && p.im.naturalHeight);
+    if (!pairs.length) return;
+    const items = pairs.map(p => p.tc);
+    const imgs = pairs.map(p => p.im);
+    const scale = Math.max(65, Math.min(150, Number(res?.teamBoxScale ?? 100))) / 100;
+    const isT12 = rect.h < 160;
+    const isSmall = isT12 || rect.w < 320;
+    let baseCell = isT12 ? 34 : (isHeroCard ? (items.length >= 3 ? 58 : 66) : (isSmall ? (items.length >= 3 ? 38 : 44) : (items.length >= 3 ? 46 : 52)));
+    const cell = Math.round(baseCell * (isT12 ? 1 : scale));
+    const pad = isSmall ? 4 : 5;
+    const gap = isSmall ? 4 : 5;
+    const pos = isT12 ? 'top-right' : (['top-right', 'bottom-right', 'top-left', 'right-strip'].includes(res?.teamBoxPos)
+      ? res.teamBoxPos
+      : 'top-right');
+    const isVert = pos === 'right-strip';
+    const cols = isVert ? 1 : (items.length >= 4 ? (isHeroCard && items.length >= 5 ? 3 : 2) : items.length);
+    const rows = Math.ceil(items.length / cols);
+    const boxW = pad * 2 + cols * cell + Math.max(0, cols - 1) * gap;
+    const boxH = pad * 2 + rows * cell + Math.max(0, rows - 1) * gap;
+
+    let bx = rect.x + rect.w - boxW - 12;
+    let by = rect.y + 12;
+    if (pos === 'bottom-right') {
+      bx = rect.x + rect.w - boxW - 10;
+      by = rect.y + rect.h - boxH - (isHeroCard ? 114 : 92);
+    } else if (pos === 'top-left') {
+      bx = rect.x + 12;
+      by = rect.y + (isHeroCard ? 66 : 54);
+    }
+
+    ctx.save();
+    ctx.fillStyle = isLightCard ? 'rgba(255,255,255,0.90)' : 'rgba(7,11,22,0.82)';
+    ctx.strokeStyle = isLightCard ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, isSmall ? 8 : 10);
+    ctx.fill();
+    ctx.stroke();
+
+    const isAll = effTeamLayout === 'mini-box-all';
+    for (let j = 0; j < items.length; j++) {
+      const tc = items[j];
+      const im = imgs[j];
+      const col = j % cols;
+      const row = Math.floor(j / cols);
+      const cx = bx + pad + col * (cell + gap);
+      const cy = by + pad + row * (cell + gap);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cell, cell, 7);
+      ctx.clip();
+      const bgGrad = ctx.createRadialGradient(cx + cell * 0.5, cy + cell * 0.3, 2, cx + cell * 0.5, cy + cell * 0.5, cell * 0.85);
+      bgGrad.addColorStop(0, 'rgba(255,255,255,0.16)');
+      bgGrad.addColorStop(1, 'rgba(9,13,24,0.95)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(cx, cy, cell, cell);
+
+      if (im && im.naturalWidth && im.naturalHeight) {
+        const sc = Math.max(cell / im.naturalWidth, cell / im.naturalHeight);
+        const dw = im.naturalWidth * sc;
+        const dh = im.naturalHeight * sc;
+        const fx = (cell - dw) * 0.5;
+        const fy = (cell - dh) * 0.14;
+        const tz = (tc.zoom || 100) / 100;
+        const tf = tc.flip ? -1 : 1;
+        ctx.translate(cx + cell * 0.5 + (tc.x || 0), cy + cell * 0.18 + (tc.y || 0));
+        ctx.scale(tz * tf, tz);
+        ctx.drawImage(im, fx - cell * 0.5, fy - cell * 0.18, dw, dh);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = (cardIdx === 0 || (isAll && j === 0)) ? gold : 'rgba(255,255,255,0.32)';
+      ctx.lineWidth = (cardIdx === 0 || (isAll && j === 0)) ? 2 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cell, cell, 7);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   async function exportResultsPng() {
@@ -1732,6 +2647,9 @@
         ctx.fillRect(padX, bodyY, innerW, bodyH);
       }
 
+      // Optional Card Flag Background inside Winner 1P Showcase
+      await drawCardFlagBgCanvas(ctx, pl, res, { x: padX, y: bodyY, w: innerW, h: bodyH });
+
       // Championship spotlight halo
       const auraX = isSplitWide ? (padX + innerW * 0.74) : (W * 0.5);
       const auraY = isSplitWide ? (bodyY + bodyH * 0.5) : (bodyY + bodyH * 0.40);
@@ -1768,7 +2686,18 @@
         ? { x: padX + innerW * 0.50, y: bodyY, w: innerW * 0.50, h: bodyH }
         : { x: padX, y: bodyY, w: innerW, h: isFramed ? bodyH : bodyH * 0.72 };
 
-      if (artIm) {
+      const wTeamChars = !customArtUrl && res.avatarMode !== 'avatar-only' ? resolvePlayerTeamChars(pl, res) : [];
+      const wHasTeam = wTeamChars.length >= 2 || (wTeamChars.length === 1 && Boolean(wTeamChars[0].imageUrl));
+      const wTeamLay = wHasTeam ? resolveEffectiveTeamLayout(wTeamChars.length, wIdx, 'winner-1p', pl, res, true) : 'mini-box';
+      const wUseMiniBox = wHasTeam && isMiniBoxTeamLayout(wTeamLay);
+      const wUseSplitTeam = wHasTeam && !wUseMiniBox;
+      if (wUseSplitTeam) {
+        const wTeamGap = resolveEffectiveTeamGap(pl, res);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(artBox.x, artBox.y, artBox.w, artBox.h); ctx.clip();
+        await drawTeamCharsCanvas(ctx, wTeamChars, wTeamLay, wTeamGap, artBox, gZoom, gX, gY, gFlip, pZoom, pX, pY, pFlip);
+        ctx.restore();
+      } else if (artIm) {
         const baseScale = Math.min(artBox.w / artIm.naturalWidth, (artBox.h * 1.02) / artIm.naturalHeight);
         const bw = artIm.naturalWidth * baseScale;
         const bh = artIm.naturalHeight * baseScale;
@@ -1908,6 +2837,9 @@
         ctx.fillText(tagTxt, copyX, curY);
       }
 
+      if (wUseMiniBox) {
+        await drawTeamMiniBoxCanvas(ctx, wTeamChars, wTeamLay, res, { x: padX, y: bodyY, w: innerW, h: bodyH }, wIdx, isLightCard, gold, true);
+      }
       ctx.restore();
       if (isFramed) {
         ctx.strokeStyle = gold; ctx.lineWidth = 5;
@@ -2008,6 +2940,9 @@
       ctx.fillStyle = isLightCard ? '#f1f5f9' : 'rgba(13,19,36,0.94)';
       ctx.fillRect(r.x, r.y, r.w, r.h);
 
+      // Optional National / Custom Flag Card Background
+      await drawCardFlagBgCanvas(ctx, pl, res, r);
+
       const cim = charImgs[i];
       const gZoom = Number(res.charZoom ?? 100) / 100;
       const gX = Number(res.charOffsetX ?? 0);
@@ -2018,20 +2953,42 @@
       const pY = Number(pl.charY ?? 0);
       const pFlip = pl.charFlip ? -1 : 1;
       const totFlip = gFlip * pFlip;
-      if (cim && res.avatarMode !== 'avatar-only') {
+      const isT12Card = i >= 8;
+      const plTeam = res.avatarMode !== 'avatar-only' ? resolvePlayerTeamChars(pl, res) : [];
+      const plHasTeam = plTeam.length >= 2 || (plTeam.length === 1 && Boolean(plTeam[0].imageUrl));
+      const effTL = plHasTeam ? resolveEffectiveTeamLayout(plTeam.length, i, effLayout, pl, res, false) : 'mini-box';
+      const plUseMiniBox = plHasTeam && (isT12Card || isMiniBoxTeamLayout(effTL));
+      const plUseSplitTeam = plHasTeam && !plUseMiniBox;
+      const primaryIm = (plUseMiniBox && plTeam[0]?.imageUrl) ? (await loadImg(plTeam[0].src) || cim) : cim;
+      if (plUseSplitTeam) {
+        const effTG = resolveEffectiveTeamGap(pl, res);
+        await drawTeamCharsCanvas(ctx, plTeam, effTL, effTG, r, gZoom, gX, gY, gFlip, pZoom, pX, pY, pFlip);
+      } else if (primaryIm && res.avatarMode !== 'avatar-only') {
         const totZoom = gZoom * pZoom;
-        const baseScale = Math.min(r.w / cim.naturalWidth, (r.h * 1.08) / cim.naturalHeight);
-        const bw = cim.naturalWidth * baseScale;
-        const bh = cim.naturalHeight * baseScale;
-        const baseTop = (r.h * 1.08 - bh) * 0.22 - (r.h * 0.04);
-        ctx.save();
-        ctx.translate(r.x + r.w / 2 + gX + pX, r.y + r.h / 2 + gY + pY);
-        ctx.scale(totZoom * totFlip, totZoom);
-        ctx.drawImage(cim, -bw / 2, baseTop - r.h / 2, bw, bh);
-        ctx.restore();
+        if (isT12Card) {
+          const stripW = r.w * 0.58;
+          const baseScale = Math.max(stripW / primaryIm.naturalWidth, r.h / primaryIm.naturalHeight);
+          const bw = primaryIm.naturalWidth * baseScale;
+          const bh = primaryIm.naturalHeight * baseScale;
+          ctx.save();
+          ctx.translate(r.x + r.w - stripW / 2 + gX + pX, r.y + gY + pY);
+          ctx.scale(totZoom * totFlip, totZoom);
+          ctx.drawImage(primaryIm, -bw / 2, 0, bw, bh);
+          ctx.restore();
+        } else {
+          const baseScale = Math.min(r.w / primaryIm.naturalWidth, (r.h * 1.08) / primaryIm.naturalHeight);
+          const bw = primaryIm.naturalWidth * baseScale;
+          const bh = primaryIm.naturalHeight * baseScale;
+          const baseTop = (r.h * 1.08 - bh) * 0.22 - (r.h * 0.04);
+          ctx.save();
+          ctx.translate(r.x + r.w / 2 + gX + pX, r.y + r.h / 2 + gY + pY);
+          ctx.scale(totZoom * totFlip, totZoom);
+          ctx.drawImage(primaryIm, -bw / 2, baseTop - r.h / 2, bw, bh);
+          ctx.restore();
+        }
       } else if (avImgs[i]) {
         const aim = avImgs[i];
-        const sz = Math.min(r.w, r.h) * 0.45;
+        const sz = Math.min(r.w, r.h) * (isT12Card ? 0.65 : 0.45);
         ctx.save();
         ctx.beginPath(); ctx.arc(r.x + r.w / 2, r.y + r.h * 0.4, sz / 2, 0, Math.PI * 2); ctx.clip();
         ctx.translate(r.x + r.w / 2 + gX + pX, r.y + r.h * 0.4 + gY + pY);
@@ -2041,14 +2998,14 @@
       }
 
       if (isLightCard) {
-        const barH = i === 0 ? 124 : 104;
+        const barH = isT12Card ? 58 : (i === 0 ? 124 : 104);
         ctx.fillStyle = 'rgba(255,255,255,0.95)';
         ctx.fillRect(r.x, r.y + r.h - barH, r.w, barH);
         ctx.fillStyle = i === 0 ? gold : 'rgba(15,23,42,0.14)';
         ctx.fillRect(r.x, r.y + r.h - barH, r.w, i === 0 ? 3 : 2);
       } else {
-        const sc = ctx.createLinearGradient(0, r.y + r.h * 0.56, 0, r.y + r.h);
-        sc.addColorStop(0, 'rgba(5,7,14,0)');
+        const sc = ctx.createLinearGradient(0, r.y + r.h * (isT12Card ? 0.12 : 0.56), 0, r.y + r.h);
+        sc.addColorStop(0, isT12Card ? 'rgba(5,7,14,0.18)' : 'rgba(5,7,14,0)');
         sc.addColorStop(0.65, 'rgba(5,7,14,0.82)');
         sc.addColorStop(1, 'rgba(5,7,14,0.96)');
         ctx.fillStyle = sc; ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -2056,30 +3013,46 @@
 
       // Rank pill
       ctx.fillStyle = rank === 1 ? gold : rank === 2 ? d.silver : rank === 3 ? d.bronze : 'rgba(8,10,18,0.88)';
-      ctx.beginPath(); ctx.roundRect(r.x + 12, r.y + 12, rank === 1 ? 104 : 78, rank === 1 ? 44 : 36, 6); ctx.fill();
-      ctx.fillStyle = (rank === 1 || rank === 2) ? '#090a0e' : '#ffffff';
-      ctx.font = `900 ${rank === 1 ? 26 : 22}px "Russo One", sans-serif`;
-      ctx.fillText(ordinal(rank), r.x + 24, r.y + (rank === 1 ? 43 : 38));
+      if (isT12Card) {
+        ctx.beginPath(); ctx.roundRect(r.x + 8, r.y + 8, 56, 24, 5); ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.font = '900 14px "Russo One", sans-serif';
+        ctx.fillText(ordinal(rank), r.x + 15, r.y + 25);
+      } else {
+        ctx.beginPath(); ctx.roundRect(r.x + 12, r.y + 12, rank === 1 ? 104 : 78, rank === 1 ? 44 : 36, 6); ctx.fill();
+        ctx.fillStyle = (rank === 1 || rank === 2) ? '#090a0e' : '#ffffff';
+        ctx.font = `900 ${rank === 1 ? 26 : 22}px "Russo One", sans-serif`;
+        ctx.fillText(ordinal(rank), r.x + 24, r.y + (rank === 1 ? 43 : 38));
+      }
 
       // Flags + Sponsor + Name
       const flagItems = resolveFlags(pl, res);
-      let fx = r.x + 16;
+      let fx = r.x + (isT12Card ? 12 : 16);
+      const fyFlag = r.y + r.h - (isT12Card ? 62 : 94);
+      const fW = isT12Card ? 22 : 28;
+      const fH = isT12Card ? 15 : 19;
       for (const fi of flagItems) {
         const fim = await loadSvgAsImg(fi.svg);
-        if (fim) { ctx.drawImage(fim, fx, r.y + r.h - 94, 28, 19); fx += 34; }
+        if (fim) { ctx.drawImage(fim, fx, fyFlag, fW, fH); fx += fW + 5; }
       }
       if (res.showSponsor !== false && pl.sponsor) {
         ctx.fillStyle = accent;
-        ctx.font = '800 20px "Barlow Condensed", sans-serif';
-        ctx.fillText(String(pl.sponsor).toUpperCase(), fx, r.y + r.h - 77);
+        ctx.font = `800 ${isT12Card ? 14 : 20}px "Barlow Condensed", sans-serif`;
+        ctx.fillText(String(pl.sponsor).toUpperCase(), fx, r.y + r.h - (isT12Card ? 49 : 77));
       }
       ctx.fillStyle = d.text || '#ffffff';
-      ctx.font = `900 ${i === 0 ? 44 : 28}px ${cFont}`;
-      ctx.fillText(String(pl.name || `PLAYER ${i + 1}`).slice(0, 18), r.x + 16, r.y + r.h - 42);
-      if (res.showCharName !== false && pl.character) {
+      ctx.font = `900 ${isT12Card ? 21 : (i === 0 ? 44 : 28)}px ${cFont}`;
+      ctx.fillText(String(pl.name || `PLAYER ${i + 1}`).slice(0, 18), r.x + (isT12Card ? 12 : 16), r.y + r.h - (isT12Card ? 27 : 42));
+      const plCharLabel = plHasTeam
+        ? plTeam.map(c => c.character).filter(Boolean).join(' · ')
+        : String(pl.character || '');
+      if (res.showCharName !== false && plCharLabel) {
         ctx.fillStyle = d.muted || '#94a3b8';
-        ctx.font = '800 17px "Barlow Condensed", sans-serif';
-        ctx.fillText(String(pl.character).toUpperCase(), r.x + 16, r.y + r.h - 16);
+        ctx.font = `800 ${isT12Card ? 12 : 17}px "Barlow Condensed", sans-serif`;
+        ctx.fillText(plCharLabel.toUpperCase(), r.x + (isT12Card ? 12 : 16), r.y + r.h - (isT12Card ? 10 : 16));
+      }
+      if (plUseMiniBox) {
+        await drawTeamMiniBoxCanvas(ctx, plTeam, isMiniBoxTeamLayout(effTL) ? effTL : 'mini-box', res, r, i, isLightCard, gold, i === 0);
       }
       ctx.restore();
       ctx.strokeStyle = rank === 1 ? gold : rank === 2 ? d.silver : rank === 3 ? d.bronze : accent;
@@ -2115,32 +3088,40 @@
       window.parent?.postMessage({ type: 'top8-select-slot', slotId: box.dataset.bkSlot }, '*');
     });
     let dragCtx = null;
-    const setSelectedCard = (idx) => {
+    const setSelectedCard = (idx, teamIdx = -1) => {
       selectedIdx = idx;
-      $('res-body').querySelectorAll('[data-idx]').forEach(el => {
+      selectedTeamIdx = teamIdx;
+      $('res-stage').querySelectorAll('[data-idx]').forEach(el => {
         el.classList.toggle('res-selected', Number(el.dataset.idx) === idx);
+        el.querySelectorAll('.res-team-slot[data-team-idx], .res-tbox-cell[data-team-idx]').forEach(s => {
+          s.classList.toggle('res-team-selected', Number(el.dataset.idx) === idx && Number(s.dataset.teamIdx) === teamIdx);
+        });
       });
     };
 
-    $('res-body').addEventListener('pointerdown', (e) => {
-      const card = e.target.closest('[data-idx]');
+    $('res-stage').addEventListener('pointerdown', (e) => {
+      const card = e.target.closest('#res-body [data-idx], #res-top12-strip [data-idx]');
       if (!card) return;
       const idx = Number(card.dataset.idx);
       const pl = (currentState?.results?.placements || [])[idx] || {};
-      setSelectedCard(idx);
-      window.parent?.postMessage({ type: 'res-select-player', idx }, '*');
+      const teamSlotEl = e.target.closest('.res-team-slot[data-team-idx], .res-tbox-cell[data-team-idx]');
+      const teamIdx = teamSlotEl ? Number(teamSlotEl.dataset.teamIdx) : -1;
+      const tc = (teamIdx >= 0 && Array.isArray(pl.teamChars)) ? pl.teamChars[teamIdx] : null;
+      setSelectedCard(idx, tc ? teamIdx : -1);
+      window.parent?.postMessage({ type: 'res-select-player', idx, teamIdx: tc ? teamIdx : -1 }, '*');
       dragCtx = {
         idx,
+        teamIdx: tc ? teamIdx : -1,
         startClientX: e.clientX,
         startClientY: e.clientY,
-        origX: Number(pl.charX ?? 0),
-        origY: Number(pl.charY ?? 0),
-        curX: Number(pl.charX ?? 0),
-        curY: Number(pl.charY ?? 0),
+        origX: Number(tc ? (tc.x ?? 0) : (pl.charX ?? 0)),
+        origY: Number(tc ? (tc.y ?? 0) : (pl.charY ?? 0)),
+        curX: Number(tc ? (tc.x ?? 0) : (pl.charX ?? 0)),
+        curY: Number(tc ? (tc.y ?? 0) : (pl.charY ?? 0)),
         moved: false
       };
       document.body.classList.add('is-dragging');
-      try { card.setPointerCapture(e.pointerId); } catch {}
+      try { (teamSlotEl || card).setPointerCapture(e.pointerId); } catch {}
       e.preventDefault();
     });
 
@@ -2152,16 +3133,30 @@
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragCtx.moved = true;
       dragCtx.curX = Math.max(-400, Math.min(400, dragCtx.origX + dx));
       dragCtx.curY = Math.max(-400, Math.min(400, dragCtx.origY + dy));
-      $('res-body').querySelectorAll(`[data-idx="${dragCtx.idx}"]`).forEach(el => {
-        el.style.setProperty('--p-x', `${dragCtx.curX}px`);
-        el.style.setProperty('--p-y', `${dragCtx.curY}px`);
-      });
-      window.parent?.postMessage({
-        type: 'res-frame-patch',
-        idx: dragCtx.idx,
-        patch: { charX: dragCtx.curX, charY: dragCtx.curY },
-        commit: false
-      }, '*');
+      if (dragCtx.teamIdx >= 0) {
+        $('res-stage').querySelectorAll(`[data-idx="${dragCtx.idx}"] .res-team-slot[data-team-idx="${dragCtx.teamIdx}"], [data-idx="${dragCtx.idx}"] .res-tbox-cell[data-team-idx="${dragCtx.teamIdx}"]`).forEach(el => {
+          el.style.setProperty('--tc-x', `${dragCtx.curX}px`);
+          el.style.setProperty('--tc-y', `${dragCtx.curY}px`);
+        });
+        window.parent?.postMessage({
+          type: 'res-team-frame-patch',
+          idx: dragCtx.idx,
+          teamIdx: dragCtx.teamIdx,
+          patch: { x: dragCtx.curX, y: dragCtx.curY },
+          commit: false
+        }, '*');
+      } else {
+        $('res-stage').querySelectorAll(`[data-idx="${dragCtx.idx}"]`).forEach(el => {
+          el.style.setProperty('--p-x', `${dragCtx.curX}px`);
+          el.style.setProperty('--p-y', `${dragCtx.curY}px`);
+        });
+        window.parent?.postMessage({
+          type: 'res-frame-patch',
+          idx: dragCtx.idx,
+          patch: { charX: dragCtx.curX, charY: dragCtx.curY },
+          commit: false
+        }, '*');
+      }
     });
 
     const endDrag = () => {
@@ -2170,36 +3165,64 @@
       dragCtx = null;
       document.body.classList.remove('is-dragging');
       if (ctx.moved) {
-        window.parent?.postMessage({
-          type: 'res-frame-patch',
-          idx: ctx.idx,
-          patch: { charX: ctx.curX, charY: ctx.curY },
-          commit: true
-        }, '*');
+        if (ctx.teamIdx >= 0) {
+          window.parent?.postMessage({
+            type: 'res-team-frame-patch',
+            idx: ctx.idx,
+            teamIdx: ctx.teamIdx,
+            patch: { x: ctx.curX, y: ctx.curY },
+            commit: true
+          }, '*');
+        } else {
+          window.parent?.postMessage({
+            type: 'res-frame-patch',
+            idx: ctx.idx,
+            patch: { charX: ctx.curX, charY: ctx.curY },
+            commit: true
+          }, '*');
+        }
       }
     };
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
 
-    $('res-body').addEventListener('wheel', (e) => {
-      const card = e.target.closest('[data-idx]');
+    $('res-stage').addEventListener('wheel', (e) => {
+      const card = e.target.closest('#res-body [data-idx], #res-top12-strip [data-idx]');
       if (!card) return;
       e.preventDefault();
       const idx = Number(card.dataset.idx);
       const pl = (currentState?.results?.placements || [])[idx] || {};
-      const curZoom = Number(pl.charZoom ?? 100);
+      const teamSlotEl = e.target.closest('.res-team-slot[data-team-idx], .res-tbox-cell[data-team-idx]');
+      const teamIdx = teamSlotEl ? Number(teamSlotEl.dataset.teamIdx) : -1;
+      const tc = (teamIdx >= 0 && Array.isArray(pl.teamChars)) ? pl.teamChars[teamIdx] : null;
       const delta = e.deltaY < 0 ? 6 : -6;
-      const nextZoom = Math.max(40, Math.min(360, curZoom + delta));
-      setSelectedCard(idx);
-      $('res-body').querySelectorAll(`[data-idx="${idx}"]`).forEach(el => {
-        el.style.setProperty('--p-zoom', (nextZoom / 100).toFixed(2));
-      });
-      window.parent?.postMessage({
-        type: 'res-frame-patch',
-        idx,
-        patch: { charZoom: nextZoom },
-        commit: true
-      }, '*');
+      if (tc) {
+        const nextZoom = Math.max(30, Math.min(360, Number(tc.zoom ?? 100) + delta));
+        setSelectedCard(idx, teamIdx);
+        $('res-stage').querySelectorAll(`[data-idx="${idx}"] .res-team-slot[data-team-idx="${teamIdx}"], [data-idx="${idx}"] .res-tbox-cell[data-team-idx="${teamIdx}"]`).forEach(el => {
+          el.style.setProperty('--tc-zoom', (nextZoom / 100).toFixed(2));
+        });
+        window.parent?.postMessage({
+          type: 'res-team-frame-patch',
+          idx,
+          teamIdx,
+          patch: { zoom: nextZoom },
+          commit: true
+        }, '*');
+      } else {
+        const curZoom = Number(pl.charZoom ?? 100);
+        const nextZoom = Math.max(25, Math.min(360, curZoom + delta));
+        setSelectedCard(idx, -1);
+        $('res-stage').querySelectorAll(`[data-idx="${idx}"]`).forEach(el => {
+          el.style.setProperty('--p-zoom', (nextZoom / 100).toFixed(2));
+        });
+        window.parent?.postMessage({
+          type: 'res-frame-patch',
+          idx,
+          patch: { charZoom: nextZoom },
+          commit: true
+        }, '*');
+      }
     }, { passive: false });
   }
 
@@ -2222,7 +3245,7 @@
     }
     else if (d.type === 'res-highlight-player') {
       selectedIdx = Number(d.idx ?? -1);
-      $('res-body').querySelectorAll('[data-idx]').forEach(el => {
+      $('res-stage').querySelectorAll('[data-idx]').forEach(el => {
         el.classList.toggle('res-selected', Number(el.dataset.idx) === selectedIdx);
       });
     } else if (d.type === 'test-results-entry') {

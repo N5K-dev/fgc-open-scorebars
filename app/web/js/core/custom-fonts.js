@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /* ============================================================================
    FGC Open Scorebars — Global Custom PC Fonts Engine (Zero Dependencies)
    Shared across index.html (Scorebars), vs.html (VS Splash), results.html (Top 8),

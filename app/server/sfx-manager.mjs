@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * FGC Open Scorebars — Zero-Dependency SFX Library & OBS-Safe Audio Event Manager (Phase 5)
  * - Persistent custom audio uploads (.mp3, .wav, .ogg, .m4a, .webm) in data/sfx/

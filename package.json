@@ -1,0 +1,22 @@
+{
+  "name": "fgc-open-scorebars",
+  "version": "3.1.0",
+  "private": true,
+  "description": "Free, open-source, zero-dependency local OBS broadcast suite for the Fighting Game Community (FGC).",
+  "license": "GPL-3.0-only",
+  "author": "Nordi5ke (N5K-dev)",
+  "homepage": "https://github.com/N5K-dev/fgc-open-scorebars#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/N5K-dev/fgc-open-scorebars.git"
+  },
+  "bugs": {
+    "url": "https://github.com/N5K-dev/fgc-open-scorebars/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node app/server/server.mjs"
+  }
+}

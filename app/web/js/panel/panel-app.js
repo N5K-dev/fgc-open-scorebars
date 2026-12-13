@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Nordi5ke (N5K-dev)
+// SPDX-License-Identifier: GPL-3.0-only
 (() => {
   /* =========================================================================
      CATALOGS: 33 T8/FGC + 24 SF6 DESIGNS, 12+ CUSTOM PC FONTS, 114 FLAGS
@@ -403,7 +405,7 @@
     logoSource: '',
     logoTournamentSlug: '',
     logoScale: 100,
-    logoPos: 'bottom-left',
+    logoPos: 'bottom-center',
     h2hOffsetY: 84,
     p1CustomImage: '',
     p2CustomImage: '',
@@ -520,6 +522,13 @@
     linkedTournament: '',
     tournamentStatus: '',
     lastSyncAt: 0,
+    cardFlagBg: false,
+    cardFlagBgOpacity: 32,
+    cardFlagBgStyle: 'cover',
+    teamLayout: 'auto',
+    teamGap: 0,
+    teamBoxPos: 'top-right',
+    teamBoxScale: 100,
     placements: [
       { place: 1, name: 'PLAYER 1', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
       { place: 2, name: 'PLAYER 2', sponsor: '', flag: '', region: '', seed: '', character: '', secondaryChars: [], avatar: '', handle: '', charZoom: 100, charX: 0, charY: 0, charFlip: false, cardShape: 'global' },
@@ -830,7 +839,7 @@
   let trnState = {
     provider: 'startgg',
     activeLiveProvider: null,
-    snapshots: { startgg: null, challonge: null, demo: null },
+    snapshots: { startgg: null, challonge: null, parrygg: null, demo: null },
     config: null,
     snapshot: null,
     requestSeq: 0,
@@ -2042,7 +2051,8 @@
         continent: f.continent || 'OTHER',
         country: cc,
         countryName: FLAGS_MAP[cc]?.name || cc,
-        isRegion: f.code.includes('-'),
+        isMeme: Boolean(f.isMeme || f.cat === 'meme'),
+        isRegion: (f.isMeme || f.cat === 'meme') ? false : f.code.includes('-'),
         builtin: true,
         cached: true,
         aliases: f.aliases || '',
@@ -2062,7 +2072,7 @@
     }
     const map = new Map();
     for (const f of FLAG_CATALOG) {
-      if (!f.code.includes('-')) continue;
+      if (!f.code.includes('-') || f.isMeme || f.cat === 'meme') continue;
       const cc = f.code.split('-')[0];
       if (continentFilter && continentFilter !== 'all' && continentFilter !== 'cached' && f.continent !== continentFilter) continue;
       if (!map.has(cc)) map.set(cc, { code: cc, name: FLAGS_MAP[cc]?.name || cc, count: 0, cached: 0, continent: f.continent });
@@ -2190,12 +2200,13 @@
 
     const matchesFilter = (f, ignoreScopeForSearch = false) => {
       if (!ignoreScopeForSearch) {
-        if (scope === 'countries' && f.isRegion) return false;
+        if (scope === 'countries' && (f.isRegion || (f.isMeme && !q && cont !== 'MEME'))) return false;
         if (scope === 'regions') {
           if (!f.isRegion) return false;
           if (!q && pickerState.country && pickerState.country !== 'ALL' && f.country !== pickerState.country) return false;
         }
         if (scope === 'builtin' && !f.builtin) return false;
+        if (scope === 'meme' && !f.isMeme) return false;
       }
       if (cont === 'cached') {
         if (!f.cached) return false;
@@ -3137,6 +3148,7 @@
     renderBracketsUI();
     renderResultsUI();
     window.FGC_CUSTOM_STUDIO?.onStateUpdate?.();
+    window.FGC_DOCK_CFG?.syncUI?.();
     const isCustomThemeNow = /^custom_ov_/i.test(String(state.theme || ''));
     const coBanner = $('sb-custom-ov-banner');
     if (isCustomThemeNow) {
@@ -3429,6 +3441,8 @@
       if (!btn) return;
       pickerState.scope = btn.dataset.fscope;
       pickerState.showAll = false;
+      if (pickerState.scope === 'meme') pickerState.cont = 'all';
+      else if (pickerState.cont === 'MEME') pickerState.cont = 'all';
       if ($('flag-pack-scope')) {
         if (pickerState.scope === 'regions') $('flag-pack-scope').value = 'country-regions';
         else if (pickerState.scope === 'countries') $('flag-pack-scope').value = 'countries';
@@ -3440,6 +3454,8 @@
       if (!btn) return;
       pickerState.cont = btn.dataset.fcont;
       pickerState.showAll = false;
+      if (pickerState.cont === 'MEME') pickerState.scope = 'meme';
+      else if (pickerState.scope === 'meme') pickerState.scope = 'countries';
       renderFlagPickerModal();
     });
     $('flag-country-select')?.addEventListener('change', (e) => {
@@ -3572,7 +3588,7 @@
       navigator.clipboard?.writeText(repoUrl).then(() => toast('📋 GitHub link copied')).catch(() => toast(repoUrl));
     });
     $('btn-share-copy-post')?.addEventListener('click', () => {
-      const msg = 'FGC Open Scorebars v3.0.0 — 100% free & open-source OBS broadcast suite for fighting game tournaments (Overlay Studio + 93 Scorebars, 48 VS Splashes, Team Battle Mode, Live Brackets, 38 Results & Winner 1P, Live SFX & Start.gg/Challonge sync) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
+      const msg = 'FGC Open Scorebars v3.1.0 — 100% free & open-source OBS broadcast suite for fighting game tournaments (Overlay Studio + 93 Scorebars, 48 VS Splashes, Team Battle Mode, Live Brackets, 38 Results & Winner 1P, Live SFX & Start.gg/Challonge sync) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
       navigator.clipboard?.writeText(msg).then(() => toast('📢 Share text copied to clipboard')).catch(() => toast(msg));
     });
 
@@ -4613,11 +4629,11 @@
     }
     bar.classList.add('visible');
     const pill = $('am-provider-pill');
-    pill.textContent = am.provider === 'startgg' ? 'START.GG' : am.provider === 'challonge' ? 'CHALLONGE' : 'DEMO';
+    pill.textContent = am.provider === 'startgg' ? 'START.GG' : am.provider === 'challonge' ? 'CHALLONGE' : am.provider === 'parrygg' ? 'PARRY.GG' : 'DEMO';
     pill.className = `am-pill ${am.provider}`;
     $('am-swapped-pill').style.display = am.swapped ? 'inline-block' : 'none';
     $('am-summary').textContent = `${am.roundText || state.round} · ${state.p1.name} ${state.p1.score} - ${state.p2.score} ${state.p2.name}`;
-    $('btn-am-sync-live').style.display = am.provider === 'challonge' ? 'inline-flex' : 'none';
+    $('btn-am-sync-live').style.display = (am.provider === 'challonge' || am.provider === 'parrygg') ? 'inline-flex' : 'none';
 
     const prevTgt = findPreviousMatchTarget();
     const prevBtn = $('btn-am-prev');
@@ -4659,7 +4675,7 @@
       return `
         <div class="history-row">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="am-pill ${h.provider === 'challonge' ? 'challonge' : h.provider === 'demo' ? 'demo' : ''}" style="font-size:9px;">${h.provider || 'local'}</span>
+            <span class="am-pill ${h.provider === 'challonge' ? 'challonge' : h.provider === 'parrygg' ? 'parrygg' : h.provider === 'demo' ? 'demo' : ''}" style="font-size:9px;">${h.provider || 'local'}</span>
             <span style="color:var(--muted);font-size:11px;">${dt} · ${h.round || 'Set'}</span>
             <span>${f1}<b style="color:${p1Win ? '#4ade80' : '#fff'}">${h.p1?.sponsor ? `[${h.p1.sponsor}] ` : ''}${h.p1?.name}</b></span>
             <span class="history-score">${h.p1?.score ?? 0} - ${h.p2?.score ?? 0}</span>
@@ -4721,6 +4737,21 @@
         ? (cfg.persistTokens ? '🔒 Token saved locally on this PC (never uploaded)' : '🔒 Token active in RAM only (cleared on restart)')
         : 'Session-only by default · never uploaded';
       if (clrBtn) clrBtn.style.display = cfg.hasStartggToken ? 'inline-flex' : 'none';
+    } else if (prov === 'parrygg') {
+      urlInp.style.display = '';
+      if (demoWrap) demoWrap.style.display = 'none';
+      urlInp.disabled = false;
+      tokInp.disabled = false;
+      $('trn-url-label').textContent = 'Tournament URL or Slug (parry.gg)';
+      urlInp.placeholder = 'https://parry.gg/your-tournament (or tournament/event slug)';
+      urlInp.value = cfg.parryggUrl || '';
+      link.href = 'https://developer.parry.gg';
+      tokInp.value = '';
+      tokInp.placeholder = cfg.hasParryggKey ? '🔒 API key loaded (hidden) — leave blank to reuse' : 'Optional for public reads · X-API-KEY needed to report scores';
+      $('trn-token-hint').textContent = cfg.hasParryggKey
+        ? (cfg.persistTokens ? '🔒 Parry.gg API key saved locally (never uploaded)' : '🔒 Parry.gg API key active in RAM only (cleared on restart)')
+        : 'Public tournaments work without a key · API key enables score reporting';
+      if (clrBtn) clrBtn.style.display = cfg.hasParryggKey ? 'inline-flex' : 'none';
     } else {
       urlInp.style.display = '';
       if (demoWrap) demoWrap.style.display = 'none';
@@ -4744,6 +4775,7 @@
     const labels = {
       startgg: '🟣 Start.gg (GraphQL)',
       challonge: '🟠 Challonge (API v1)',
+      parrygg: '🟢 Parry.gg (gRPC-Web)',
       demo: '⚡ Demo Tournament (No Token)'
     };
     $('trn-provider-tabs')?.querySelectorAll('button[data-prov]').forEach(b => {
@@ -4756,9 +4788,10 @@
     });
 
     const curSnap = trnState.snapshots?.[trnState.provider] || null;
-    const anyLoaded = Boolean(trnState.snapshots?.startgg || trnState.snapshots?.challonge || trnState.snapshots?.demo);
+    const anyLoaded = Boolean(trnState.snapshots?.startgg || trnState.snapshots?.challonge || trnState.snapshots?.parrygg || trnState.snapshots?.demo);
     const hasUrl = (trnState.provider === 'startgg' && Boolean(trnState.config?.startggUrl))
-      || (trnState.provider === 'challonge' && Boolean(trnState.config?.challongeUrl));
+      || (trnState.provider === 'challonge' && Boolean(trnState.config?.challongeUrl))
+      || (trnState.provider === 'parrygg' && Boolean(trnState.config?.parryggUrl));
     if ($('btn-trn-clear')) {
       $('btn-trn-clear').style.display = (curSnap || anyLoaded || hasUrl) ? 'inline-flex' : 'none';
     }
@@ -5122,21 +5155,21 @@
     const isDemoActive = Boolean(
       demoSnap && (
         trnState.activeLiveProvider === 'demo' ||
-        (!syncedData && !trnState.snapshots?.startgg && !trnState.snapshots?.challonge)
+        (!syncedData && !trnState.snapshots?.startgg && !trnState.snapshots?.challonge && !trnState.snapshots?.parrygg)
       )
     );
     const activeProv = isDemoActive
       ? 'demo'
-      : (syncedData?.provider === 'challonge' || syncedData?.provider === 'startgg')
+      : ['challonge', 'startgg', 'parrygg'].includes(syncedData?.provider)
         ? syncedData.provider
-        : (meta.provider === 'challonge' || meta.provider === 'startgg'
+        : (['challonge', 'startgg', 'parrygg'].includes(meta.provider)
           ? meta.provider
-          : (trnState.provider === 'challonge' ? 'challonge' : 'startgg'));
+          : (['challonge', 'parrygg'].includes(trnState.provider) ? trnState.provider : 'startgg'));
     const effData = isDemoActive ? demoSnap : (syncedData || trnState.snapshots?.[activeProv] || null);
 
     const tName = (isDemoActive ? demoSnap?.tournament?.name : meta.tournamentName) || effData?.tournament?.name || '';
     const evName = (isDemoActive ? demoSnap?.selectedEventName : meta.eventName) || effData?.selectedEventName || effData?.events?.find(e => String(e.id) === String(effData?.selectedEventId))?.name || '';
-    const hasConfiguredUrl = Boolean(cfg.startggUrl || cfg.challongeUrl || meta.tournamentSlug || effData?.tournament?.slug);
+    const hasConfiguredUrl = Boolean(cfg.startggUrl || cfg.challongeUrl || cfg.parryggUrl || meta.tournamentSlug || effData?.tournament?.slug);
     const warnings = isDemoActive ? [] : (Array.isArray(meta.warnings) ? meta.warnings : []);
     const status = isDemoActive ? 'ok' : (meta.syncing ? 'syncing' : (meta.status || (syncedData ? 'ok' : 'idle')));
 
@@ -5145,7 +5178,7 @@
     const provPill = $('tsb-prov-pill');
     if (provPill) {
       provPill.dataset.provider = activeProv;
-      provPill.textContent = activeProv === 'challonge' ? 'CHALLONGE' : (activeProv === 'demo' ? 'DEMO' : 'START.GG');
+      provPill.textContent = activeProv === 'challonge' ? 'CHALLONGE' : (activeProv === 'parrygg' ? 'PARRY.GG' : (activeProv === 'demo' ? 'DEMO' : 'START.GG'));
     }
 
     const targetEl = $('tsb-target');
@@ -5153,6 +5186,9 @@
       if (tName) {
         targetEl.textContent = evName && evName !== tName ? `${tName} · ${evName}` : tName;
         targetEl.title = targetEl.textContent;
+      } else if (activeProv === 'parrygg' && cfg.parryggUrl) {
+        targetEl.textContent = cfg.parryggUrl;
+        targetEl.title = cfg.parryggUrl;
       } else if (activeProv === 'challonge' && cfg.challongeUrl) {
         targetEl.textContent = cfg.challongeUrl;
         targetEl.title = cfg.challongeUrl;
@@ -5289,7 +5325,7 @@
     } else {
       if (s1) s1.dataset.state = 'action';
       if ($('trn-wf-b1')) $('trn-wf-b1').textContent = 'STEP 1';
-      if ($('trn-wf-d1')) $('trn-wf-d1').textContent = tr('Paste a Start.gg / Challonge URL (or select Demo) and click Connect & Import.');
+      if ($('trn-wf-d1')) $('trn-wf-d1').textContent = tr('Paste a Start.gg / Challonge / Parry.gg URL (or select Demo) and click Connect & Import.');
     }
 
     // Step 2: Prepare OBS Overlays (check if live OBS matches the active tournament!)
@@ -5424,19 +5460,21 @@
     const cfg = trnState.config || {};
     let targetProv = String(opts.provider || '').toLowerCase();
     if (!targetProv) {
-      if (trnState.provider === 'challonge' || trnState.provider === 'startgg') targetProv = trnState.provider;
-      else if (trnState.activeLiveProvider === 'challonge' || trnState.activeLiveProvider === 'startgg') targetProv = trnState.activeLiveProvider;
-      else if (trnSyncStore.syncMeta?.provider === 'challonge' || trnSyncStore.syncMeta?.provider === 'startgg') targetProv = trnSyncStore.syncMeta.provider;
+      if (['challonge', 'startgg', 'parrygg'].includes(trnState.provider)) targetProv = trnState.provider;
+      else if (['challonge', 'startgg', 'parrygg'].includes(trnState.activeLiveProvider)) targetProv = trnState.activeLiveProvider;
+      else if (['challonge', 'startgg', 'parrygg'].includes(trnSyncStore.syncMeta?.provider)) targetProv = trnSyncStore.syncMeta.provider;
+      else if (cfg.provider === 'parrygg' && cfg.parryggUrl) targetProv = 'parrygg';
       else if (cfg.provider === 'challonge' && cfg.challongeUrl) targetProv = 'challonge';
       else targetProv = 'startgg';
     }
     const provSnap = trnState.snapshots?.[targetProv] || (trnSyncStore.data?.provider === targetProv ? trnSyncStore.data : null);
     const formUrl = trnState.provider === targetProv ? ($('trn-url-input')?.value?.trim() || '') : '';
     const formTok = trnState.provider === targetProv ? ($('trn-token-input')?.value?.trim() || '') : '';
-    const cfgUrl = targetProv === 'challonge' ? cfg.challongeUrl : cfg.startggUrl;
+    const cfgUrl = targetProv === 'challonge' ? cfg.challongeUrl : (targetProv === 'parrygg' ? cfg.parryggUrl : cfg.startggUrl);
     const url = formUrl || cfgUrl || provSnap?.tournament?.slug || (trnSyncStore.syncMeta?.provider === targetProv ? trnSyncStore.syncMeta?.tournamentSlug : '') || '';
     if (!url) {
-      if (!opts.silentToast) toast(`⚠️ Connect a ${targetProv === 'challonge' ? 'Challonge' : 'Start.gg'} tournament URL & token first in the Tournaments tab`);
+      const pName = targetProv === 'challonge' ? 'Challonge' : (targetProv === 'parrygg' ? 'Parry.gg' : 'Start.gg');
+      if (!opts.silentToast) toast(`⚠️ Connect a ${pName} tournament URL first in the Tournaments tab`);
       return;
     }
 
@@ -5449,7 +5487,7 @@
 
     const reqSeq = trnState.requestSeq;
     const eventIdToSend = opts.eventId
-      || (targetProv === 'startgg' ? (provSnap?.selectedEventId || (trnSyncStore.syncMeta?.provider === targetProv ? trnSyncStore.syncMeta?.eventId : undefined) || undefined) : undefined);
+      || ((targetProv === 'startgg' || targetProv === 'parrygg') ? (provSnap?.selectedEventId || (trnSyncStore.syncMeta?.provider === targetProv ? trnSyncStore.syncMeta?.eventId : undefined) || undefined) : undefined);
 
     try {
       const resp = await fetch('/api/tournament/sync', {
@@ -5497,7 +5535,7 @@
       if ($('trn-filter-bar')) $('trn-filter-bar').style.display = 'none';
       if ($('seed-count')) $('seed-count').textContent = '0';
       if ($('trn-sets-grid')) {
-        const provLabel = trnState.provider === 'startgg' ? 'start.gg' : (trnState.provider === 'challonge' ? 'Challonge' : 'Demo Tournament');
+        const provLabel = trnState.provider === 'startgg' ? 'start.gg' : (trnState.provider === 'challonge' ? 'Challonge' : (trnState.provider === 'parrygg' ? 'Parry.gg' : 'Demo Tournament'));
         $('trn-sets-grid').innerHTML = `<div style="grid-column:1/-1;padding:18px;text-align:center;color:var(--muted);background:#0d1018;border:1px dashed var(--border);border-radius:8px;">No <b>${provLabel}</b> tournament loaded right now. Paste a URL &amp; click <b>🔌 Connect</b> above${trnState.activeLiveProvider && trnState.activeLiveProvider !== trnState.provider ? ` (your active <b>${trnState.activeLiveProvider.toUpperCase()}</b> stream stays protected in isolated mode)` : ''}.</div>`;
       }
       renderTournamentSeeding();
@@ -5506,7 +5544,7 @@
       if ($('trn-ws-badge')) {
         const liveQ = liveSnap ? (liveSnap.streamQueue || []).length : 0;
         const liveOpen = liveSnap ? (liveSnap.sets || []).filter(s => s.state !== 'complete').length : 0;
-        $('trn-ws-badge').textContent = liveSnap ? (liveQ ? `${liveQ} Queue` : `${liveOpen} Open`) : 'Start.gg / Challonge';
+        $('trn-ws-badge').textContent = liveSnap ? (liveQ ? `${liveQ} Queue` : `${liveOpen} Open`) : 'Start.gg · Challonge · Parry.gg';
       }
       return;
     }
@@ -6574,7 +6612,7 @@
       } else {
         await recordCurrentMatchToHistory(am.provider);
         toast(`✅ Result reported to ${am.provider.toUpperCase()}: ${winnerName} wins — refreshing queue & bracket...`);
-        if (am.provider === 'startgg' || am.provider === 'challonge') {
+        if (am.provider === 'startgg' || am.provider === 'challonge' || am.provider === 'parrygg') {
           await syncStartGGData({ provider: am.provider, silentToast: true });
         } else if (trnState.provider === am.provider) {
           await connectTournament(true);
@@ -6714,7 +6752,7 @@
     $('trn-event-select').addEventListener('change', async (e) => {
       const nextEvId = e.target.value;
       try {
-        if (trnState.provider === 'startgg') {
+        if (trnState.provider === 'startgg' || trnState.provider === 'parrygg') {
           if (trnState.snapshot) trnState.snapshot.selectedEventId = nextEvId;
           bkPreviewDraft = null;
           await syncStartGGData({ provider: 'startgg', eventId: nextEvId, silentToast: true });
@@ -7037,7 +7075,7 @@
 
   function findNextQueueCandidate(excludeSetId) {
     const synced = trnSyncStore?.data;
-    const snap = (synced && (synced.provider === 'startgg' || synced.provider === 'challonge'))
+    const snap = (synced && (synced.provider === 'startgg' || synced.provider === 'challonge' || synced.provider === 'parrygg'))
       ? synced
       : (trnState.snapshot || synced);
     if (!snap) return null;
@@ -9037,7 +9075,7 @@
           patch.vs = { viewMode: 'matchup-2x2', introNonce: Date.now() };
         }
         commitState(patch, true);
-        const provLbl = synced.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+        const provLbl = synced.provider === 'challonge' ? 'Challonge' : (synced.provider === 'parrygg' ? 'Parry.gg' : 'Start.gg');
         toast(`🧩 Applied Synced Top 8 Matchups (${synced.tournament?.name || provLbl}) — styles & framing preserved`);
         return true;
       }
@@ -10427,7 +10465,21 @@
         charX: Number(p.charX ?? 0),
         charY: Number(p.charY ?? 0),
         charFlip: Boolean(p.charFlip),
-        cardShape: p.cardShape || 'global'
+        cardShape: p.cardShape || 'global',
+        flagBgMode: p.flagBgMode || 'auto',
+        flagBgCode: p.flagBgCode || '',
+        flagBgOpacity: typeof p.flagBgOpacity === 'number' ? p.flagBgOpacity : -1,
+        teamChars: Array.isArray(p.teamChars) ? p.teamChars.map(tc => ({
+          id: String(tc?.id || ''),
+          character: String(tc?.character || ''),
+          imageUrl: String(tc?.imageUrl || ''),
+          zoom: Number(tc?.zoom ?? 100),
+          x: Number(tc?.x ?? 0),
+          y: Number(tc?.y ?? 0),
+          flip: Boolean(tc?.flip)
+        })) : [],
+        teamLayout: p.teamLayout || 'auto',
+        teamGap: (p.teamGap !== null && p.teamGap !== undefined && p.teamGap !== '') ? Number(p.teamGap) : null
       });
     }
     return out;
@@ -10544,7 +10596,7 @@
           </div>
           <div class="slider-row">
             <div class="slider-head"><span>🔍 Zoom</span><b id="val-res-pz-${i}">100%</b></div>
-            <input type="range" id="res-p-zoom-${i}" data-res-frame="charZoom" data-idx="${i}" min="40" max="360" step="2" value="100" />
+            <input type="range" id="res-p-zoom-${i}" data-res-frame="charZoom" data-idx="${i}" min="25" max="360" step="2" value="100" />
           </div>
           <div style="display:flex;gap:4px;align-items:center;">
             <button type="button" id="res-p-flip-${i}" data-res-flip="${i}" style="padding:4px 8px;font-size:11px;" title="Mirror character horizontally">⇄ Flip</button>
@@ -10610,6 +10662,7 @@
       sel.innerHTML = getResCharOptionsHtml(cur);
       sel.value = cur;
     }
+    window.FGC_RESULTS_PRO?.refreshAll?.(true);
   }
 
   function renderTop8BracketEditorUI() {
@@ -10941,6 +10994,7 @@
     }
     if ($('chk-res-top12')) $('chk-res-top12').checked = Boolean(res.showTop12);
     $('res-players-editor')?.classList.toggle('show-top12', Boolean(res.showTop12));
+    window.FGC_RESULTS_PRO?.refreshAll?.(false);
     setIfNotFocused($('res-qualifyBadge'), res.qualifyBadge || '');
 
     const visBtn = $('btn-res-vis');
@@ -11226,7 +11280,13 @@
           charX: prevMatch ? Number(prevMatch.charX ?? 0) : Number(existing[i]?.charX ?? 0),
           charY: prevMatch ? Number(prevMatch.charY ?? 0) : Number(existing[i]?.charY ?? 0),
           charFlip: prevMatch ? Boolean(prevMatch.charFlip) : Boolean(existing[i]?.charFlip),
-          cardShape: existing[i]?.cardShape || prevMatch?.cardShape || 'global'
+          cardShape: existing[i]?.cardShape || prevMatch?.cardShape || 'global',
+          flagBgMode: prevMatch?.flagBgMode || existing[i]?.flagBgMode || 'auto',
+          flagBgCode: prevMatch?.flagBgCode || existing[i]?.flagBgCode || '',
+          flagBgOpacity: typeof prevMatch?.flagBgOpacity === 'number' ? prevMatch.flagBgOpacity : (typeof existing[i]?.flagBgOpacity === 'number' ? existing[i].flagBgOpacity : -1),
+          teamChars: Array.isArray(prevMatch?.teamChars) ? structuredClone(prevMatch.teamChars) : (Array.isArray(existing[i]?.teamChars) ? structuredClone(existing[i].teamChars) : []),
+          teamLayout: prevMatch?.teamLayout || existing[i]?.teamLayout || 'auto',
+          teamGap: prevMatch?.teamGap ?? existing[i]?.teamGap ?? null
         };
       });
       const lc = synced.lifecycle || {};
@@ -11299,7 +11359,13 @@
           charX: prevMatch ? Number(prevMatch.charX ?? 0) : 0,
           charY: prevMatch ? Number(prevMatch.charY ?? 0) : 0,
           charFlip: prevMatch ? Boolean(prevMatch.charFlip) : false,
-          cardShape: existing[i]?.cardShape || prevMatch?.cardShape || 'global'
+          cardShape: existing[i]?.cardShape || prevMatch?.cardShape || 'global',
+          flagBgMode: prevMatch?.flagBgMode || existing[i]?.flagBgMode || 'auto',
+          flagBgCode: prevMatch?.flagBgCode || existing[i]?.flagBgCode || '',
+          flagBgOpacity: typeof prevMatch?.flagBgOpacity === 'number' ? prevMatch.flagBgOpacity : (typeof existing[i]?.flagBgOpacity === 'number' ? existing[i].flagBgOpacity : -1),
+          teamChars: Array.isArray(prevMatch?.teamChars) ? structuredClone(prevMatch.teamChars) : [],
+          teamLayout: prevMatch?.teamLayout || existing[i]?.teamLayout || 'auto',
+          teamGap: prevMatch?.teamGap ?? existing[i]?.teamGap ?? null
         };
       });
       const patch = {
@@ -11516,6 +11582,9 @@
       const list = getResPlacementsClone();
       if (!list[idx]) return;
       list[idx][field] = field === 'place' ? Number(el.value) : el.value;
+      if (field === 'character' && Array.isArray(list[idx].teamChars) && list[idx].teamChars.length) {
+        list[idx].teamChars[0].character = el.value || '';
+      }
       commitState({ results: { placements: list } }, true);
     });
     editor.addEventListener('click', (e) => {
@@ -12504,7 +12573,7 @@
 
     const syncedEnts = Array.isArray(trnSyncStore?.data?.entrants) ? trnSyncStore.data.entrants.length : 0;
     if ($('bk-roster-sync-summary')) {
-      const provLabel = trnSyncStore.data?.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+      const provLabel = trnSyncStore.data?.provider === 'challonge' ? 'Challonge' : (trnSyncStore.data?.provider === 'parrygg' ? 'Parry.gg' : 'Start.gg');
       $('bk-roster-sync-summary').textContent = syncedEnts > 0
         ? `Synced Layer 1 ready: ${syncedEnts} entrants (${trnSyncStore.data?.tournament?.name || provLabel}) · OBS currently showing ${list.length}P`
         : `OBS showing ${list.length} entrants · Press Sync Data to load full Start.gg / Challonge roster`;
@@ -12665,7 +12734,7 @@
     // Bracket info hint
     if ($('bk-ctx-bracket-info')) {
       if (hasLayer1) {
-        const provTag = syncedData.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+        const provTag = syncedData.provider === 'challonge' ? 'Challonge' : (syncedData.provider === 'parrygg' ? 'Parry.gg' : 'Start.gg');
         const lcLbl = syncedData.lifecycle?.label || 'SYNCED';
         const poolFmt = syncedData.pools?.formatLabel ? ` ${syncedData.pools.formatLabel}` : '';
         const capTag = `Top ${availCuts.join('/')}${caps?.hasPools ? ` · ${caps.poolsCount}${poolFmt} Pools` : ''}`;
@@ -12942,7 +13011,7 @@
       commitState(patch, true);
       const sideCnt = lc.excludedSidePhases?.length || 0;
       const sideTxt = sideCnt ? ` · 🛡 ${sideCnt} Redemption/Side excluded` : '';
-      const provTag = synced.provider === 'challonge' ? 'Challonge' : 'Start.gg';
+      const provTag = synced.provider === 'challonge' ? 'Challonge' : (synced.provider === 'parrygg' ? 'Parry.gg' : 'Start.gg');
       toast(`🏆 Applied Synced Top ${dispCut} Bracket to OBS (${synced.tournament?.name || provTag}${sideTxt})`);
       return true;
     }
@@ -14434,7 +14503,8 @@
       if (!cfg) return;
       const hasSavedTournament =
         (cfg.provider === 'startgg' && cfg.startggUrl && cfg.hasStartggToken) ||
-        (cfg.provider === 'challonge' && cfg.challongeUrl && cfg.hasChallongeKey);
+        (cfg.provider === 'challonge' && cfg.challongeUrl && cfg.hasChallongeKey) ||
+        (cfg.provider === 'parrygg' && cfg.parryggUrl);
       if (hasSavedTournament && state.vs?.autoEventLogo !== false && !state.vs?.logoUrl && state.vs?.logoSource !== 'manual') {
         syncEventLogoFromTournament(true);
       }
@@ -14643,7 +14713,7 @@
     const applyBtn = $('btn-upd-apply');
     const ghLnk = $('lnk-upd-github');
 
-    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v3.0.0';
+    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v3.1.0';
     const latV = info?.latestVersion ? `v${info.latestVersion}` : (isEs() ? 'Sin conexión' : 'Offline');
     if (curEl) curEl.textContent = curV;
     if (latEl) latEl.textContent = latV;
@@ -14720,7 +14790,7 @@
 
   async function checkForUpdates(force = false) {
     if (!isHttp) {
-      renderUpdateUI({ status: 'offline', currentVersion: '3.0.0' });
+      renderUpdateUI({ status: 'offline', currentVersion: '3.1.0' });
       return;
     }
     try {
@@ -14734,7 +14804,7 @@
         else toast(isEs() ? `✅ Estás al día (v${info.currentVersion})` : `✅ Up to date (v${info.currentVersion})`);
       }
     } catch {
-      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '3.0.0' });
+      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '3.1.0' });
     }
   }
 
@@ -15373,6 +15443,11 @@
     getPlayersDb: () => playersDb,
     savePlayerToDb: (entry) => savePlayer(entry),
     getActiveCharacters: () => Array.from($('p1-char')?.options || []).map(o => o.value).filter(Boolean),
+    uploadLocalImage,
+    getResCharOptionsHtml,
+    getResPlacementsClone,
+    selectResultsPlayerForFraming,
+    getResRosterCount: () => (resRoster.characters || []).length,
     getPresetsDb: () => presetsDb,
     setPresetsDb: (list) => { presetsDb = Array.isArray(list) ? list : []; renderPresetsList(); },
     renderThemeGallery,

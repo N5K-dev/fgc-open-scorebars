@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>OBS Live Dock — FGC Open Scorebars</title>
+<link rel="icon" type="image/svg+xml" href="assets/brand/fgc-open-scorebars-icon.svg" />
+<style>
+  :root {
+    --bg: #080b13;
+    --card: #111726;
+    --card-2: #0d1220;
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --p1: #ff5a1f;
+    --p2: #2563eb;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --accent: #38bdf8;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  button {
+    font-family: inherit;
+    color: var(--text);
+    background: #182034;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    user-select: none;
+  }
+  button:hover:not(:disabled) { background: #212c46; border-color: rgba(148, 163, 184, 0.38); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input, select {
+    font-family: inherit;
+    color: var(--text);
+    background: #0a0f1c;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+    min-width: 0;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+
+  /* Compact Sticky Top Header */
+  .dock-hdr {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 9px;
+    background: rgba(9, 13, 24, 0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .dock-brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .dock-brand img { width: 19px; height: 19px; border-radius: 5px; flex-shrink: 0; }
+  .dock-brand strong {
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .dock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+    white-space: nowrap;
+  }
+  .dock-pill.pinned {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+  }
+  .conn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+    box-shadow: 0 0 8px var(--warn);
+    flex-shrink: 0;
+  }
+  .conn-dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .conn-dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+  .lang-mini {
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: 6px;
+    height: 22px;
+  }
+
+  /* Main Adaptive Container */
+  .dock-main {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* Match Scoreboard Section (P1 & P2) */
+  .players-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  @media (max-width: 265px) {
+    .players-grid { grid-template-columns: 1fr; }
+  }
+  .p-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--p1);
+    border-radius: var(--radius);
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .p-card.p2 { border-top-color: var(--p2); }
+  .p-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 22px;
+  }
+  .p-side-lbl {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--p1);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .p-card.p2 .p-side-lbl { color: #60a5fa; }
+  @media (max-width: 390px) {
+    .p-side-sub { display: none; }
+  }
+  .p-flags-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .p-flag-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 5px;
+    height: 21px;
+    font-size: 9.5px;
+    font-weight: 800;
+    border-radius: 5px;
+    background: #141c30;
+    max-width: 62px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .p-flag-mini.is-region {
+    background: #10192b;
+    border-color: rgba(56, 189, 248, 0.28);
+    color: #bae6fd;
+  }
+  .p-flag-mini .f-svg {
+    width: 16px;
+    height: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .p-flag-mini .f-svg svg,
+  .p-flag-mini .f-svg img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .p-flag-mini .f-code {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Read-Only Name & Handle Display */
+  .p-name-ro {
+    background: rgba(6, 9, 18, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 7px;
+    padding: 5px 7px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .p-name-ro .ro-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .p-name-ro .ro-name {
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-handle-ro {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.18);
+    border-radius: 6px;
+    padding: 3px 7px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Editable Name + Tag + Scrollable Roster Trigger */
+  .p-name-edit {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 4px;
+    align-items: stretch;
+  }
+  @media (min-width: 420px) {
+    .p-name-edit { grid-template-columns: 52px minmax(0, 1fr); gap: 5px; }
+  }
+  .p-name-edit input.tag-inp {
+    text-transform: uppercase;
+    font-size: 10.5px;
+    padding: 5px 4px;
+    color: #93c5fd;
+    text-align: center;
+  }
+  .p-name-combo {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .p-name-combo input {
+    padding: 5px 22px 5px 6px;
+    font-size: 11.5px;
+  }
+  .p-roster-btn {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    bottom: 2px;
+    width: 20px;
+    padding: 0;
+    border-radius: 5px;
+    border: none;
+    background: rgba(56, 189, 248, 0.12);
+    color: #7dd3fc;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .p-roster-btn:hover { background: rgba(56, 189, 248, 0.28); color: #e0f2fe; }
+
+  .p-handle-edit input.handle-inp {
+    font-size: 11px;
+    padding: 4px 7px;
+    color: #7dd3fc;
+    background: #080d18;
+    border-color: rgba(56, 189, 248, 0.22);
+  }
+  .p-handle-edit input.handle-inp::placeholder { color: rgba(148, 163, 184, 0.55); }
+
+  /* Huge Tactile Score Readout + Plus/Minus Buttons */
+  .score-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: stretch;
+  }
+  .score-num {
+    font-size: 40px;
+    font-weight: 900;
+    line-height: 1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    padding: 6px 4px;
+    border-radius: 8px;
+    background: rgba(5, 8, 16, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  }
+  .score-btns {
+    display: grid;
+    grid-template-columns: 1fr 38px;
+    gap: 5px;
+  }
+  .btn-plus {
+    padding: 11px 6px;
+    font-size: 17px;
+    font-weight: 900;
+    border: none;
+    color: #fff;
+    background: linear-gradient(135deg, var(--p1), color-mix(in srgb, var(--p1) 74%, #000));
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+  .p-card.p2 .btn-plus {
+    background: linear-gradient(135deg, var(--p2), color-mix(in srgb, var(--p2) 74%, #000));
+  }
+  .btn-plus:hover { filter: brightness(1.12); }
+  .btn-minus {
+    padding: 10px 4px;
+    font-size: 14px;
+    font-weight: 800;
+    background: #141a2b;
+    color: #cbd5e1;
+  }
+
+  /* Primary Match Utility Bar (Swap + Safe Reset) */
+  .action-strip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .btn-swap {
+    padding: 9px 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #1d2a48, #141d34);
+    border-color: rgba(96, 165, 250, 0.42);
+    color: #e0f2fe;
+  }
+  .btn-swap:hover { background: linear-gradient(135deg, #25365c, #1a2644); }
+  .btn-reset {
+    padding: 9px 11px;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .btn-reset.armed {
+    background: #78350f !important;
+    border-color: #f59e0b !important;
+    color: #fef3c7 !important;
+  }
+
+  /* Modular Section Cards */
+  .dock-sec {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .dock-sec-title {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .round-row {
+    display: grid;
+    grid-template-columns: 1fr 74px;
+    gap: 5px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .chip-btn {
+    padding: 4px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    border-radius: 6px;
+    background: #0d1323;
+  }
+  .chip-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #bae6fd;
+  }
+
+  /* OBS Controls & Scene Switchers */
+  .obs-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .btn-vis-on {
+    background: rgba(22, 163, 74, 0.24) !important;
+    border-color: rgba(34, 197, 94, 0.65) !important;
+    color: #bbf7d0 !important;
+  }
+  .btn-vis-off {
+    background: rgba(220, 38, 38, 0.22) !important;
+    border-color: rgba(239, 68, 68, 0.65) !important;
+    color: #fecaca !important;
+  }
+  .btn-intro {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #fff;
+  }
+  .scenes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .scene-btn {
+    flex-direction: column;
+    padding: 7px 4px;
+    font-size: 11px;
+    gap: 2px;
+  }
+  .scene-btn small { font-size: 9.5px; opacity: 0.8; font-weight: 800; }
+
+  /* Live Tournament Queue Card */
+  .queue-hdr-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-mini-icon {
+    padding: 2px 6px;
+    height: 20px;
+    font-size: 10px;
+    border-radius: 5px;
+    background: #141d33;
+  }
+  .queue-info {
+    font-size: 11px;
+    color: #cbd5e1;
+    background: #0b101e;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 7px;
+    padding: 6px 8px;
+    line-height: 1.35;
+  }
+  .queue-info.live {
+    border-color: rgba(56, 189, 248, 0.32);
+    background: rgba(14, 24, 44, 0.85);
+  }
+  .queue-info .q-title {
+    font-weight: 800;
+    color: #f8fafc;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .queue-info .q-sub {
+    color: #94a3b8;
+    font-size: 10.5px;
+    display: block;
+    margin-top: 2px;
+  }
+  .queue-select {
+    font-size: 11.5px;
+    padding: 6px 7px;
+    background: #090e1a;
+    border-color: rgba(56, 189, 248, 0.3);
+  }
+  .queue-btns {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 5px;
+  }
+  .queue-btns button {
+    padding: 7px 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .btn-sync-live {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+  }
+  .btn-report {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #a7f3d0;
+  }
+
+  /* Wide / Landscape Bottom Dock Auto-Layout (>= 740px wide) */
+  @media (min-width: 740px) {
+    .dock-main {
+      display: grid;
+      grid-template-columns: minmax(360px, 1.35fr) minmax(260px, 1fr);
+      align-items: start;
+    }
+    .dock-col-left, .dock-col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+  }
+  @media (max-width: 739px) {
+    .dock-col-left, .dock-col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  }
+
+  /* Fixed-Position Clamped Scrollable Saved Players Dropdown (Adapts cleanly down to 280px!) */
+  .roster-pop {
+    position: fixed;
+    z-index: 80;
+    background: #0f1628;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    max-width: calc(100% - 16px);
+  }
+  .roster-pop.open { display: flex; }
+  .roster-pop-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 7px;
+    background: #0a1020;
+    border-bottom: 1px solid var(--border);
+  }
+  .roster-pop-head input {
+    padding: 4px 7px;
+    font-size: 11px;
+    height: 26px;
+  }
+  .roster-pop-count {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .roster-pop-list {
+    overflow-y: auto;
+    max-height: 215px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+  }
+  .roster-item {
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    padding: 6px 7px;
+    border-radius: 7px;
+    background: transparent;
+    border: 1px solid transparent;
+    gap: 6px;
+    min-height: 32px;
+  }
+  .roster-item:hover,
+  .roster-item.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .roster-item-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .roster-flags {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .roster-flags .f-svg {
+    width: 17px;
+    height: 11px;
+    border-radius: 2px;
+    overflow: hidden;
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .roster-flags .f-svg svg,
+  .roster-flags .f-svg img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .roster-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+  .roster-line1 {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+  }
+  .roster-tag {
+    font-size: 10px;
+    font-weight: 900;
+    color: #93c5fd;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .roster-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .roster-sub {
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .roster-pop-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 7px;
+    background: #0a1020;
+    border-top: 1px solid var(--border);
+  }
+  .roster-pop-foot button {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    border-radius: 6px;
+  }
+
+  /* Compact Inline Flag Picker Modal (Countries + 3,200+ Regions + Pirate/Memes) */
+  .flag-pop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(4, 7, 15, 0.84);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  .flag-pop.open { display: flex; }
+  .flag-pop-box {
+    width: 100%;
+    max-width: 370px;
+    max-height: 86vh;
+    background: #101626;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .flag-slot-tabs, .flag-scope-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .flag-tab-btn {
+    flex: 1;
+    padding: 4px 6px;
+    font-size: 10.5px;
+    border-radius: 6px;
+    background: #0b1120;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .flag-tab-btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #e0f2fe;
+  }
+  .flag-pop-hint {
+    font-size: 10px;
+    color: #93c5fd;
+    padding: 0 2px;
+  }
+  .flag-pop-grid {
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    max-height: 52vh;
+    scrollbar-width: thin;
+  }
+  .flag-pop-item {
+    justify-content: flex-start;
+    padding: 5px 6px;
+    font-size: 11px;
+    text-align: left;
+    min-width: 0;
+  }
+  .flag-pop-item .f-svg {
+    width: 21px;
+    height: 14px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .flag-pop-item .f-svg svg,
+  .flag-pop-item .f-svg img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .flag-pop-label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+  }
+  .flag-pop-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .flag-pop-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .dock-toast {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #f8fafc;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 100;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="dock-hdr">
+  <div class="dock-brand">
+    <img src="assets/brand/fgc-open-scorebars-icon.svg" alt="" />
+    <strong data-no-i18n>OBS LIVE DOCK</strong>
+  </div>
+  <div class="dock-hdr-right">
+    <span class="conn-dot" id="conn-dot" title="Server connection"></span>
+    <span class="dock-pill" id="mode-pill">SIMPLE</span>
+    <button type="button" class="lang-mini" id="btn-lang-toggle" data-no-i18n title="Switch EN / ES">EN</button>
+  </div>
+</header>
+
+<main class="dock-main">
+  <div class="dock-col-left">
+    <!-- PLAYERS + SCORES -->
+    <section class="players-grid" id="sec-players">
+      <!-- PLAYER 1 -->
+      <div class="p-card p1" id="card-p1">
+        <div class="p-card-head">
+          <span class="p-side-lbl" data-no-i18n>P1<span class="p-side-sub"> · LEFT</span></span>
+          <div class="p-flags-wrap hidden" id="flags-wrap-p1">
+            <button type="button" class="p-flag-mini" id="btn-flag-p1" title="Pick P1 Country / Meme Flag">🌍</button>
+            <button type="button" class="p-flag-mini is-region" id="btn-region-p1" title="Pick P1 Region Flag">🗺️</button>
+          </div>
+        </div>
+        <div class="p-name-ro hidden" id="ro-p1"><span class="ro-tag" id="ro-p1-tag"></span><span class="ro-name" id="ro-p1-name">PLAYER 1</span></div>
+        <div class="p-name-edit" id="edit-p1">
+          <input type="text" class="tag-inp" id="inp-p1-tag" placeholder="TAG" maxlength="12" autocomplete="off" />
+          <div class="p-name-combo">
+            <input type="text" id="inp-p1-name" placeholder="Player 1" maxlength="32" autocomplete="off" />
+            <button type="button" class="p-roster-btn" id="btn-roster-p1" title="Saved Players" aria-label="Saved Players">▾</button>
+          </div>
+        </div>
+        <div class="p-handle-ro hidden" id="ro-p1-handle"></div>
+        <div class="p-handle-edit hidden" id="edit-p1-handle">
+          <input type="text" class="handle-inp" id="inp-p1-handle" placeholder="@handle" maxlength="28" autocomplete="off" />
+        </div>
+        <div class="score-box" id="score-box-p1">
+          <div class="score-num" id="score-p1">0</div>
+          <div class="score-btns">
+            <button type="button" class="btn-plus" id="btn-p1-plus" title="Alt+1">+1</button>
+            <button type="button" class="btn-minus" id="btn-p1-minus" title="Alt+Shift+1">-1</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAYER 2 -->
+      <div class="p-card p2" id="card-p2">
+        <div class="p-card-head">
+          <span class="p-side-lbl" data-no-i18n>P2<span class="p-side-sub"> · RIGHT</span></span>
+          <div class="p-flags-wrap hidden" id="flags-wrap-p2">
+            <button type="button" class="p-flag-mini" id="btn-flag-p2" title="Pick P2 Country / Meme Flag">🌍</button>
+            <button type="button" class="p-flag-mini is-region" id="btn-region-p2" title="Pick P2 Region Flag">🗺️</button>
+          </div>
+        </div>
+        <div class="p-name-ro hidden" id="ro-p2"><span class="ro-tag" id="ro-p2-tag"></span><span class="ro-name" id="ro-p2-name">PLAYER 2</span></div>
+        <div class="p-name-edit" id="edit-p2">
+          <input type="text" class="tag-inp" id="inp-p2-tag" placeholder="TAG" maxlength="12" autocomplete="off" />
+          <div class="p-name-combo">
+            <input type="text" id="inp-p2-name" placeholder="Player 2" maxlength="32" autocomplete="off" />
+            <button type="button" class="p-roster-btn" id="btn-roster-p2" title="Saved Players" aria-label="Saved Players">▾</button>
+          </div>
+        </div>
+        <div class="p-handle-ro hidden" id="ro-p2-handle"></div>
+        <div class="p-handle-edit hidden" id="edit-p2-handle">
+          <input type="text" class="handle-inp" id="inp-p2-handle" placeholder="@handle" maxlength="28" autocomplete="off" />
+        </div>
+        <div class="score-box" id="score-box-p2">
+          <div class="score-num" id="score-p2">0</div>
+          <div class="score-btns">
+            <button type="button" class="btn-plus" id="btn-p2-plus" title="Alt+2">+1</button>
+            <button type="button" class="btn-minus" id="btn-p2-minus" title="Alt+Shift+2">-1</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SWAP + SAFE RESET BAR -->
+    <section class="action-strip" id="sec-actions">
+      <button type="button" class="btn-swap" id="btn-swap" title="Swap Left / Right Sides (Alt+S)">⇄ Swap Sides (P1 ⇄ P2)</button>
+      <button type="button" class="btn-reset" id="btn-reset" title="Reset Score to 0-0 (Alt+R)">↺ 0-0</button>
+    </section>
+  </div>
+
+  <div class="dock-col-right" id="col-right">
+    <!-- ROUND & FORMAT -->
+    <section class="dock-sec hidden" id="sec-round">
+      <div class="dock-sec-title"><span>🏆 Round &amp; Format</span></div>
+      <div class="round-row">
+        <input type="text" id="inp-round" placeholder="ROUND 1" maxlength="36" />
+        <select id="sel-format">
+          <option value="FT2">FT2</option>
+          <option value="FT3">FT3</option>
+          <option value="FT5">FT5</option>
+          <option value="FT10">FT10</option>
+          <option value="Bo3">Bo3</option>
+          <option value="Bo5">Bo5</option>
+          <option value="">—</option>
+        </select>
+      </div>
+      <div class="chip-row" id="round-chips">
+        <button type="button" class="chip-btn" data-rd="POOLS">Pools</button>
+        <button type="button" class="chip-btn" data-rd="TOP 8">Top 8</button>
+        <button type="button" class="chip-btn" data-rd="WINNERS SEMIS">WSF</button>
+        <button type="button" class="chip-btn" data-rd="WINNERS FINALS">WF</button>
+        <button type="button" class="chip-btn" data-rd="LOSERS FINALS">LF</button>
+        <button type="button" class="chip-btn" data-rd="GRAND FINALS">GF</button>
+        <button type="button" class="chip-btn" data-rd="GRAND FINALS RESET">Reset</button>
+      </div>
+    </section>
+
+    <!-- OBS QUICK ACTIONS -->
+    <section class="dock-sec hidden" id="sec-obs">
+      <div class="dock-sec-title"><span>📺 OBS Overlay Control</span></div>
+      <div class="obs-row">
+        <button type="button" id="btn-vis" class="btn-vis-on" title="Alt+H">👁 Overlay ON</button>
+        <button type="button" id="btn-intro" class="btn-intro" title="Alt+E">🎬 OBS Intro</button>
+      </div>
+    </section>
+
+    <!-- LIVE TOURNAMENT QUEUE -->
+    <section class="dock-sec hidden" id="sec-queue">
+      <div class="dock-sec-title">
+        <span>🏆 Tournament Queue</span>
+        <div class="queue-hdr-right">
+          <span id="queue-prov-badge" style="color:var(--accent);font-size:10px;">IDLE</span>
+          <button type="button" class="btn-mini-icon" id="btn-queue-refresh" title="Sync latest tournament matches">↻</button>
+        </div>
+      </div>
+      <div class="queue-info" id="queue-summary">No tournament synced yet. Connect Start.gg, Challonge, or Parry.gg in the full panel.</div>
+      <select class="queue-select hidden" id="sel-queue-set" aria-label="Select match from tournament queue"></select>
+      <div class="queue-btns">
+        <button type="button" id="btn-next-set">⏭ Next Set</button>
+        <button type="button" id="btn-sync-score" class="btn-sync-live hidden" title="Sync live score without ending set">📡 Sync</button>
+        <button type="button" id="btn-report-set" class="btn-report">✅ Report</button>
+      </div>
+    </section>
+
+    <!-- OTHER OVERLAY SCENES ON/OFF -->
+    <section class="dock-sec hidden" id="sec-scenes">
+      <div class="dock-sec-title"><span>🎬 Quick Scene Visibility</span></div>
+      <div class="scenes-grid">
+        <button type="button" class="scene-btn" id="btn-sc-vs"><span>⚔️ VS</span><small id="lbl-sc-vs">ON</small></button>
+        <button type="button" class="scene-btn" id="btn-sc-bk"><span>🌿 Brackets</span><small id="lbl-sc-bk">ON</small></button>
+        <button type="button" class="scene-btn" id="btn-sc-res"><span>🏅 Top 8</span><small id="lbl-sc-res">ON</small></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Shared Scrollable Saved Players Popover (Fixed + Viewport-Clamped for Narrow OBS Docks!) -->
+<div class="roster-pop" id="roster-pop" role="listbox" aria-label="Saved Players">
+  <div class="roster-pop-head">
+    <input type="text" id="roster-pop-search" placeholder="🔍 Search saved players..." autocomplete="off" />
+    <span class="roster-pop-count" id="roster-pop-count">0</span>
+  </div>
+  <div class="roster-pop-list" id="roster-pop-list"></div>
+  <div class="roster-pop-foot">
+    <button type="button" id="btn-roster-save">💾 Save Player</button>
+    <button type="button" id="btn-roster-close">✕</button>
+  </div>
+</div>
+
+<!-- Lightweight Inline Flag Picker (Countries + 3,200+ World Regions + Pirate/Memes) -->
+<div class="flag-pop" id="flag-pop" role="dialog" aria-modal="true">
+  <div class="flag-pop-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+      <strong id="flag-pop-title" style="font-size:12px;">Pick Flag</strong>
+      <div style="display:flex;gap:5px;">
+        <button type="button" id="btn-flag-clear" style="padding:3px 8px;font-size:11px;">✕ Clear</button>
+        <button type="button" id="btn-flag-close" style="padding:3px 8px;font-size:11px;">✕</button>
+      </div>
+    </div>
+    <div class="flag-slot-tabs" id="flag-slot-tabs">
+      <button type="button" class="flag-tab-btn active" data-slot="flag">🌍 Country</button>
+      <button type="button" class="flag-tab-btn" data-slot="region">🗺️ Region</button>
+    </div>
+    <div class="flag-scope-tabs" id="flag-scope-tabs">
+      <button type="button" class="flag-tab-btn active" data-scope="countries">Countries</button>
+      <button type="button" class="flag-tab-btn" data-scope="regions">Regions</button>
+      <button type="button" class="flag-tab-btn" data-scope="memes">🏴‍☠️ Memes</button>
+      <button type="button" class="flag-tab-btn" data-scope="all">All</button>
+    </div>
+    <input type="text" id="flag-pop-search" placeholder="Search country, region or pirate..." autocomplete="off" />
+    <div class="flag-pop-hint hidden" id="flag-pop-hint"></div>
+    <div class="flag-pop-grid" id="flag-pop-grid"></div>
+  </div>
+</div>
+
+<div class="dock-toast" id="dock-toast"></div>
+
+<script src="js/core/flags.js"></script>
+<script src="js/panel/i18n.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+
+  const PRESETS = {
+    simple: {
+      preset: 'simple',
+      showScores: true,
+      showSwap: true,
+      showEditNames: true,
+      showHandles: false,
+      showFlags: false,
+      showRound: false,
+      showObsActions: false,
+      showQueue: false,
+      showScenes: false,
+      safeReset: true
+    },
+    operator: {
+      preset: 'operator',
+      showScores: true,
+      showSwap: true,
+      showEditNames: true,
+      showHandles: true,
+      showFlags: true,
+      showRound: true,
+      showObsActions: true,
+      showQueue: true,
+      showScenes: false,
+      safeReset: true
+    },
+    'full-dock': {
+      preset: 'full-dock',
+      showScores: true,
+      showSwap: true,
+      showEditNames: true,
+      showHandles: true,
+      showFlags: true,
+      showRound: true,
+      showObsActions: true,
+      showQueue: true,
+      showScenes: true,
+      safeReset: true
+    }
+  };
+
+  // Detect whether URL query params explicitly pin this dock's configuration
+  const qsKeys = ['preset', 'scores', 'swap', 'names', 'handles', 'flags', 'round', 'obs', 'queue', 'scenes', 'safeReset'];
+  const isPinnedByUrl = qsKeys.some(k => qs.has(k));
+  const parseBoolParam = (key, fallback) => {
+    if (!qs.has(key)) return fallback;
+    const v = String(qs.get(key) || '').toLowerCase();
+    return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+  };
+
+  let state = null;
+  let trnSync = null;
+  let trnActive = { activeProvider: null, demoData: null };
+  let playersDb = [];
+  let resetArmedUntil = 0;
+  let resetArmTimer = null;
+  let toastTimer = null;
+  let activeFlagSide = null;
+  let activeFlagSlot = 'flag';     // 'flag' | 'region'
+  let activeFlagScope = 'countries'; // 'countries' | 'regions' | 'memes' | 'all'
+  let flagIndexCache = null;
+  let activeRosterSide = null;
+  let activeRosterIdx = -1;
+  let rosterVisibleList = [];
+  let debounceTimer = null;
+  let pendingPatch = null;
+  let isQueueSyncing = false;
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function normSearch(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function tr(msg) {
+    return window.FGC_I18N?.t ? window.FGC_I18N.t(msg) : msg;
+  }
+
+  function showToast(msg) {
+    const el = $('dock-toast');
+    if (!el) return;
+    el.textContent = tr(msg);
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function resolveConfig() {
+    const base = {
+      ...PRESETS.simple,
+      ...(state?.dockConfig || {})
+    };
+    if (!isPinnedByUrl) return base;
+    const presetKey = qs.get('preset');
+    const seeded = (presetKey && PRESETS[presetKey]) ? { ...PRESETS[presetKey] } : { ...base };
+    return {
+      preset: presetKey || 'custom',
+      showScores: parseBoolParam('scores', seeded.showScores),
+      showSwap: parseBoolParam('swap', seeded.showSwap),
+      showEditNames: parseBoolParam('names', seeded.showEditNames),
+      showHandles: parseBoolParam('handles', seeded.showHandles),
+      showFlags: parseBoolParam('flags', seeded.showFlags),
+      showRound: parseBoolParam('round', seeded.showRound),
+      showObsActions: parseBoolParam('obs', seeded.showObsActions),
+      showQueue: parseBoolParam('queue', seeded.showQueue),
+      showScenes: parseBoolParam('scenes', seeded.showScenes),
+      safeReset: parseBoolParam('safeReset', seeded.safeReset)
+    };
+  }
+
+  function deepMergePatch(a, b) {
+    const out = { ...(a || {}) };
+    for (const [k, v] of Object.entries(b || {})) {
+      if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) {
+        out[k] = deepMergePatch(out[k], v);
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
+  }
+
+  async function commitPatch(patch, immediate = true) {
+    if (!immediate) {
+      pendingPatch = pendingPatch ? deepMergePatch(pendingPatch, patch) : patch;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        const p = pendingPatch;
+        pendingPatch = null;
+        if (p) commitPatch(p, true);
+      }, 140);
+      return;
+    }
+    // Cancel any stale debounced edit before committing an immediate selection/action
+    clearTimeout(debounceTimer);
+    pendingPatch = null;
+    try {
+      const res = await fetch('/api/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (res.ok) {
+        state = await res.json();
+        render();
+      }
+    } catch {
+      showToast('⚠️ Server offline');
+    }
+  }
+
+  function setIfNotFocused(el, val) {
+    if (el && document.activeElement !== el) el.value = val ?? '';
+  }
+
+  /* =========================================================================
+     FLAGS ENGINE (Built-in + 3,400+ World Countries & Regions + Pirate/Memes)
+     ========================================================================= */
+  function getFlagEntry(code) {
+    const c = String(code || '').trim().toUpperCase();
+    if (!c) return null;
+    return (window.FGC_FLAG_API?.getFlagEntry?.(c)) || (window.FGC_FLAGS ? window.FGC_FLAGS[c] : null) || null;
+  }
+
+  function getFlagVisualHtml(code) {
+    const c = String(code || '').trim().toUpperCase();
+    if (!c) return '';
+    const entry = getFlagEntry(c);
+    if (entry?.svg) return entry.svg;
+    if (window.FGC_FLAG_API?.makeDynamicFlagImg && /^[A-Z0-9]{2}(-[A-Z0-9]{1,8})?$/.test(c)) {
+      return window.FGC_FLAG_API.makeDynamicFlagImg(c);
+    }
+    return '';
+  }
+
+  function buildFlagIndex() {
+    if (flagIndexCache) return flagIndexCache;
+    const map = new Map();
+
+    // 1) Built-in flags (countries, key regions, and Pirate/Meme flags)
+    const builtin = Array.isArray(window.FGC_FLAG_CATALOG) ? window.FGC_FLAG_CATALOG : [];
+    for (const item of builtin) {
+      const code = String(item.code || '').toUpperCase();
+      if (!code) continue;
+      const isMeme = item.cat === 'meme' || item.isMeme;
+      const isRegion = !isMeme && (Boolean(item.isRegion) || code.includes('-'));
+      const cc = isMeme ? 'XX' : (item.country || code.split('-')[0]);
+      map.set(code, {
+        code,
+        name: item.name || code,
+        native: item.native || '',
+        country: cc,
+        countryName: item.countryName || '',
+        iso3: item.iso3 || '',
+        isMeme,
+        isRegion,
+        search: normSearch(`${code} ${item.name || ''} ${item.native || ''} ${item.aliases || ''} ${item.iso3 || ''} ${item.countryName || ''} ${isMeme ? 'pirate meme fun' : ''}`)
+      });
+    }
+
+    // 2) Full 3,400+ World Countries & Regions catalog hydrated from /api/flags/catalog
+    const wc = window.FGC_FLAG_API?.getWorldCatalog?.();
+    if (wc && Array.isArray(wc.countries)) {
+      for (const c of wc.countries) {
+        const cc = String(c.c || '').toUpperCase();
+        if (!cc) continue;
+        const exC = map.get(cc);
+        if (exC) {
+          exC.native = c.nat || exC.native;
+          exC.search = normSearch(`${cc} ${exC.name} ${c.n || ''} ${c.nat || ''} ${c.i3 || ''} ${exC.iso3}`);
+        } else {
+          map.set(cc, {
+            code: cc,
+            name: c.n || cc,
+            native: c.nat || '',
+            country: cc,
+            countryName: c.n || cc,
+            iso3: c.i3 || cc,
+            isMeme: false,
+            isRegion: false,
+            search: normSearch(`${cc} ${c.n || ''} ${c.nat || ''} ${c.i3 || ''}`)
+          });
+        }
+        for (const r of (c.r || [])) {
+          const rc = String(r.c || '').toUpperCase();
+          if (!rc) continue;
+          const exR = map.get(rc);
+          if (exR) {
+            exR.country = cc;
+            exR.countryName = c.n || cc;
+            exR.native = r.nat || exR.native;
+            exR.search = normSearch(`${rc} ${exR.name} ${r.n || ''} ${r.nat || ''} ${cc} ${c.n || ''} ${c.nat || ''}`);
+          } else {
+            map.set(rc, {
+              code: rc,
+              name: r.n || rc,
+              native: r.nat || '',
+              country: cc,
+              countryName: c.n || cc,
+              iso3: rc.split('-')[1] || rc,
+              isMeme: false,
+              isRegion: true,
+              search: normSearch(`${rc} ${r.n || ''} ${r.nat || ''} ${cc} ${c.n || ''} ${c.nat || ''}`)
+            });
+          }
+        }
+      }
+    }
+
+    flagIndexCache = Array.from(map.values());
+    return flagIndexCache;
+  }
+
+  function renderFlagSlotBtn(btn, code, isRegion) {
+    if (!btn) return;
+    const c = String(code || '').trim().toUpperCase();
+    const html = getFlagVisualHtml(c);
+    const entry = getFlagEntry(c);
+    if (c && html) {
+      const shortCode = isRegion && c.includes('-') ? c.split('-').slice(1).join('-') : c;
+      btn.innerHTML = `<span class="f-svg">${html}</span><span class="f-code">${escHtml(shortCode)}</span>`;
+      btn.title = `${entry?.name || c} (${c})`;
+    } else {
+      btn.innerHTML = isRegion ? '🗺️' : '🌍';
+      btn.title = isRegion ? tr('Pick Region Flag') : tr('Pick Country / Meme Flag');
+    }
+  }
+
+  function renderFlagPop() {
+    const host = $('flag-pop-grid');
+    const hint = $('flag-pop-hint');
+    if (!host) return;
+
+    // Update Slot & Scope tab highlights
+    $('flag-slot-tabs')?.querySelectorAll('[data-slot]').forEach(b => {
+      b.classList.toggle('active', b.dataset.slot === activeFlagSlot);
+    });
+    $('flag-scope-tabs')?.querySelectorAll('[data-scope]').forEach(b => {
+      b.classList.toggle('active', b.dataset.scope === activeFlagScope);
+    });
+    const sideLbl = activeFlagSide === 'p2' ? 'P2' : 'P1';
+    $('flag-pop-title').textContent = activeFlagSlot === 'region'
+      ? `${sideLbl} — ${tr('Pick Region')}`
+      : `${sideLbl} — ${tr('Pick Flag')}`;
+
+    const needle = normSearch($('flag-pop-search')?.value || '');
+    const all = buildFlagIndex();
+    const playerCountry = String(state?.[activeFlagSide]?.flag || '').trim().toUpperCase();
+
+    let items = all.filter((f) => {
+      if (activeFlagScope === 'countries' && (f.isRegion || f.isMeme)) return false;
+      if (activeFlagScope === 'regions' && !f.isRegion) return false;
+      if (activeFlagScope === 'memes' && !f.isMeme) return false;
+      if (needle) return f.search.includes(needle);
+      return true;
+    });
+
+    // Smart Country-First Sorting when viewing Regions with empty search!
+    let hintText = '';
+    if (activeFlagScope === 'regions' && !needle) {
+      if (playerCountry && !playerCountry.startsWith('XX')) {
+        const matchingCountry = items.filter(f => f.country === playerCountry);
+        if (matchingCountry.length) {
+          const rest = items.filter(f => f.country !== playerCountry);
+          items = [...matchingCountry, ...rest];
+          hintText = `${tr('Regions for')} ${playerCountry} (${matchingCountry.length}) · ${tr('Type to search all regions')}`;
+        }
+      }
+    }
+    if (hint) {
+      hint.textContent = hintText;
+      hint.classList.toggle('hidden', !hintText);
+    }
+
+    const slice = items.slice(0, 80);
+    if (!slice.length) {
+      host.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);padding:12px;text-align:center;">${escHtml(tr('No flags found'))}</div>`;
+      return;
+    }
+
+    host.innerHTML = slice.map((f) => {
+      const visual = getFlagVisualHtml(f.code);
+      const sub = f.isRegion ? `${f.code}${f.countryName ? ' · ' + f.countryName : ''}` : f.code;
+      return `
+        <button type="button" class="flag-pop-item" data-pick-flag="${escHtml(f.code)}" title="${escHtml(f.name)} (${escHtml(f.code)})">
+          <span class="f-svg">${visual}</span>
+          <span class="flag-pop-label">
+            <span class="flag-pop-name">${escHtml(f.name)}</span>
+            <span class="flag-pop-meta">${escHtml(sub)}</span>
+          </span>
+        </button>`;
+    }).join('');
+  }
+
+  function openFlagPop(side, slot = 'flag') {
+    closeRosterPop();
+    activeFlagSide = side;
+    activeFlagSlot = slot === 'region' ? 'region' : 'flag';
+    activeFlagScope = activeFlagSlot === 'region' ? 'regions' : 'countries';
+    $('flag-pop-search').value = '';
+    $('flag-pop').classList.add('open');
+    renderFlagPop();
+    // Ensure world catalog is loaded if user opened picker very early
+    if (!window.FGC_FLAG_API?.getWorldCatalog?.()) {
+      window.FGC_FLAG_API?.loadWorldCatalog?.(false).then(() => {
+        flagIndexCache = null;
+        if ($('flag-pop').classList.contains('open')) renderFlagPop();
+      });
+    }
+    setTimeout(() => $('flag-pop-search')?.focus(), 30);
+  }
+
+  /* =========================================================================
+     SCROLLABLE SAVED PLAYERS SEARCH DROPDOWN (Adapted for Narrow OBS Docks!)
+     ========================================================================= */
+  function positionRosterPop(side) {
+    const pop = $('roster-pop');
+    const anchor = $(`edit-${side}`) || $(`inp-${side}-name`);
+    if (!pop || !anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+    const popW = Math.min(340, vw - 16);
+    // On narrow docks (< 420px), span neatly across full dock width with 8px margins (respecting scrollbar!) so names & flags never truncate!
+    let left = vw < 420 ? 8 : Math.min(Math.max(8, rect.left), vw - popW - 8);
+    pop.style.width = `${popW}px`;
+    pop.style.left = `${left}px`;
+    const spaceBelow = vh - rect.bottom - 10;
+    if (spaceBelow >= 170 || spaceBelow >= rect.top) {
+      pop.style.top = `${Math.min(rect.bottom + 4, vh - 120)}px`;
+      pop.style.bottom = '';
+    } else {
+      pop.style.top = '';
+      pop.style.bottom = `${Math.max(8, vh - rect.top + 4)}px`;
+    }
+  }
+
+  function renderRosterList(queryStr) {
+    const listEl = $('roster-pop-list');
+    const cntEl = $('roster-pop-count');
+    if (!listEl) return;
+    const needle = normSearch(queryStr);
+    const matches = (Array.isArray(playersDb) ? playersDb : []).filter((p) => {
+      if (!p?.name) return false;
+      if (!needle) return true;
+      return normSearch(`${p.sponsor || ''} ${p.name || ''} ${p.handle || ''} ${p.character || ''} ${p.flag || ''} ${p.region || ''}`).includes(needle);
+    });
+    rosterVisibleList = matches;
+    if (activeRosterIdx >= matches.length) activeRosterIdx = matches.length ? 0 : -1;
+    if (cntEl) cntEl.textContent = `${matches.length}/${playersDb.length}`;
+
+    if (!matches.length) {
+      listEl.innerHTML = `<div style="padding:12px 8px;text-align:center;color:var(--muted);font-size:11px;">${
+        playersDb.length
+          ? escHtml(tr('No matching saved players'))
+          : escHtml(tr('No saved players yet — click Save Player below'))
+      }</div>`;
+      return;
+    }
+
+    listEl.innerHTML = matches.map((p, idx) => {
+      const f1 = getFlagVisualHtml(p.flag);
+      const f2 = getFlagVisualHtml(p.region);
+      const flagsHtml = (f1 || f2)
+        ? `<span class="roster-flags">${f1 ? `<span class="f-svg">${f1}</span>` : ''}${f2 ? `<span class="f-svg">${f2}</span>` : ''}</span>`
+        : '';
+      const subParts = [];
+      if (p.handle) subParts.push(p.handle);
+      if (p.character) subParts.push(p.character);
+      if (!subParts.length && (p.flag || p.region)) subParts.push([p.flag, p.region].filter(Boolean).join(' · '));
+      return `
+        <button type="button" class="roster-item${idx === activeRosterIdx ? ' active' : ''}" data-roster-idx="${idx}">
+          <span class="roster-item-main">
+            ${flagsHtml}
+            <span class="roster-text">
+              <span class="roster-line1">
+                ${p.sponsor ? `<span class="roster-tag">${escHtml(p.sponsor)}</span>` : ''}
+                <span class="roster-name">${escHtml(p.name)}</span>
+              </span>
+              ${subParts.length ? `<span class="roster-sub">${escHtml(subParts.join(' · '))}</span>` : ''}
+            </span>
+          </span>
+        </button>`;
+    }).join('');
+  }
+
+  function openRosterPop(side, opts = {}) {
+    const { showAll = true, focusSearch = false, query = '' } = opts;
+    activeRosterSide = side;
+    activeRosterIdx = -1;
+    const pop = $('roster-pop');
+    const searchEl = $('roster-pop-search');
+    if (!pop) return;
+    if (searchEl) searchEl.value = showAll ? '' : query;
+    renderRosterList(showAll ? '' : query);
+    positionRosterPop(side);
+    pop.classList.add('open');
+    if (focusSearch && searchEl) setTimeout(() => searchEl.focus(), 20);
+  }
+
+  function closeRosterPop() {
+    activeRosterSide = null;
+    activeRosterIdx = -1;
+    $('roster-pop')?.classList.remove('open');
+  }
+
+  function applySavedPlayer(side, p) {
+    if (!side || !p) return;
+    const cur = state?.[side] || {};
+    const nInp = $(`inp-${side}-name`);
+    const tInp = $(`inp-${side}-tag`);
+    const hInp = $(`inp-${side}-handle`);
+    if (nInp) nInp.value = p.name || '';
+    if (tInp) tInp.value = p.sponsor || '';
+    if (hInp) hInp.value = p.handle || '';
+    const patch = {
+      [side]: {
+        name: p.name || '',
+        sponsor: p.sponsor || '',
+        flag: p.flag || '',
+        region: p.region || '',
+        handle: p.handle || '',
+        pronouns: p.pronouns || '',
+        seed: p.seed || '',
+        character: p.character || cur.character || '',
+        avatar: p.avatar || ''
+      }
+    };
+    commitPatch(patch, true);
+    closeRosterPop();
+    showToast(`👤 ${side.toUpperCase()} → ${p.sponsor ? p.sponsor + ' ' : ''}${p.name}`);
+  }
+
+  async function saveCurrentPlayerToDb(side) {
+    const p = state?.[side];
+    const name = String(p?.name || $(`inp-${side}-name`)?.value || '').trim();
+    if (!name) return showToast('Enter a player name first');
+    try {
+      const res = await fetch('/api/players', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          sponsor: String(p?.sponsor || $(`inp-${side}-tag`)?.value || '').trim(),
+          flag: String(p?.flag || '').trim().toUpperCase(),
+          region: String(p?.region || '').trim().toUpperCase(),
+          handle: String(p?.handle || $(`inp-${side}-handle`)?.value || '').trim(),
+          character: String(p?.character || '').trim(),
+          pronouns: String(p?.pronouns || '').trim(),
+          seed: String(p?.seed || '').trim(),
+          avatar: String(p?.avatar || '').trim()
+        })
+      });
+      if (res.ok) {
+        playersDb = await res.json();
+        renderRosterList($('roster-pop-search')?.value || '');
+        showToast(`💾 ${tr('Player saved')}: ${name}`);
+      }
+    } catch {
+      showToast('⚠️ Could not save player');
+    }
+  }
+
+  /* =========================================================================
+     REAL-TIME TOURNAMENT QUEUE (Start.gg | Challonge | Parry.gg | Demo)
+     ========================================================================= */
+  function getActiveTournamentData() {
+    if (trnActive?.activeProvider === 'demo' && trnActive.demoData) {
+      return trnActive.demoData;
+    }
+    if (trnSync?.data) {
+      return trnSync.data;
+    }
+    if (trnActive?.demoData) {
+      return trnActive.demoData;
+    }
+    return null;
+  }
+
+  function getSelectableQueueSets(data) {
+    if (!data) return [];
+    const seen = new Set();
+    const out = [];
+    const pushIfValid = (s, isStream) => {
+      if (!s || s.id == null) return;
+      const key = String(s.id);
+      if (seen.has(key)) return;
+      const n1 = String(s.p1?.name || 'TBD').trim();
+      const n2 = String(s.p2?.name || 'TBD').trim();
+      if (n1 === 'TBD' && n2 === 'TBD') return;
+      seen.add(key);
+      out.push({ ...s, _isStream: isStream });
+    };
+
+    // 1) Stream Queue (open/active first)
+    for (const s of (Array.isArray(data.streamQueue) ? data.streamQueue : [])) {
+      if (s.state !== 'complete') pushIfValid(s, true);
+    }
+    // 2) Remaining open / active sets with real players
+    for (const s of (Array.isArray(data.sets) ? data.sets : [])) {
+      if (s.state !== 'complete' && s.p1?.name !== 'TBD' && s.p2?.name !== 'TBD') {
+        pushIfValid(s, false);
+      }
+    }
+    // 3) If tournament already finished (all sets complete), still expose sets in dropdown so operator can load any match!
+    if (!out.length && Array.isArray(data.sets)) {
+      for (const s of data.sets) {
+        if (s.p1?.name !== 'TBD' && s.p2?.name !== 'TBD') pushIfValid(s, false);
+      }
+    }
+    return out;
+  }
+
+  function lookupSavedPlayer(name) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return null;
+    return playersDb.find(p => String(p.name || '').trim().toLowerCase() === key) || null;
+  }
+
+  function loadTournamentSet(s, data) {
+    if (!s || !data) return;
+    const db1 = lookupSavedPlayer(s.p1?.name);
+    const db2 = lookupSavedPlayer(s.p2?.name);
+    const rdText = s.roundText || s.round || state?.round || 'ROUND 1';
+    const prov = s.provider || data.provider || 'startgg';
+
+    const p1Patch = {
+      name: s.p1?.name || 'PLAYER 1',
+      sponsor: s.p1?.sponsor || db1?.sponsor || '',
+      flag: s.p1?.flag || db1?.flag || '',
+      region: s.p1?.region || db1?.region || '',
+      handle: s.p1?.handle || db1?.handle || '',
+      pronouns: s.p1?.pronouns || db1?.pronouns || '',
+      character: s.p1?.character || db1?.character || state?.p1?.character || '',
+      avatar: s.p1?.avatar || db1?.avatar || '',
+      seed: s.p1?.seed ? String(s.p1.seed) : (db1?.seed || ''),
+      score: Number(s.p1?.score || 0)
+    };
+    const p2Patch = {
+      name: s.p2?.name || 'PLAYER 2',
+      sponsor: s.p2?.sponsor || db2?.sponsor || '',
+      flag: s.p2?.flag || db2?.flag || '',
+      region: s.p2?.region || db2?.region || '',
+      handle: s.p2?.handle || db2?.handle || '',
+      pronouns: s.p2?.pronouns || db2?.pronouns || '',
+      character: s.p2?.character || db2?.character || state?.p2?.character || '',
+      avatar: s.p2?.avatar || db2?.avatar || '',
+      seed: s.p2?.seed ? String(s.p2.seed) : (db2?.seed || ''),
+      score: Number(s.p2?.score || 0)
+    };
+
+    const patch = {
+      tournament: data.tournament?.name || state?.tournament || '',
+      round: rdText,
+      p1: p1Patch,
+      p2: p2Patch,
+      activeMatch: {
+        provider: prov,
+        tournamentSlug: data.tournament?.slug || '',
+        setId: s.id,
+        roundText: rdText,
+        slot1EntrantId: s.p1?.entrantId ?? s.p1?.id ?? null,
+        slot2EntrantId: s.p2?.entrantId ?? s.p2?.id ?? null,
+        swapped: false
+      }
+    };
+    if (state?.style?.introOnSetChange) patch.introNonce = Date.now();
+    commitPatch(patch, true);
+    showToast(`▶ ${p1Patch.name} vs ${p2Patch.name} (${rdText})`);
+  }
+
+  function renderQueue() {
+    const data = getActiveTournamentData();
+    const badge = $('queue-prov-badge');
+    const summary = $('queue-summary');
+    const sel = $('sel-queue-set');
+    const nextBtn = $('btn-next-set');
+    const syncBtn = $('btn-sync-score');
+    const repBtn = $('btn-report-set');
+    const refBtn = $('btn-queue-refresh');
+    if (!badge || !summary) return;
+
+    const meta = trnSync?.syncMeta || {};
+    const syncingNow = isQueueSyncing || Boolean(meta.syncing);
+    if (refBtn) {
+      refBtn.disabled = syncingNow;
+      refBtn.textContent = syncingNow ? '⏳' : '↻';
+    }
+
+    if (!data) {
+      badge.textContent = syncingNow ? 'SYNCING...' : 'IDLE';
+      badge.style.color = syncingNow ? 'var(--warn)' : 'var(--muted)';
+      summary.classList.remove('live');
+      summary.textContent = meta.status === 'error' && meta.error
+        ? `⚠️ ${meta.error}`
+        : tr('No tournament synced yet. Connect Start.gg, Challonge, or Parry.gg in the full panel.');
+      sel?.classList.add('hidden');
+      syncBtn?.classList.add('hidden');
+      if (nextBtn) nextBtn.disabled = true;
+      if (repBtn) repBtn.disabled = true;
+      return;
+    }
+
+    const prov = String(data.provider || 'startgg').toUpperCase();
+    const qList = getSelectableQueueSets(data);
+    const openCount = qList.filter(s => s.state !== 'complete').length;
+    badge.textContent = syncingNow ? `${prov} · SYNC...` : `${prov} · ${openCount || qList.length}`;
+    badge.style.color = 'var(--ok)';
+
+    const am = state?.activeMatch;
+    const tName = data.tournament?.name || prov;
+    summary.classList.add('live');
+    if (am && am.setId) {
+      const rd = am.roundText || am.round || state?.round || 'Match';
+      summary.innerHTML = `<span class="q-title">${escHtml(tName)}</span><span class="q-sub">▶ ${escHtml(rd)}${am.swapped ? ' (⇄)' : ''}</span>`;
+      if (repBtn) repBtn.disabled = false;
+    } else if (qList.length) {
+      const n = qList[0];
+      const rd = n.roundText || n.round || 'Match';
+      summary.innerHTML = `<span class="q-title">${escHtml(tName)}</span><span class="q-sub">${escHtml(tr('Up Next'))}: ${escHtml(n.p1?.name || 'TBD')} vs ${escHtml(n.p2?.name || 'TBD')} (${escHtml(rd)})</span>`;
+      if (repBtn) repBtn.disabled = true;
+    } else {
+      summary.innerHTML = `<span class="q-title">${escHtml(tName)}</span><span class="q-sub">${escHtml(tr('No open sets in queue'))}</span>`;
+      if (repBtn) repBtn.disabled = true;
+    }
+
+    // Live Score Sync button (Challonge & Parry.gg support mid-set score pushes!)
+    const canLiveSync = Boolean(am && am.setId && (am.provider === 'challonge' || am.provider === 'parrygg'));
+    if (syncBtn) {
+      syncBtn.classList.toggle('hidden', !canLiveSync);
+      syncBtn.disabled = !canLiveSync;
+    }
+    const btnsRow = document.querySelector('.queue-btns');
+    if (btnsRow) btnsRow.style.gridTemplateColumns = canLiveSync ? '1fr auto 1fr' : '1fr 1fr';
+
+    // Populate selectable match dropdown cleanly without stealing focus if user is opening it
+    if (sel) {
+      sel.classList.toggle('hidden', qList.length === 0);
+      if (qList.length && document.activeElement !== sel) {
+        const curId = am?.setId != null ? String(am.setId) : '';
+        const optsHtml = `<option value="">— ${escHtml(tr('Select match from queue'))} (${qList.length}) —</option>` +
+          qList.map((s) => {
+            const idStr = String(s.id);
+            const icon = s._isStream ? '📺 ' : (s.state === 'complete' ? '✓ ' : '▶ ');
+            const rd = s.roundText || s.round || 'Match';
+            const label = `${icon}[${rd}] ${s.p1?.name || 'TBD'} vs ${s.p2?.name || 'TBD'}`;
+            return `<option value="${escHtml(idStr)}"${idStr === curId ? ' selected' : ''}>${escHtml(label)}</option>`;
+          }).join('');
+        if (sel.dataset.sig !== optsHtml) {
+          sel.innerHTML = optsHtml;
+          sel.dataset.sig = optsHtml;
+        }
+        sel.value = qList.some(s => String(s.id) === curId) ? curId : '';
+      }
+    }
+
+    if (nextBtn) nextBtn.disabled = qList.length === 0;
+  }
+
+  async function refreshTournamentQueue() {
+    if (isQueueSyncing) return;
+    const data = getActiveTournamentData();
+    isQueueSyncing = true;
+    renderQueue();
+    try {
+      if (trnActive?.activeProvider === 'demo' || data?.provider === 'demo') {
+        const res = await fetch('/api/tournament/connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'demo' })
+        });
+        if (!res.ok) throw new Error('Demo refresh failed');
+        showToast('↻ Demo queue refreshed');
+      } else {
+        const res = await fetch('/api/tournament/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: data?.provider || undefined })
+        });
+        const out = await res.json();
+        if (!res.ok) throw new Error(out.error || 'Sync failed');
+        trnSync = out;
+        showToast('↻ Tournament queue synced');
+      }
+    } catch (err) {
+      showToast(`⚠️ ${err.message}`);
+    } finally {
+      isQueueSyncing = false;
+      renderQueue();
+    }
+  }
+
+  async function reportActiveSet(liveOnly = false) {
+    const am = state?.activeMatch;
+    if (!am || !am.setId) return showToast('No active tournament set loaded');
+    const p1Score = Number(state.p1?.score || 0);
+    const p2Score = Number(state.p2?.score || 0);
+    if (!liveOnly && p1Score === p2Score) return showToast('Score is tied — set a winner first');
+    const p1Wins = p1Score > p2Score;
+    const winnerName = p1Wins ? state.p1?.name : state.p2?.name;
+    const slot1Id = am.slot1EntrantId ?? am.p1Id ?? null;
+    const slot2Id = am.slot2EntrantId ?? am.p2Id ?? null;
+    const origP1Score = am.swapped ? p2Score : p1Score;
+    const origP2Score = am.swapped ? p1Score : p2Score;
+    const winnerEntrantId = p1Wins
+      ? (am.swapped ? slot2Id : slot1Id)
+      : (am.swapped ? slot1Id : slot2Id);
+
+    if (!liveOnly) {
+      const rd = am.roundText || am.round || state.round || 'Match';
+      const ok = confirm(
+        `${tr('Report match result to')} ${String(am.provider || '').toUpperCase()}?\n\n` +
+        `${rd}\n${state.p1?.name} ${p1Score} - ${p2Score} ${state.p2?.name}\n` +
+        `${tr('Winner')}: ${winnerName}`
+      );
+      if (!ok) return;
+    }
+
+    try {
+      const res = await fetch('/api/tournament/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: am.provider,
+          tournamentSlug: am.tournamentSlug || getActiveTournamentData()?.tournament?.slug || '',
+          setId: am.setId,
+          winnerEntrantId,
+          p1EntrantId: slot1Id,
+          p2EntrantId: slot2Id,
+          p1Score: origP1Score,
+          p2Score: origP2Score,
+          liveOnly
+        })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Report failed');
+      if (liveOnly) {
+        showToast(`📡 ${tr('Live score synced')} (${origP1Score}-${origP2Score})`);
+      } else {
+        showToast(`✅ ${tr('Result reported')}: ${winnerName}`);
+        if (am.provider === 'startgg' || am.provider === 'challonge' || am.provider === 'parrygg') {
+          refreshTournamentQueue();
+        }
+      }
+    } catch (err) {
+      showToast(`⚠️ ${err.message}`);
+    }
+  }
+
+  /* =========================================================================
+     MAIN RENDER
+     ========================================================================= */
+  function render() {
+    if (!state) return;
+    const cfg = resolveConfig();
+    const p1 = state.p1 || {};
+    const p2 = state.p2 || {};
+
+    // Sync accent colors subtly with custom scorebar colors if active
+    if (state.tweaks?.customColors) {
+      if (state.tweaks.p1Color) document.documentElement.style.setProperty('--p1', state.tweaks.p1Color);
+      if (state.tweaks.p2Color) document.documentElement.style.setProperty('--p2', state.tweaks.p2Color);
+    } else {
+      document.documentElement.style.setProperty('--p1', '#ff5a1f');
+      document.documentElement.style.setProperty('--p2', '#2563eb');
+    }
+
+    // Header mode pill
+    const pill = $('mode-pill');
+    if (pill) {
+      const modeLbl = cfg.preset === 'operator' ? 'OPERATOR' : (cfg.preset === 'full-dock' ? 'FULL' : (cfg.preset === 'custom' ? 'CUSTOM' : 'SIMPLE'));
+      pill.textContent = isPinnedByUrl ? `📌 ${modeLbl}` : modeLbl;
+      pill.classList.toggle('pinned', isPinnedByUrl);
+    }
+
+    // P1 & P2 Name Display (Editable vs Read-Only Lock)
+    $('ro-p1').classList.toggle('hidden', cfg.showEditNames);
+    $('edit-p1').classList.toggle('hidden', !cfg.showEditNames);
+    $('ro-p2').classList.toggle('hidden', cfg.showEditNames);
+    $('edit-p2').classList.toggle('hidden', !cfg.showEditNames);
+
+    $('ro-p1-tag').textContent = p1.sponsor || '';
+    $('ro-p1-name').textContent = p1.name || 'PLAYER 1';
+    $('ro-p2-tag').textContent = p2.sponsor || '';
+    $('ro-p2-name').textContent = p2.name || 'PLAYER 2';
+    setIfNotFocused($('inp-p1-tag'), p1.sponsor || '');
+    setIfNotFocused($('inp-p1-name'), p1.name || '');
+    setIfNotFocused($('inp-p2-tag'), p2.sponsor || '');
+    setIfNotFocused($('inp-p2-name'), p2.name || '');
+
+    // P1 & P2 @Handle (Editable vs Read-Only)
+    const showEditH = Boolean(cfg.showHandles && cfg.showEditNames);
+    const showRoH1 = Boolean(cfg.showHandles && !cfg.showEditNames && p1.handle);
+    const showRoH2 = Boolean(cfg.showHandles && !cfg.showEditNames && p2.handle);
+    $('edit-p1-handle').classList.toggle('hidden', !showEditH);
+    $('edit-p2-handle').classList.toggle('hidden', !showEditH);
+    $('ro-p1-handle').classList.toggle('hidden', !showRoH1);
+    $('ro-p2-handle').classList.toggle('hidden', !showRoH2);
+    $('ro-p1-handle').textContent = p1.handle || '';
+    $('ro-p2-handle').textContent = p2.handle || '';
+    setIfNotFocused($('inp-p1-handle'), p1.handle || '');
+    setIfNotFocused($('inp-p2-handle'), p2.handle || '');
+
+    // Dual Flags (Country + Region)
+    $('flags-wrap-p1').classList.toggle('hidden', !cfg.showFlags);
+    $('flags-wrap-p2').classList.toggle('hidden', !cfg.showFlags);
+    if (cfg.showFlags) {
+      renderFlagSlotBtn($('btn-flag-p1'), p1.flag, false);
+      renderFlagSlotBtn($('btn-region-p1'), p1.region, true);
+      renderFlagSlotBtn($('btn-flag-p2'), p2.flag, false);
+      renderFlagSlotBtn($('btn-region-p2'), p2.region, true);
+    }
+
+    // Scores
+    $('score-box-p1').classList.toggle('hidden', !cfg.showScores);
+    $('score-box-p2').classList.toggle('hidden', !cfg.showScores);
+    $('score-p1').textContent = String(Number(p1.score ?? 0));
+    $('score-p2').textContent = String(Number(p2.score ?? 0));
+
+    // Swap & Reset strip
+    $('btn-swap').classList.toggle('hidden', !cfg.showSwap);
+    $('btn-reset').classList.toggle('hidden', !cfg.showScores);
+    $('sec-actions').classList.toggle('hidden', !cfg.showSwap && !cfg.showScores);
+    $('sec-actions').style.gridTemplateColumns = (cfg.showSwap && cfg.showScores) ? '1fr auto' : '1fr';
+
+    // Round & Format
+    $('sec-round').classList.toggle('hidden', !cfg.showRound);
+    setIfNotFocused($('inp-round'), state.round || '');
+    if (document.activeElement !== $('sel-format')) $('sel-format').value = state.format || '';
+    const curRd = String(state.round || '').toUpperCase().trim();
+    $('round-chips')?.querySelectorAll('button[data-rd]').forEach(b => {
+      b.classList.toggle('active', b.dataset.rd === curRd);
+    });
+
+    // OBS Actions
+    $('sec-obs').classList.toggle('hidden', !cfg.showObsActions);
+    const vis = state.visible !== false;
+    const visBtn = $('btn-vis');
+    visBtn.textContent = vis ? tr('👁 Overlay ON') : tr('🚫 Overlay HIDDEN');
+    visBtn.className = vis ? 'btn-vis-on' : 'btn-vis-off';
+
+    // Queue
+    $('sec-queue').classList.toggle('hidden', !cfg.showQueue);
+    if (cfg.showQueue) renderQueue();
+
+    // Quick Scenes
+    $('sec-scenes').classList.toggle('hidden', !cfg.showScenes);
+    const vsOn = state.vs?.visible !== false;
+    const bkOn = state.brackets?.visible !== false;
+    const resOn = state.results?.visible !== false;
+    $('btn-sc-vs').className = `scene-btn ${vsOn ? 'btn-vis-on' : 'btn-vis-off'}`;
+    $('lbl-sc-vs').textContent = vsOn ? 'ON' : 'OFF';
+    $('btn-sc-bk').className = `scene-btn ${bkOn ? 'btn-vis-on' : 'btn-vis-off'}`;
+    $('lbl-sc-bk').textContent = bkOn ? 'ON' : 'OFF';
+    $('btn-sc-res').className = `scene-btn ${resOn ? 'btn-vis-on' : 'btn-vis-off'}`;
+    $('lbl-sc-res').textContent = resOn ? 'ON' : 'OFF';
+
+    // Collapse empty right column so narrow/wide layout stays balanced
+    const rightVisible = cfg.showRound || cfg.showObsActions || cfg.showQueue || cfg.showScenes;
+    $('col-right').classList.toggle('hidden', !rightVisible);
+    document.querySelector('.dock-main').style.gridTemplateColumns = rightVisible ? '' : '1fr';
+  }
+
+  function changeScore(side, delta) {
+    if (!state) return;
+    const cur = Number(state[side]?.score ?? 0);
+    const next = Math.max(0, cur + delta);
+    if (next === cur) return;
+    commitPatch({ [side]: { score: next } }, true);
+  }
+
+  function swapSides() {
+    if (!state) return;
+    const nextActive = state.activeMatch
+      ? { ...state.activeMatch, swapped: !state.activeMatch.swapped }
+      : null;
+    commitPatch({ p1: { ...state.p2 }, p2: { ...state.p1 }, activeMatch: nextActive }, true);
+    showToast('⇄ Sides swapped');
+  }
+
+  function handleResetClick() {
+    if (!state) return;
+    const cfg = resolveConfig();
+    const s1 = Number(state.p1?.score ?? 0);
+    const s2 = Number(state.p2?.score ?? 0);
+    const btn = $('btn-reset');
+    if (cfg.safeReset && (s1 > 0 || s2 > 0) && Date.now() > resetArmedUntil) {
+      resetArmedUntil = Date.now() + 3200;
+      btn.classList.add('armed');
+      btn.textContent = '⚠️ 0-0?';
+      clearTimeout(resetArmTimer);
+      resetArmTimer = setTimeout(() => {
+        resetArmedUntil = 0;
+        btn.classList.remove('armed');
+        btn.textContent = '↺ 0-0';
+      }, 3200);
+      return;
+    }
+    resetArmedUntil = 0;
+    clearTimeout(resetArmTimer);
+    btn.classList.remove('armed');
+    btn.textContent = '↺ 0-0';
+    commitPatch({ p1: { score: 0 }, p2: { score: 0 } }, true);
+    showToast('↺ Score reset to 0 - 0');
+  }
+
+  /* =========================================================================
+     UI EVENT BINDINGS
+     ========================================================================= */
+  $('btn-p1-plus').addEventListener('click', () => changeScore('p1', 1));
+  $('btn-p1-minus').addEventListener('click', () => changeScore('p1', -1));
+  $('btn-p2-plus').addEventListener('click', () => changeScore('p2', 1));
+  $('btn-p2-minus').addEventListener('click', () => changeScore('p2', -1));
+  $('btn-swap').addEventListener('click', swapSides);
+  $('btn-reset').addEventListener('click', handleResetClick);
+
+  $('inp-p1-tag').addEventListener('input', (e) => commitPatch({ p1: { sponsor: e.target.value } }, false));
+  $('inp-p2-tag').addEventListener('input', (e) => commitPatch({ p2: { sponsor: e.target.value } }, false));
+  $('inp-p1-handle').addEventListener('input', (e) => commitPatch({ p1: { handle: e.target.value } }, false));
+  $('inp-p2-handle').addEventListener('input', (e) => commitPatch({ p2: { handle: e.target.value } }, false));
+
+  // Name inputs + live scrollable saved-player autocomplete
+  for (const side of ['p1', 'p2']) {
+    const inp = $(`inp-${side}-name`);
+    const trigger = $(`btn-roster-${side}`);
+
+    inp.addEventListener('input', (e) => {
+      const val = e.target.value;
+      commitPatch({ [side]: { name: val } }, false);
+      if (playersDb.length) {
+        if (activeRosterSide !== side || !$('roster-pop').classList.contains('open')) {
+          openRosterPop(side, { showAll: false, focusSearch: false, query: val });
+        } else {
+          $('roster-pop-search').value = val;
+          renderRosterList(val);
+        }
+      }
+    });
+
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!$('roster-pop').classList.contains('open') || activeRosterSide !== side) {
+          openRosterPop(side, { showAll: true, focusSearch: false });
+        }
+        if (rosterVisibleList.length) {
+          activeRosterIdx = (activeRosterIdx + 1) % rosterVisibleList.length;
+          renderRosterList($('roster-pop-search').value);
+          $('roster-pop-list').querySelector('.roster-item.active')?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'ArrowUp' && $('roster-pop').classList.contains('open')) {
+        e.preventDefault();
+        if (rosterVisibleList.length) {
+          activeRosterIdx = activeRosterIdx <= 0 ? rosterVisibleList.length - 1 : activeRosterIdx - 1;
+          renderRosterList($('roster-pop-search').value);
+          $('roster-pop-list').querySelector('.roster-item.active')?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'Enter' && $('roster-pop').classList.contains('open') && activeRosterIdx >= 0 && rosterVisibleList[activeRosterIdx]) {
+        e.preventDefault();
+        applySavedPlayer(side, rosterVisibleList[activeRosterIdx]);
+      } else if (e.key === 'Escape') {
+        closeRosterPop();
+      }
+    });
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if ($('roster-pop').classList.contains('open') && activeRosterSide === side) {
+        closeRosterPop();
+      } else {
+        openRosterPop(side, { showAll: true, focusSearch: true });
+      }
+    });
+  }
+
+  $('roster-pop-search').addEventListener('input', (e) => {
+    activeRosterIdx = -1;
+    renderRosterList(e.target.value);
+  });
+  $('roster-pop-search').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && rosterVisibleList.length) {
+      e.preventDefault();
+      activeRosterIdx = (activeRosterIdx + 1) % rosterVisibleList.length;
+      renderRosterList(e.target.value);
+      $('roster-pop-list').querySelector('.roster-item.active')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'ArrowUp' && rosterVisibleList.length) {
+      e.preventDefault();
+      activeRosterIdx = activeRosterIdx <= 0 ? rosterVisibleList.length - 1 : activeRosterIdx - 1;
+      renderRosterList(e.target.value);
+      $('roster-pop-list').querySelector('.roster-item.active')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && rosterVisibleList.length) {
+      e.preventDefault();
+      const idx = activeRosterIdx >= 0 ? activeRosterIdx : 0;
+      if (activeRosterSide && rosterVisibleList[idx]) applySavedPlayer(activeRosterSide, rosterVisibleList[idx]);
+    } else if (e.key === 'Escape') {
+      closeRosterPop();
+    }
+  });
+  $('roster-pop-list').addEventListener('click', (e) => {
+    const item = e.target.closest('[data-roster-idx]');
+    if (!item || !activeRosterSide) return;
+    const p = rosterVisibleList[Number(item.dataset.rosterIdx)];
+    if (p) applySavedPlayer(activeRosterSide, p);
+  });
+  $('btn-roster-save').addEventListener('click', () => {
+    if (activeRosterSide) saveCurrentPlayerToDb(activeRosterSide);
+  });
+  $('btn-roster-close').addEventListener('click', closeRosterPop);
+  document.addEventListener('pointerdown', (e) => {
+    const pop = $('roster-pop');
+    if (!pop || !pop.classList.contains('open')) return;
+    if (pop.contains(e.target)) return;
+    if (e.target.closest('.p-name-combo')) return;
+    closeRosterPop();
+  });
+  window.addEventListener('resize', () => {
+    if ($('roster-pop').classList.contains('open') && activeRosterSide) positionRosterPop(activeRosterSide);
+  });
+
+  // Dual Flag Picker bindings (Country & Region)
+  $('btn-flag-p1').addEventListener('click', () => openFlagPop('p1', 'flag'));
+  $('btn-region-p1').addEventListener('click', () => openFlagPop('p1', 'region'));
+  $('btn-flag-p2').addEventListener('click', () => openFlagPop('p2', 'flag'));
+  $('btn-region-p2').addEventListener('click', () => openFlagPop('p2', 'region'));
+  $('btn-flag-close').addEventListener('click', () => $('flag-pop').classList.remove('open'));
+  $('flag-pop').addEventListener('click', (e) => { if (e.target === $('flag-pop')) $('flag-pop').classList.remove('open'); });
+  $('flag-pop-search').addEventListener('input', () => renderFlagPop());
+
+  $('flag-slot-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-slot]');
+    if (!b) return;
+    activeFlagSlot = b.dataset.slot === 'region' ? 'region' : 'flag';
+    activeFlagScope = activeFlagSlot === 'region' ? 'regions' : 'countries';
+    renderFlagPop();
+  });
+  $('flag-scope-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-scope]');
+    if (!b) return;
+    activeFlagScope = b.dataset.scope;
+    renderFlagPop();
+  });
+  $('btn-flag-clear').addEventListener('click', () => {
+    if (activeFlagSide) commitPatch({ [activeFlagSide]: { [activeFlagSlot]: '' } }, true);
+    $('flag-pop').classList.remove('open');
+  });
+  $('flag-pop-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pick-flag]');
+    if (!b || !activeFlagSide) return;
+    const picked = b.dataset.pickFlag;
+    commitPatch({ [activeFlagSide]: { [activeFlagSlot]: picked } }, true);
+    $('flag-pop').classList.remove('open');
+  });
+
+  $('inp-round').addEventListener('input', (e) => commitPatch({ round: e.target.value }, false));
+  $('sel-format').addEventListener('change', (e) => commitPatch({ format: e.target.value }, true));
+  $('round-chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-rd]');
+    if (!b) return;
+    commitPatch({ round: b.dataset.rd }, true);
+  });
+
+  $('btn-vis').addEventListener('click', () => commitPatch({ visible: state?.visible === false }, true));
+  $('btn-intro').addEventListener('click', () => {
+    commitPatch({ introNonce: Date.now() }, true);
+    showToast('🎬 OBS Intro replayed');
+  });
+
+  $('btn-sc-vs').addEventListener('click', () => commitPatch({ vs: { visible: state?.vs?.visible === false } }, true));
+  $('btn-sc-bk').addEventListener('click', () => commitPatch({ brackets: { visible: state?.brackets?.visible === false } }, true));
+  $('btn-sc-res').addEventListener('click', () => commitPatch({ results: { visible: state?.results?.visible === false } }, true));
+
+  // Tournament Queue controls
+  $('btn-queue-refresh').addEventListener('click', refreshTournamentQueue);
+  $('sel-queue-set').addEventListener('change', (e) => {
+    const id = e.target.value;
+    if (!id) return;
+    const data = getActiveTournamentData();
+    const list = getSelectableQueueSets(data);
+    const chosen = list.find(s => String(s.id) === String(id));
+    if (chosen) loadTournamentSet(chosen, data);
+  });
+  $('btn-next-set').addEventListener('click', () => {
+    const data = getActiveTournamentData();
+    const list = getSelectableQueueSets(data);
+    if (!list.length) return showToast('No open sets in queue');
+    const curId = state?.activeMatch?.setId;
+    const curIdx = list.findIndex(s => String(s.id) === String(curId));
+    const next = list[(curIdx + 1) % list.length];
+    loadTournamentSet(next, data);
+  });
+  $('btn-sync-score').addEventListener('click', () => reportActiveSet(true));
+  $('btn-report-set').addEventListener('click', () => reportActiveSet(false));
+
+  // Language switcher (shared with panel.html localStorage!)
+  const syncLangBtn = () => {
+    const lang = window.FGC_I18N?.getLang?.() || 'en';
+    $('btn-lang-toggle').textContent = lang.toUpperCase();
+  };
+  $('btn-lang-toggle').addEventListener('click', () => {
+    const cur = window.FGC_I18N?.getLang?.() || 'en';
+    window.FGC_I18N?.setLang?.(cur === 'es' ? 'en' : 'es');
+    syncLangBtn();
+    render();
+    if ($('flag-pop').classList.contains('open')) renderFlagPop();
+    if ($('roster-pop').classList.contains('open')) renderRosterList($('roster-pop-search')?.value || '');
+  });
+  syncLangBtn();
+
+  // Keyboard shortcuts when Dock is focused
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeRosterPop();
+      $('flag-pop')?.classList.remove('open');
+      return;
+    }
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key.toLowerCase();
+    if (e.key === '1' || e.code === 'Digit1') { e.preventDefault(); changeScore('p1', e.shiftKey ? -1 : 1); }
+    else if (e.key === '2' || e.code === 'Digit2') { e.preventDefault(); changeScore('p2', e.shiftKey ? -1 : 1); }
+    else if (k === 's') { e.preventDefault(); swapSides(); }
+    else if (k === 'r') { e.preventDefault(); handleResetClick(); }
+    else if (k === 'h') { e.preventDefault(); commitPatch({ visible: state?.visible === false }, true); }
+    else if (k === 'e') { e.preventDefault(); commitPatch({ introNonce: Date.now() }, true); showToast('🎬 OBS Intro replayed'); }
+  });
+
+  // Live SSE + Initial Hydration + World/Regional Flags Catalog Hydration
+  async function boot() {
+    // Hydrate full 3,400+ World Countries & Regions catalog and re-render when ready
+    window.FGC_FLAG_API?.loadWorldCatalog?.(false).then(() => {
+      flagIndexCache = null;
+      render();
+      if ($('flag-pop').classList.contains('open')) renderFlagPop();
+      if ($('roster-pop').classList.contains('open')) renderRosterList($('roster-pop-search')?.value || '');
+    });
+
+    try {
+      const [stRes, trnRes, plRes] = await Promise.all([
+        fetch('/api/state', { cache: 'no-store' }),
+        fetch('/api/tournament/sync', { cache: 'no-store' }).catch(() => null),
+        fetch('/api/players', { cache: 'no-store' }).catch(() => null)
+      ]);
+      if (stRes.ok) state = await stRes.json();
+      if (trnRes && trnRes.ok) trnSync = await trnRes.json();
+      if (plRes && plRes.ok) {
+        const list = await plRes.json();
+        if (Array.isArray(list)) playersDb = list;
+      }
+      $('conn-dot').className = 'conn-dot ok';
+      render();
+    } catch {
+      $('conn-dot').className = 'conn-dot err';
+    }
+
+    const es = new EventSource('/api/events?client=panel');
+    es.onopen = () => { $('conn-dot').className = 'conn-dot ok'; };
+    es.onerror = () => { $('conn-dot').className = 'conn-dot err'; };
+    es.addEventListener('state', (ev) => {
+      try { state = JSON.parse(ev.data); render(); } catch {}
+    });
+    // Real-time Start.gg / Challonge / Parry.gg sync events (exact event name from server.mjs!)
+    es.addEventListener('tournament', (ev) => {
+      try { trnSync = JSON.parse(ev.data); renderQueue(); } catch {}
+    });
+    // Real-time Active Provider & Demo Tournament updates
+    es.addEventListener('tournament-active', (ev) => {
+      try { trnActive = JSON.parse(ev.data) || { activeProvider: null, demoData: null }; renderQueue(); } catch {}
+    });
+    // Real-time Saved Players DB updates
+    es.addEventListener('players', (ev) => {
+      try {
+        const next = JSON.parse(ev.data);
+        if (Array.isArray(next)) {
+          playersDb = next;
+          if ($('roster-pop').classList.contains('open')) {
+            renderRosterList($('roster-pop-search')?.value || '');
+          }
+        }
+      } catch {}
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
