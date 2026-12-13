@@ -6,7 +6,7 @@
 
 - **Original Creator & Lead Developer:** Nordi5ke ([N5K-dev](https://github.com/N5K-dev))
 - **Copyright (original source code):** `Copyright (c) 2026 Nordi5ke (N5K-dev)`
-- **Software License (as of v3.1.0):** GNU General Public License v3.0 (`GPL-3.0-only`) — see [LICENSE](LICENSE).
+- **Software License (as of v3.1.0):** GNU General Public License v3.0 (`GPL-3.0-only`) — see [LICENSE](../LICENSE).
 
 > **Note on prior versions:** Earlier releases (v1.0.0 through v3.0.0) were distributed under the MIT License and retain the permissions granted under that license for copies obtained under those versions. Beginning with v3.1.0, new official distributions of the original codebase are licensed under `GPL-3.0-only`.
 
@@ -63,4 +63,4 @@ FGC Open Scorebars is an independent community project and is not affiliated wit
 
 - **`assets/previews/*-gameplay-ref.{jpg,png}`** — Reference gameplay HUD frames used solely for local 1920×1080 alignment calibration in Scorebars and Overlay Studio (`Tekken 8`, `Street Fighter 6`, `Super Smash Bros. Ultimate`, `2XKO`, `Fatal Fury: City of the Wolves`, `Avatar Legends: The Fighting Game`, `Mortal Kombat 1`). All game titles, characters, logos, and in-game HUD artwork belong exclusively to their respective publishers and rights holders (including Bandai Namco Entertainment, Capcom, Nintendo / Sora Ltd., Riot Games, SNK Corporation, Maximum Entertainment / Paramount, and Warner Bros. Games / NetherRealm Studios) and are excluded from the GPL-3.0 source code grant.
 - **`assets/themes/pbrd-kazuya-*.png`** — Thematic overlay textures inspired by fighting-game visual aesthetics; not official game assets and not affiliated with or endorsed by Bandai Namco Entertainment.
-- **`assets/brand/*`** — Official visual identity marks for FGC Open Scorebars authored by Nordi5ke (N5K-dev); see [TRADEMARKS.md](TRADEMARKS.md) regarding brand usage by forks and third-party distributions.
+- **`assets/brand/*`** — Official visual identity marks for FGC Open Scorebars authored by Nordi5ke (N5K-dev). Third-party forks should use a distinct name and branding so they are not confused with official releases.

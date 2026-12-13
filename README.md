@@ -184,7 +184,7 @@ Available whenever the Control Panel window or OBS Dock has focus:
 - **100% Free & Open-Source:** Every core feature is free for locals, weeklies, majors, and community broadcasts — no paywalls, no subscriptions, and no mandatory cloud accounts.
 - **Contributions & Forks Welcome:** Community improvements, custom themes, bug reports, pull requests, and forks are always welcome.
 - **Copyleft Protection (`GPL-3.0-only`):** Starting with **v3.1.0**, official distributions are published under the **GNU General Public License v3.0 (`GPL-3.0-only`)**. Anyone may use, study, modify, and redistribute the software (including for commercial events), provided that distributed derivative versions honor the freedoms and source-sharing obligations of GPL-3.0.
-- **Clear Distinction for Forks:** Official releases are published exclusively from [`N5K-dev/fgc-open-scorebars`](https://github.com/N5K-dev/fgc-open-scorebars/releases) (and distributed via the built-in 1-click Data-Safe Auto-Updater). Third-party forks must identify themselves clearly as independent projects rather than presenting themselves as the official release — see [TRADEMARKS.md](TRADEMARKS.md).
+- **Clear Distinction for Forks:** Official releases are published exclusively from [`N5K-dev/fgc-open-scorebars`](https://github.com/N5K-dev/fgc-open-scorebars/releases) (and distributed via the built-in 1-click Data-Safe Auto-Updater). Third-party forks are welcome, but should identify themselves clearly as independent projects and avoid using the official name or brand marks (`assets/brand/*`) to imply official endorsement.
 
 If this tool helped power your local, weekly, major, or stream and you would like to leave an optional tip to support future updates, feel free to buy a coffee on Ko-fi!
 
@@ -199,9 +199,7 @@ Got a question, idea, or bug to report? Feel free to open an issue directly on *
 
 ---
 
-## License & Legal Documentation
+## License & Credits
 
 - **Software License:** Released under the **[GNU General Public License v3.0 (`GPL-3.0-only`)](LICENSE)** (`Copyright (c) 2026 Nordi5ke (N5K-dev)`). Earlier distributions published prior to v3.1.0 retain the MIT License terms granted with those copies.
-- **Credits & Third-Party Notices:** See [CREDITS.md](CREDITS.md) for original authorship details and third-party community assets, fonts, APIs, and non-GPL reference materials.
-- **Project Identity & Fork Guidelines:** See [TRADEMARKS.md](TRADEMARKS.md) for naming, logo, and fork attribution guidelines.
-- **Future Community Hub Notes:** See [FUTURE-LICENSING.md](FUTURE-LICENSING.md) for licensing considerations regarding a potential future web hub and user-shared community assets.
+- **Credits & Third-Party Notices:** See [docs/CREDITS.md](docs/CREDITS.md) for original authorship details and third-party community assets, fonts, APIs, and non-GPL reference materials.
