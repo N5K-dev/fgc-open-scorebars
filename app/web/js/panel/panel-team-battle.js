@@ -27,8 +27,14 @@
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-  const isEs = () => window.FGC_I18N?.getLang?.() === 'es';
-  const L = (en, es) => (isEs() ? es : en);
+  const getLang = () => window.FGC_I18N?.getLang?.() || 'en';
+  const isEs = () => getLang() === 'es';
+  const L = (en, es) => {
+    const lang = getLang();
+    if (lang === 'en') return en;
+    if (lang === 'es') return es;
+    return window.FGC_I18N?.t ? window.FGC_I18N.t(en, lang) : en;
+  };
 
   const BASE_FONT_LIST = [
     'Russo One', 'Oswald', 'Barlow Condensed', 'Anton', 'Orbitron',
@@ -3786,6 +3792,7 @@
     document.querySelectorAll('#lang-switch button, [data-lang]').forEach(b => {
       b.addEventListener('click', () => setTimeout(renderAllMounts, 40));
     });
+    window.addEventListener('fgc-lang-change', () => setTimeout(renderAllMounts, 30));
     window.FGC_CUSTOM_FONTS?.onChange?.(() => renderAllMounts());
     bindDelegatedEvents($('tb-sb-mount'));
     bindDelegatedEvents($('tb-vs-mount'));

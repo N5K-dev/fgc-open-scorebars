@@ -612,6 +612,14 @@
     '↺ Reset Framing': '↺ Reiniciar Encuadre',
     'Character Drop Shadow Depth': 'Profundidad de Sombra del Personaje',
     '🔍 General Zoom (P1 + P2)': '🔍 Zoom General (J1 + J2)',
+    '🌐 Both Characters (P1 + P2 Global)': '🌐 Ambos Personajes (J1 + J2 Global)',
+    '🔍 Both Zoom': '🔍 Zoom Ambos',
+    '↔ Both Horizontal X': '↔ Horizontal X Ambos',
+    '↕ Both Vertical Y': '↕ Vertical Y Ambos',
+    '⇄ Mirror X': '⇄ Espejo X',
+    '⇄ Flip Both': '⇄ Voltear Ambos',
+    '⇄ Mirror X ON: P1 & P2 move symmetrically': '⇄ Espejo X ACTIVO: J1 y J2 se mueven en simetría',
+    '→ Parallel X: P1 & P2 shift together': '→ X Paralelo: J1 y J2 se mueven juntos',
     '🧑 P1 Character (Left)': '🧑 Personaje J1 (Izquierda)',
     '⇄ Flip P1': '⇄ Voltear J1',
     'P1 Zoom': 'Zoom J1',
@@ -655,6 +663,7 @@
     'Sweeping Stadium Spotlights': 'Focos de Estadio en Movimiento',
     'Retro Arcade CRT Scanlines': 'Líneas CRT Arcade Retro',
     'Auto-load Event Logo (Start.gg / Challonge)': 'Cargar Auto Logo del Evento (Start.gg / Challonge)',
+    'Auto-load Event Logo (Start.gg / Challonge / Parry.gg)': 'Cargar Auto Logo del Evento (Start.gg / Challonge / Parry.gg)',
     '🔄 Pull Event Logo': '🔄 Traer Logo del Evento',
     '🏷️ Upload Logo': '🏷️ Subir Logo',
     'Bottom-Left': 'Abajo-Izquierda',
@@ -1228,6 +1237,7 @@
     'No previous match available yet': 'Aún no hay combate anterior',
     'Press Sync Data or connect a tournament to browse matches...': 'Pulsa Sincronizar Datos o conecta un torneo para explorar combates...',
     'No tournament matches loaded yet. Connect a Start.gg / Challonge tournament or try Offline Demo.': 'Aún no hay combates cargados. Conecta un torneo de Start.gg / Challonge o prueba el modo Demo.',
+    'No tournament matches loaded yet. Connect a Start.gg / Challonge / Parry.gg tournament or try Offline Demo.': 'Aún no hay combates cargados. Conecta un torneo de Start.gg / Challonge / Parry.gg o prueba el modo Demo.',
     'No matches found in this category. Try another filter or clear search.': 'No hay combates en esta categoría. Prueba otro filtro o borra la búsqueda.',
     '🚀 Apply to OBS': '🚀 Cargar a OBS',
     '🚀 Load Into Overlays': '🚀 Cargar en Overlays',
@@ -1246,6 +1256,7 @@
     'Stops syncing & clears queue/URL for this provider, but leaves your current Bracket / Results graphics frozen on OBS.': 'Detiene la sincronización y borra la cola/URL de este proveedor, dejando los gráficos actuales congelados en OBS.',
     '💥 Wipe ALL Providers + Reset All Overlays': '💥 Limpiar TODOS los Proveedores + Vaciar Overlays',
     'Clears Start.gg, Challonge & Demo simultaneously + resets all tournament data across every overlay to a clean slate.': 'Borra Start.gg, Challonge y Demo a la vez y devuelve los datos de torneo de todos los overlays a cero.',
+    'Clears Start.gg, Challonge, Parry.gg & Demo simultaneously + resets all tournament data across every overlay to a clean slate.': 'Borra Start.gg, Challonge, Parry.gg y Demo a la vez y devuelve los datos de torneo de todos los overlays a cero.',
     '🔒 Never deleted: your API tokens, visual presets, theme colors, fonts, SFX, saved Players DB & branding logo gallery.': '🔒 Nunca se borran: tus tokens de API, presets visuales, colores, fuentes, SFX, lista de jugadores guardados ni tu galería de logos.',
     '🧹 Clear Tournament': '🧹 Limpiar Torneo',
     '🧹 Clear': '🧹 Limpiar',
@@ -1788,6 +1799,12 @@
     '🔒 Disk token cleared (RAM session only)': '🔒 Token borrado del disco (solo sesión en RAM)',
     'Event updated': 'Evento actualizado',
     '🔄 Auto-Sync enabled (every 15s)': '🔄 Auto-Sincronización activada (cada 15s)',
+    '🔄 Auto-Sync enabled (live Brackets, Results & Entrants · every 15s)': '🔄 Auto-Sync activado (Brackets, Resultados e Inscritos en vivo · cada 15s)',
+    '● Auto 15s': '● Auto 15s',
+    '○ Auto OFF': '○ Auto OFF',
+    'Auto-Sync active: silently checks every 15s for new match results & newly registered entrants to keep OBS synced automatically. Click to pause.': 'Auto-Sync activo: comprueba en silencio cada 15s resultados nuevos e inscritos para actualizar OBS automáticamente. Clic para pausar.',
+    'Auto-Sync paused. Click to automatically check results & new entrants every 15s.': 'Auto-Sync en pausa. Clic para comprobar resultados y nuevos inscritos automáticamente cada 15s.',
+    'Enter your API token in the Tournaments tab to enable 15s Auto-Sync.': 'Introduce tu token de API en la pestaña Torneos para activar Auto-Sync cada 15s.',
     'Auto-Sync paused': 'Auto-Sincronización pausada',
     '🔓 Tournament set unlinked': '🔓 Set de torneo desvinculado',
     '⇄ Sides swapped (bracket reporting auto-adjusted)': '⇄ Lados intercambiados (reporte de torneo ajustado)',
@@ -2123,6 +2140,110 @@
     'Kameo': 'Kameo',
     '🌊 Avatar Legends': '🌊 Avatar Legends',
     '🐉 Mortal Kombat 1': '🐉 Mortal Kombat 1',
+    '🔥 Dragon Ball FighterZ': '🔥 Dragon Ball FighterZ',
+    '💥 Ultimate Marvel vs. Capcom 3': '💥 Ultimate Marvel vs. Capcom 3',
+    '🎸 Guilty Gear -STRIVE-': '🎸 Guilty Gear -STRIVE-',
+    '🔥 Dragon Ball FighterZ (DBFZ)': '🔥 Dragon Ball FighterZ (DBFZ)',
+    '💥 Ultimate Marvel vs. Capcom 3 (UMvC3)': '💥 Ultimate Marvel vs. Capcom 3 (UMvC3)',
+    '🎸 Guilty Gear -STRIVE- (GGST)': '🎸 Guilty Gear -STRIVE- (GGST)',
+    'Dragon Ball FighterZ Character': 'Personaje de Dragon Ball FighterZ',
+    'Ultimate Marvel vs. Capcom 3 Character': 'Personaje de Ultimate Marvel vs. Capcom 3',
+    'Guilty Gear -STRIVE- Character': 'Personaje de Guilty Gear -STRIVE-',
+    // Phase 0: Clean Simple Mode, Silent-Failure Guard & 60s Quick Start
+    '✨ Simple': '✨ Simple',
+    '⚙️ Full': '⚙️ Completo',
+    '🚀 Quick Start': '🚀 Inicio Rápido',
+    'Switch between Simple View (clean & focused for new users & live events) and Full View (all advanced controls)': 'Alternar entre Vista Simple (limpia y enfocada para nuevos usuarios y eventos en vivo) y Vista Completa (todos los controles avanzados)',
+    'Open 60-Second Quick Start Setup (Language, Game, Design & OBS URL)': 'Abrir Asistente de Inicio Rápido en 60 segundos (Idioma, Juego, Diseño y URL de OBS)',
+    '✨ Simple Mode: clean focused cockpit (all advanced tools remain 1 click away)': '✨ Modo Simple: panel limpio y enfocado (todas las herramientas avanzadas siguen a 1 clic)',
+    '⚙️ Full Pro Mode: all panels & advanced controls expanded': '⚙️ Modo Completo Pro: todos los paneles y controles avanzados desplegados',
+    '▸ More Details (Seed, @Handle, Photo)': '▸ Más detalles (Seed, @Handle, Foto)',
+    '▾ Hide Extra Details': '▾ Ocultar detalles extra',
+    '▸ Display Toggles & Flags': '▸ Opciones de visualización y banderas',
+    '▾ Hide Display Toggles & Flags': '▾ Ocultar opciones y banderas',
+    'Hidden': 'Oculto',
+    'Currently hidden on overlay — click to show': 'Actualmente oculto en el overlay — haz clic para mostrarlo',
+    '👁 Overlay is currently HIDDEN in OBS — your edits are still saved': '👁 El Overlay está OCULTO en OBS — tus cambios siguen guardándose',
+    '👁 Show Overlay': '👁 Mostrar Overlay',
+    '👁 VS Splash is currently HIDDEN in OBS — your edits are still saved': '👁 La Pantalla VS está OCULTA en OBS — tus cambios siguen guardándose',
+    '👁 Show VS Splash': '👁 Mostrar Pantalla VS',
+    '👁 Brackets Overlay is currently HIDDEN in OBS — your edits are still saved': '👁 El Overlay de Brackets está OCULTO en OBS — tus cambios siguen guardándose',
+    '👁 Show Brackets': '👁 Mostrar Brackets',
+    '👁 Results Overlay is currently HIDDEN in OBS — your edits are still saved': '👁 El Overlay de Resultados está OCULTO en OBS — tus cambios siguen guardándose',
+    '👁 Show Results': '👁 Mostrar Resultados',
+    '👁 Scorebar overlay is now VISIBLE in OBS': '👁 El overlay Scorebar ahora es VISIBLE en OBS',
+    '👁 VS Splash is now VISIBLE in OBS': '👁 La Pantalla VS ahora es VISIBLE en OBS',
+    '👁 Brackets overlay is now VISIBLE in OBS': '👁 El overlay de Brackets ahora es VISIBLE en OBS',
+    '👁 Results overlay is now VISIBLE in OBS': '👁 El overlay de Resultados ahora es VISIBLE en OBS',
+    '👁 Characters enabled on overlay': '👁 Personajes activados en el overlay',
+    '👁 Seed enabled on overlay': '👁 Seed activado en el overlay',
+    '👁 Pronouns enabled on overlay': '👁 Pronombres activados en el overlay',
+    '👁 @Handle enabled on overlay': '👁 @Handle activado en el overlay',
+    '👁 Event Bar enabled on overlay': '👁 Barra de Evento activada en el overlay',
+    '👁 Commentators enabled on overlay': '👁 Comentaristas activados en el overlay',
+    '🔍 Full 1080p preview enabled to show Event Bar': '🔍 Vista previa 1080p completa activada para mostrar la Barra de Evento',
+    '🔍 Full 1080p preview enabled to show Commentators': '🔍 Vista previa 1080p completa activada para mostrar los Comentaristas',
+    '🛡️ Event Bar + Commentators active (Full 1080p view)': '🛡️ Barra de Evento + Comentaristas activos (vista 1080p completa)',
+    'FGC OPEN SCOREBARS · 60-SECOND SETUP': 'FGC OPEN SCOREBARS · CONFIGURACIÓN EN 60 SEGUNDOS',
+    '🚀 Quick Start — Ready for OBS in 3 Steps': '🚀 Inicio Rápido — Listo para OBS en 3 Pasos',
+    'Language & Game': 'Idioma y Juego',
+    'Choose Design': 'Elegir Diseño',
+    'Connect OBS & Go': 'Conectar OBS y Listo',
+    '🌐 Interface Language': '🌐 Idioma de la Interfaz',
+    '🎮 Choose Your Main Fighting Game': '🎮 Elige tu Juego de Lucha Principal',
+    '🏆 Universal / Any Game': '🏆 Universal / Cualquier Juego',
+    '🧭 Panel Layout Experience': '🧭 Vista del Panel de Control',
+    '✨ Simple Mode (Recommended)': '✨ Modo Simple (Recomendado)',
+    'Clean, focused cockpit with Player 1, Score, Round & Player 2 right on top — zero visual clutter. All advanced tools remain 1 click away.': 'Panel limpio y directo con Jugador 1, Marcador, Ronda y Jugador 2 arriba del todo — sin agobio visual. Todas las herramientas avanzadas siguen a 1 clic.',
+    '⚙️ Full Pro Mode': '⚙️ Modo Completo Pro',
+    'Show every tournament bar, metadata field & customization drawer expanded at all times.': 'Muestra todas las barras de torneo, campos de metadatos y controles avanzados expandidos siempre.',
+    '🎨 Pick a Broadcast Scorebar Style (Applied Live!)': '🎨 Elige un Diseño de Marcador (¡Se aplica en vivo!)',
+    'Clicking any design automatically configures the matching game HUD backdrop and safe-zone calibration.': 'Al hacer clic en cualquier diseño se ajusta automáticamente el fondo HUD de ese juego y su calibración.',
+    'Waiting for OBS Browser Source — add the URL below in OBS Studio (1920 × 1080)': 'Esperando Fuente de Navegador en OBS — añade la URL de abajo en OBS Studio (1920 × 1080)',
+    'OBS Connected!': '¡OBS Conectado!',
+    'live overlay(s) detected': 'overlay(s) en vivo detectado(s)',
+    '1. Main Scorebar Browser Source (OBS Studio → Add → Browser → 1920 × 1080)': '1. Fuente de Navegador Principal (OBS Studio → Añadir → Navegador → 1920 × 1080)',
+    '2. Optional: Compact OBS Live Dock (OBS → Docks → Custom Browser Docks)': '2. Opcional: Panel Compacto OBS Live Dock (OBS → Paneles → Paneles de navegador personalizados)',
+    '📋 Copy Dock URL': '📋 Copiar URL del Dock',
+    '🏁 How do you want to run your event?': '🏁 ¿Cómo quieres llevar tu evento?',
+    '🎮 Start Operating Now (Manual / Local)': '🎮 Empezar Ahora (Manual / Local)',
+    'Jump straight into the clean Scorebar cockpit to edit players and scores.': 'Ve directo al panel limpio del marcador para editar jugadores y puntuaciones.',
+    '🏆 Connect Tournament Bracket': '🏆 Conectar Bracket de Torneo',
+    'Import live matches from Start.gg, Challonge, or Parry.gg.': 'Importa combates en directo desde Start.gg, Challonge o Parry.gg.',
+    'Skip Setup': 'Omitir',
+    '← Back': '← Atrás',
+    'Next Step →': 'Siguiente →',
+    'Design ready': 'Diseño listo',
+    'OBS URL copied': 'URL de OBS copiada',
+    'OBS Live Dock URL copied': 'URL de OBS Live Dock copiada',
+    '🚀 Ready! Edit player names & scores right here.': '🚀 ¡Listo! Edita los nombres y puntuaciones aquí mismo.',
+    '🏆 Paste your Start.gg, Challonge or Parry.gg tournament URL to import matches.': '🏆 Pega la URL de tu torneo en Start.gg, Challonge o Parry.gg para importar combates.',
+    // Phase 0.5: Extended Simple Mode, Destructive Guards, OBS Dock & Studio/Preset Polish
+    '▸ Advanced Visual Tabs': '▸ Pestañas visuales avanzadas',
+    '▾ Hide Advanced Tabs': '▾ Ocultar pestañas avanzadas',
+    '▸ Manual Bracket Editor, Pools & Style Studio': '▸ Editor manual de Bracket, Pools y Style Studio',
+    '▾ Hide Manual Bracket Editor & Style Studio': '▾ Ocultar editor de Bracket y Style Studio',
+    '▸ Framing & Style Studio': '▸ Encuadre y Style Studio',
+    '▾ Hide Framing & Style Studio': '▾ Ocultar encuadre y Style Studio',
+    'Confirm?': '¿Confirmar?',
+    'Score is already 0 - 0': 'El marcador ya está en 0 - 0',
+    'Click Reset again to confirm 0 - 0': 'Pulsa Reiniciar otra vez para confirmar 0 - 0',
+    'Click Reset again to restore VS Splash defaults': 'Pulsa Reiniciar otra vez para restaurar el VS Splash por defecto',
+    'Click again to clear all Top 8/12 players to placeholders': 'Pulsa otra vez para limpiar los jugadores del Top 8/12',
+    'Active Scorebar Design — click to browse Designs': 'Diseño de Marcador activo — haz clic para ver Diseños',
+    '✅ Confirm Match Report': '✅ Confirmar envío de resultado',
+    'Report Result': 'Reportar resultado',
+    '⚠️ Connect & Import a Start.gg, Challonge, Parry.gg, or Demo tournament first': '⚠️ Conecta e importa primero un torneo de Start.gg, Challonge, Parry.gg o Demo',
+    '⚠️ Press Sync Data above first (Start.gg, Challonge, Parry.gg or Demo)': '⚠️ Pulsa primero Sincronizar Datos arriba (Start.gg, Challonge, Parry.gg o Demo)',
+    'Synchronize tournament data (Start.gg / Challonge / Parry.gg) into the shared internal store (does NOT overwrite live OBS overlays)': 'Sincroniza los datos del torneo (Start.gg / Challonge / Parry.gg) en la memoria interna (NO sobrescribe tus overlays en vivo de OBS)',
+    'Connect a Start.gg, Challonge, or Parry.gg tournament in the Tournaments tab first': 'Conecta primero un torneo de Start.gg, Challonge o Parry.gg en la pestaña Torneos',
+    'Connect a Start.gg, Challonge, or Parry.gg tournament to auto-populate live & final Top 8 results': 'Conecta un torneo de Start.gg, Challonge o Parry.gg para rellenar automáticamente el Top 8 en vivo y final',
+    'Connect & sync a Start.gg, Challonge, or Parry.gg tournament to auto-cache its official logo.': 'Conecta y sincroniza un torneo de Start.gg, Challonge o Parry.gg para guardar su logo oficial automáticamente.',
+    '💡 Drag & resize any element · Hold Alt to move without mirror · Arrow keys = 1px (Shift = 10px) · Ctrl+Z Undo': '💡 Arrastra y redimensiona cualquier elemento · Mantén Alt para mover sin espejo · Flechas = 1px (Shift = 10px) · Ctrl+Z Deshacer',
+    'OBS Source URL:': 'URL de fuente OBS:',
+    'Monumental 1-Player Winner Showcase in championship navy & gold with falling confetti — built for 16:9 OBS broadcast or any social ratio.': 'Escaparate monumental de 1 jugador ganador en azul marino y oro de campeonato con confeti — listo para OBS 16:9 o cualquier formato social.',
+    '★ Player Spotlight Cards': '★ Tarjetas de Jugadores Destacados',
+    '🏆 Center Plate Art': '🏆 Arte de Placa Central',
     '🌊 Avatar': '🌊 Avatar',
     '🐉 MK1': '🐉 MK1',
     '🪞 Mirror': '🪞 Espejo',
@@ -2130,6 +2251,22 @@
     '🪞 Mirror drag ON (P1 ⇄ P2 symmetrical)': '🪞 Arrastre en espejo ACTIVADO (J1 ⇄ J2 simétricos)',
     'Mirror drag OFF (independent P1 / P2)': 'Arrastre en espejo DESACTIVADO (J1 / J2 independientes)',
     '🔍 Search designs (TK8, SF6, 2XKO, CotW, Smash, Avatar, MK1, 2v2...)': '🔍 Buscar diseños (TK8, SF6, 2XKO, CotW, Smash, Avatar, MK1, 2v2...)',
+    '🔍 Search designs (TK8, SF6, 2XKO, CotW, Smash, Avatar, MK1, DBFZ, UMvC3, GGST...)': '🔍 Buscar diseños (TK8, SF6, 2XKO, CotW, Smash, Avatar, MK1, DBFZ, UMvC3, GGST...)',
+    'Authentic DBFZ community & World Tour parallel-slanted electric Ki-aura blades in deep cobalt steel with chrome bevel frames & razor italic typography.': 'Auténticas alas paralelas inclinadas de comunidad y World Tour de DBFZ con aura eléctrica de Ki en acero cobalto, biseles cromados y tipografía itálica afilada.',
+    'Iconic Goku Gi Orange vs. Vegeta Super Saiyan Cyan Ben-Day manga halftone blades with crisp white/black double ink outlines & chevron-cut dark score pods.': 'Icónicas alas estilo manga Ben-Day naranja Goku Gi vs. cian Vegeta Super Saiyan con doble contorno blanco/negro y marcadores oscuros en chevrón.',
+    'Sacred Eternal Dragon emerald-scale wings gilded in Shenron gold, crowned with 3D glossy amber crystal Dragon Ball score orbs & crimson star highlights.': 'Alas escamadas esmeralda del Dragón Eterno bañadas en oro Shenron, coronadas con esferas de cristal 3D estilo Bola de Dragón para el marcador y brillo estelar carmesí.',
+    'Translucent emerald vs. crimson Saiyan Scouter visor telemetry: fine CRT scanlines, SVG targeting reticles, power-level tick rulers & digital LED score counters.': 'Visor Scouter Saiyan translúcido esmeralda vs. carmesí: líneas CRT, retículas SVG de rastreo, reglas de nivel de poder y contadores digitales LED.',
+    'Radiant Ultra Instinct pearlescent silver-white wings with prismatic cyan-violet heat-shimmer aura, jet-black typography & cosmic obsidian score prisms.': 'Radiantes alas plata-blanco nacarado de Ultra Instinto con aura prismática cian-violeta, tipografía negro azabache y prismas cósmicos de puntuación.',
+    'Authentic UMvC3 hand-inked comic-book panel scorebar: thick black borders, hard offset drop shadows, Marvel crimson vs. Capcom blue halftones & yellow comic caption score boxes.': 'Scorebar estilo viñeta de cómic entintada a mano para UMvC3: bordes negros gruesos, sombras duras, semitonos carmesí Marvel vs. azul Capcom y cajas de puntuación amarillas.',
+    'Matches UMvC3\'s glowing crimson X 99 X plasma HUD: brushed carbon blades scarred with glowing SVG X-Factor laser slashes & sharp neon diamond score cores.': 'A juego con el HUD carmesí X 99 X de UMvC3: cuchillas de carbono cepillado surcadas por cortes láser SVG de X-Factor y núcleos de marcador en diamante neón.',
+    'Modern EVO / TNS / CEO major broadcast sleekness: stealth chamfered gunmetal bars, detached floating neon score cubes, flag fade blend & razor-sharp legibility.': 'Estilo moderno de majors EVO / TNS / CEO: barras metálicas biseladas, cubos de marcador neón flotantes, fusión de bandera degradada y máxima legibilidad.',
+    'Classic Capcom Versus "HYPER COMBO FINISH" aesthetic: brushed titanium steel plates, speed-line sheen, lightning-cut gold vs. indigo metallic bevel score housings.': 'Estética clásica "HYPER COMBO FINISH" de Capcom Versus: placas de titanio cepillado, destellos de velocidad y cajas metálicas doradas vs. índigo.',
+    'Stark comic-page newsprint white panels with black ink ruling, cyan/magenta Ben-Day print margins & bold headline masthead — pops effortlessly over dark UMvC3 stages.': 'Paneles blancos de papel prensa de cómic con trazos en tinta negra, márgenes Ben-Day cian/magenta y cabecera de titular — destaca sobre escenarios oscuros de UMvC3.',
+    'Authentic Strive heavy-metal aesthetic: forged gunmetal steel wings with corner rivets, industrial hazard-stripe tips, Sol crimson vs. Ky cobalt bevels & bolted center crest.': 'Estética heavy-metal auténtica de Strive: alas de acero forjado con remaches, puntas con franjas industriales de peligro, biseles Sol carmesí vs. Ky cobalto y placa atornillada.',
+    'Inspired by Strive\'s Red & Blue Roman Cancel shockwaves: obsidian glass wings paired with circular luminous RC-ring score discs & Positive Bonus violet-gold crest.': 'Inspirado en las ondas de choque Roman Cancel Rojo y Azul de Strive: alas de cristal obsidiana con discos circulares luminosos de marcador RC y emblema Positive Bonus.',
+    'Arc World Tour Finals broadcast prestige: matte obsidian notched monolith wings framed in brushed champagne gold with gold-foil inverted score tablets.': 'Prestigio broadcast del Arc World Tour Finals: alas monolíticas obsidiana mate con muescas enmarcadas en oro champán cepillado y placas de marcador doradas.',
+    'Guilty Gear alchemy & clockwork Gears: antique bronze plates with handcrafted SVG gear-cog score housings, Backyard runic filigree & engraved serif typography.': 'Alquimia y engranajes mecánicos de Guilty Gear: placas en bronce antiguo con engranajes SVG artesanales en los marcadores, filigrana rúnica del Backyard y tipografía serif.',
+    'Raw rock-album & SLASH! splash typography: distressed off-white punk zine tape wings, aggressive crimson slash bars, stark black stencil score blocks & ripped-edge banner.': 'Estética cruda de álbum rock y cartel SLASH!: alas de cinta fanzine punk hueso, tajos carmesí agresivos, bloques stencil negros y rótulo rasgado.',
 
     // Phase 5: Broadcast Audio & Custom SFX Studio (OBS-Safe)
     '🔊 Audio & SFX': '🔊 Audio y SFX',
@@ -3518,33 +3655,63 @@
     'vs-game-select', 'res-game-select'
   ]);
 
+  const LOCALES = {
+    en: { code: 'en', shortLabel: 'EN', nativeName: 'English', dict: null, patterns: null },
+    es: { code: 'es', shortLabel: 'ES', nativeName: 'Español', dict: DICT_ES, patterns: PATTERNS_ES }
+  };
+
   const origText = new WeakMap();
-  const lastEsText = new WeakMap();
+  const lastTransText = new WeakMap();
   const origAttrs = new WeakMap();
-  const lastEsAttrs = new WeakMap();
+  const lastTransAttrs = new WeakMap();
   const ATTRS = ['placeholder', 'title'];
 
   let currentLang = 'en';
+  let desiredLang = 'en';
   let observer = null;
   let applying = false;
   let scheduled = false;
   let origDocTitle = document.title;
+  let discoveredExternal = false;
+
+  function normLocaleCode(code) {
+    return String(code || '').trim().toLowerCase();
+  }
+
+  function getLocaleDef(lang) {
+    const code = normLocaleCode(lang);
+    return LOCALES[code] || LOCALES.en;
+  }
+
+  function getAvailableLocales() {
+    return Object.values(LOCALES).map((l) => ({
+      code: l.code,
+      shortLabel: l.shortLabel,
+      nativeName: l.nativeName
+    }));
+  }
 
   function translateText(raw, lang = currentLang) {
-    if (lang !== 'es' || typeof raw !== 'string' || !raw) return raw;
+    const code = normLocaleCode(lang);
+    const def = LOCALES[code];
+    if (!def || code === 'en' || typeof raw !== 'string' || !raw) return raw;
     const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
     if (!m || !m[2]) return raw;
     const [, lead, core, trail] = m;
     const norm = core.replace(/\s+/g, ' ').trim();
     if (!norm) return raw;
 
-    if (Object.prototype.hasOwnProperty.call(DICT_ES, norm)) {
-      return lead + DICT_ES[norm] + trail;
+    const dict = def.dict;
+    if (dict && Object.prototype.hasOwnProperty.call(dict, norm)) {
+      return lead + dict[norm] + trail;
     }
-    for (let i = 0; i < PATTERNS_ES.length; i++) {
-      const [rx, rep] = PATTERNS_ES[i];
-      if (rx.test(norm)) {
-        return lead + norm.replace(rx, rep) + trail;
+    const patterns = def.patterns;
+    if (Array.isArray(patterns)) {
+      for (let i = 0; i < patterns.length; i++) {
+        const [rx, rep] = patterns[i];
+        if (rx.test(norm)) {
+          return lead + norm.replace(rx, rep) + trail;
+        }
       }
     }
     return raw;
@@ -3567,23 +3734,27 @@
     const val = node.nodeValue;
     if (!val || !val.trim()) return;
 
-    if (lang === 'es') {
-      if (!origText.has(node) || (lastEsText.has(node) && val !== lastEsText.get(node))) {
+    if (lang !== 'en') {
+      if (!origText.has(node) || (lastTransText.has(node) && val !== lastTransText.get(node))) {
         // Fresh text node or programmatically updated by JS with new English text
         origText.set(node, val);
       }
       const src = origText.get(node);
-      const translated = translateText(src, 'es');
+      const translated = translateText(src, lang);
       if (translated !== src) {
-        lastEsText.set(node, translated);
+        lastTransText.set(node, translated);
         if (node.nodeValue !== translated) node.nodeValue = translated;
+      } else if (lastTransText.has(node) && node.nodeValue === lastTransText.get(node)) {
+        // Target locale fell back to English master: restore English instead of keeping stale prior locale!
+        node.nodeValue = src;
+        lastTransText.delete(node);
       }
     } else if (origText.has(node)) {
       const src = origText.get(node);
-      if (lastEsText.has(node) && node.nodeValue === lastEsText.get(node)) {
+      if (lastTransText.has(node) && node.nodeValue === lastTransText.get(node)) {
         node.nodeValue = src;
       }
-      lastEsText.delete(node);
+      lastTransText.delete(node);
     }
   }
 
@@ -3591,7 +3762,7 @@
     if (!el || el.nodeType !== 1 || SKIP_TAGS.has(el.tagName)) return;
     if (el.hasAttribute('data-no-i18n')) return;
     let mapOrig = origAttrs.get(el);
-    let mapLast = lastEsAttrs.get(el);
+    let mapLast = lastTransAttrs.get(el);
 
     for (let i = 0; i < ATTRS.length; i++) {
       const attr = ATTRS[i];
@@ -3599,16 +3770,19 @@
       const cur = el.getAttribute(attr);
       if (!cur || !cur.trim()) continue;
 
-      if (lang === 'es') {
+      if (lang !== 'en') {
         if (!mapOrig) { mapOrig = {}; origAttrs.set(el, mapOrig); }
-        if (!mapLast) { mapLast = {}; lastEsAttrs.set(el, mapLast); }
+        if (!mapLast) { mapLast = {}; lastTransAttrs.set(el, mapLast); }
         if (!(attr in mapOrig) || (attr in mapLast && cur !== mapLast[attr])) {
           mapOrig[attr] = cur;
         }
-        const translated = translateText(mapOrig[attr], 'es');
+        const translated = translateText(mapOrig[attr], lang);
         if (translated !== mapOrig[attr]) {
           mapLast[attr] = translated;
           if (cur !== translated) el.setAttribute(attr, translated);
+        } else if (attr in mapLast && cur === mapLast[attr]) {
+          el.setAttribute(attr, mapOrig[attr]);
+          delete mapLast[attr];
         }
       } else if (mapOrig && (attr in mapOrig)) {
         if (mapLast && cur === mapLast[attr]) {
@@ -3642,7 +3816,7 @@
   function ensureObserver() {
     if (observer || !document.body) return;
     observer = new MutationObserver((mutations) => {
-      if (applying || currentLang !== 'es') return;
+      if (applying || currentLang === 'en') return;
       for (let i = 0; i < mutations.length; i++) pendingMutations.push(mutations[i]);
       if (scheduled) return;
       scheduled = true;
@@ -3650,19 +3824,20 @@
         scheduled = false;
         const batch = pendingMutations;
         pendingMutations = [];
-        if (applying || currentLang !== 'es' || !batch.length) return;
+        const activeLang = currentLang;
+        if (applying || activeLang === 'en' || !batch.length) return;
         applying = true;
         try {
           for (let i = 0; i < batch.length; i++) {
             const m = batch[i];
             if (m.type === 'characterData') {
-              processTextNode(m.target, 'es');
+              processTextNode(m.target, activeLang);
             } else if (m.type === 'attributes') {
-              processElementAttrs(m.target, 'es');
+              processElementAttrs(m.target, activeLang);
             } else if (m.type === 'childList') {
               for (const n of m.addedNodes) {
-                if (n.nodeType === 3) processTextNode(n, 'es');
-                else if (n.nodeType === 1) walkAndApply(n, 'es');
+                if (n.nodeType === 3) processTextNode(n, activeLang);
+                else if (n.nodeType === 1) walkAndApply(n, activeLang);
               }
             }
           }
@@ -3673,6 +3848,36 @@
     });
   }
 
+  function populateSelectElement(sel, activeLang) {
+    if (!sel || sel.tagName !== 'SELECT') return;
+    const list = getAvailableLocales();
+    const compact = sel.hasAttribute('data-lang-compact');
+    const sig = list.map((l) => `${l.code}:${l.shortLabel}:${l.nativeName}`).join('|') + (compact ? ':c' : '');
+    if (sel.dataset.locSig !== sig) {
+      sel.innerHTML = '';
+      for (let i = 0; i < list.length; i++) {
+        const l = list[i];
+        const opt = document.createElement('option');
+        opt.value = l.code;
+        opt.textContent = compact
+          ? `${l.code.toUpperCase()} · ${l.nativeName}`
+          : `${l.code.toUpperCase()} · ${l.nativeName}`;
+        sel.appendChild(opt);
+      }
+      sel.dataset.locSig = sig;
+    }
+    if (sel.value !== activeLang) sel.value = activeLang;
+    if (!sel.dataset.i18nBound) {
+      sel.dataset.i18nBound = '1';
+      sel.addEventListener('change', () => {
+        const chosen = normLocaleCode(sel.value);
+        if (chosen && LOCALES[chosen]) {
+          setLang(chosen);
+        }
+      });
+    }
+  }
+
   function syncSwitcherUI(lang) {
     const seg = document.getElementById('seg-lang');
     if (seg) {
@@ -3681,22 +3886,28 @@
         b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false');
       });
     }
+    document.querySelectorAll('select[data-lang-select]').forEach((sel) => {
+      populateSelectElement(sel, lang);
+    });
   }
 
   function setLang(lang, opts = {}) {
-    const next = lang === 'es' ? 'es' : 'en';
+    const requested = normLocaleCode(lang);
+    const next = LOCALES[requested] ? requested : 'en';
+    const prev = currentLang;
     currentLang = next;
     if (opts.persist !== false) {
+      desiredLang = next;
       try { localStorage.setItem(STORAGE_KEY, next); } catch { }
     }
     document.documentElement.lang = next;
-    document.title = next === 'es' ? translateText(origDocTitle, 'es') : origDocTitle;
+    document.title = next !== 'en' ? translateText(origDocTitle, next) : origDocTitle;
     syncSwitcherUI(next);
 
     if (observer) observer.disconnect();
     if (document.body) {
       walkAndApply(document.body, next);
-      if (next === 'es') {
+      if (next !== 'en') {
         ensureObserver();
         observer.observe(document.body, {
           childList: true,
@@ -3707,31 +3918,101 @@
         });
       }
     }
+    if (opts.silent !== true && (prev !== next || opts.forceEvent)) {
+      try {
+        window.dispatchEvent(new CustomEvent('fgc-lang-change', {
+          detail: { lang: next, prev, locale: getLocaleDef(next) }
+        }));
+      } catch { }
+    }
     return next;
+  }
+
+  function registerLocale(code, meta = {}) {
+    const c = normLocaleCode(code);
+    if (!c || c === 'en') return;
+    LOCALES[c] = {
+      code: c,
+      shortLabel: String(meta.shortLabel || c.toUpperCase()),
+      nativeName: String(meta.nativeName || meta.label || c.toUpperCase()),
+      dict: meta.dict || {},
+      patterns: Array.isArray(meta.patterns) ? meta.patterns : []
+    };
+    syncSwitcherUI(currentLang);
+    // If user previously chose this locale (e.g. loaded asynchronously via /api/locales), apply immediately!
+    if (desiredLang === c && currentLang !== c) {
+      setLang(c, { persist: false, forceEvent: true });
+    }
+    try {
+      window.dispatchEvent(new CustomEvent('fgc-locales-updated', { detail: { locales: getAvailableLocales() } }));
+    } catch { }
+  }
+
+  // Auto-discover any future locale scripts placed in app/web/js/panel/locales/
+  function discoverExternalLocales() {
+    if (discoveredExternal) return;
+    discoveredExternal = true;
+    if (typeof location === 'undefined' || !/^https?:$/i.test(location.protocol)) return;
+    if (typeof fetch !== 'function' || !document.head) return;
+    fetch('/api/locales', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.locales)) return;
+        const loadedSrcs = new Set(Array.from(document.querySelectorAll('script[src]')).map((s) => s.getAttribute('src') || ''));
+        for (const item of data.locales) {
+          const code = normLocaleCode(item?.code);
+          const scriptPath = String(item?.script || '');
+          if (!code || LOCALES[code] || !scriptPath || loadedSrcs.has(scriptPath)) continue;
+          const sc = document.createElement('script');
+          sc.src = scriptPath;
+          sc.async = true;
+          document.head.appendChild(sc);
+        }
+        // Also auto-load tutorial locale packs when the Tutorial Center is loaded on this page
+        if (window.FGC_TUTORIAL_CONTENT && Array.isArray(data.tutorials)) {
+          for (const item of data.tutorials) {
+            const code = normLocaleCode(item?.code);
+            const scriptPath = String(item?.script || '');
+            if (!code || !scriptPath || loadedSrcs.has(scriptPath) || window.FGC_TUTORIAL_LOCALES?.[code]) continue;
+            const sc = document.createElement('script');
+            sc.src = scriptPath;
+            sc.async = true;
+            document.head.appendChild(sc);
+          }
+        }
+      })
+      .catch(() => { });
   }
 
   function init() {
     origDocTitle = document.title || origDocTitle;
     let saved = 'en';
     try {
-      const s = localStorage.getItem(STORAGE_KEY);
-      if (s === 'es' || s === 'en') saved = s;
+      const s = normLocaleCode(localStorage.getItem(STORAGE_KEY));
+      if (s) {
+        desiredLang = s;
+        if (LOCALES[s]) saved = s;
+      }
     } catch { }
     syncSwitcherUI(saved);
-    if (saved === 'es') {
-      setLang('es', { persist: false });
+    if (saved !== 'en') {
+      setLang(saved, { persist: false, forceEvent: true });
     } else {
       document.documentElement.lang = 'en';
     }
+    discoverExternalLocales();
     return saved;
   }
 
   window.FGC_I18N = {
     getLang: () => currentLang,
+    getLocale: (code) => getLocaleDef(code || currentLang),
+    getAvailableLocales,
+    registerLocale,
     setLang,
     init,
     t: (str, forcedLang) => translateText(str, forcedLang || currentLang),
-    applyNow: () => { if (currentLang === 'es' && document.body) walkAndApply(document.body, 'es'); },
+    applyNow: () => { if (currentLang !== 'en' && document.body) walkAndApply(document.body, currentLang); },
     DICT_ES,
     PATTERNS_ES
   };

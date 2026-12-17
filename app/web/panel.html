@@ -38,13 +38,17 @@
         <span id="conn-text">Connecting...</span>
         <span class="status-info-ic" aria-hidden="true">ⓘ</span>
       </button>
-      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.1.0</button>
-      <div class="lang-switch" id="seg-lang" role="group" aria-label="Language" title="Switch interface language (English / Español)">
+      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.1.5</button>
+      <div class="lang-switch" id="seg-lang" role="group" aria-label="Language" title="Switch interface language">
         <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
-        <button type="button" data-lang="en" class="active-lang" aria-pressed="true" data-no-i18n>EN</button>
-        <button type="button" data-lang="es" aria-pressed="false" data-no-i18n>ES</button>
+        <select id="sel-lang" class="lang-select" data-lang-select data-no-i18n aria-label="Language">
+          <option value="en">EN · English</option>
+          <option value="es">ES · Español</option>
+        </select>
       </div>
       <div class="pv-tray hdr-help-tray">
+        <button type="button" id="btn-ux-mode" class="btn-ux-mode-hdr" title="Switch between Simple View (clean &amp; focused for new users &amp; live events) and Full View (all advanced controls)">✨ Simple</button>
+        <button type="button" id="btn-open-quickstart" class="btn-qs-hdr" title="Open 60-Second Quick Start Setup (Language, Game, Design &amp; OBS URL)">🚀 Quick Start</button>
         <button type="button" id="btn-open-guide" class="btn-guide-hdr" title="Interactive Broadcast Guide, OBS Setup, Hotkeys &amp; Pre-Event Checklist">📖 Guide</button>
         <button type="button" id="btn-open-share" class="btn-support-hdr" title="Creator socials, GitHub repository, share link &amp; optional Ko-fi support">☕ Support</button>
       </div>
@@ -124,15 +128,16 @@
       <span class="tsb-prov-pill" id="tsb-prov-pill" data-provider="startgg">START.GG</span>
       <span class="tsb-target" id="tsb-target">No tournament connected</span>
       <span class="tsb-status-pill is-idle" id="tsb-status-pill">● Idle</span>
+      <button type="button" id="tsb-autosync-pill" class="tsb-autosync-pill" style="display:none;" title="Auto-Sync checks silently every 15s for new match results &amp; newly registered entrants to keep live OBS overlays updated. Click to pause or resume."></button>
       <span class="tsb-last-sync" id="tsb-last-sync"></span>
       <span class="tsb-counts" id="tsb-counts"></span>
       <span class="tsb-caps" id="tsb-caps"></span>
     </div>
     <div class="tsb-right">
       <span class="tsb-msg" id="tsb-msg" title=""></span>
-      <button type="button" id="btn-global-sync-connect" class="tsb-btn-sub" title="Open Tournaments tab to connect or configure Start.gg / Challonge">⚙ Connect</button>
+      <button type="button" id="btn-global-sync-connect" class="tsb-btn-sub" title="Open Tournaments tab to connect or configure Start.gg / Challonge / Parry.gg">⚙ Connect</button>
       <button type="button" id="btn-global-apply-all" class="tsb-btn-apply" style="display:none;" title="Load this tournament into Scorebar, VS Splash, Brackets &amp; Results in 1 click (preserves all visual designs &amp; colors)">🚀 Apply to OBS</button>
-      <button type="button" id="btn-global-sync-data" class="tsb-btn-sync" title="Synchronize tournament data (Start.gg / Challonge) into the shared internal store (does NOT overwrite live OBS overlays)">🔄 Sync Data</button>
+      <button type="button" id="btn-global-sync-data" class="tsb-btn-sync" title="Synchronize tournament data (Start.gg / Challonge / Parry.gg) into the shared internal store (does NOT overwrite live OBS overlays)">🔄 Sync Data</button>
       <button type="button" class="tut-mini-q" data-tutorial-topic="tournaments:trn-sync-data" title="Learn why Sync Data never interrupts live OBS">?</button>
       <button type="button" id="btn-global-sync-clear" class="tsb-btn-clear" style="display:none;" title="Clean / disconnect the loaded tournament and reset tournament data across overlays (keeps designs &amp; tokens)">🧹 Clear</button>
     </div>
@@ -171,7 +176,7 @@
   <section class="preview-card is-pinned" id="preview-card">
     <div class="preview-toolbar sb-preview-bar">
       <div class="pv-left">
-        <div class="pv-design-badge" title="Active Scorebar Design">
+        <div class="pv-design-badge" id="sb-theme-pill" role="button" tabindex="0" title="Active Scorebar Design — click to browse Designs">
           <span class="pv-live-dot" aria-hidden="true"></span>
           <b id="active-theme-label">★ Tekken 8 Native HUD</b>
         </div>
@@ -186,6 +191,9 @@
               <option value="ssbu">🌟 Super Smash Bros. Ultimate</option>
               <option value="avatar">🌊 Avatar Legends</option>
               <option value="mk1">🐉 Mortal Kombat 1</option>
+              <option value="dbfz">🔥 Dragon Ball FighterZ</option>
+              <option value="umvc3">💥 Ultimate Marvel vs. Capcom 3</option>
+              <option value="ggst">🎸 Guilty Gear -STRIVE-</option>
             </optgroup>
             <optgroup label="🎬 Studio / Keying">
               <option value="checker">🏁 Transparent (Alpha)</option>
@@ -233,6 +241,10 @@
     </div>
     <div class="preview-viewport cropped is-interactive" id="preview-wrap">
       <iframe id="preview-frame" src="index.html?preview=t8"></iframe>
+      <div class="pv-hidden-banner" id="sb-hidden-banner" style="display:none;">
+        <span>👁 Overlay is currently HIDDEN in OBS — your edits are still saved</span>
+        <button type="button" class="primary" data-ux-show-overlay="scorebar">👁 Show Overlay</button>
+      </div>
     </div>
     <!-- LIVE INTERACTIVE SCOREBAR ELEMENT INSPECTOR BREADCRUMB -->
     <div class="vs-sel-bar" id="sb-sel-bar">
@@ -433,6 +445,7 @@
         <button type="button" id="btn-p1-avatar-clear" style="padding:3px 6px;font-size:11px;display:none;" title="Clear P1 photo">✕</button>
         <input type="file" id="file-p1-avatar" accept="image/png,image/jpeg,image/webp" style="display:none;" />
       </div>
+      <button type="button" class="ux-more-toggle" id="btn-p1-extra-toggle" data-ux-card-toggle="p1">▸ More Details (Seed, @Handle, Photo)</button>
       <div class="score-actions">
         <button class="btn-p1" id="p1-plus">+1 POINT P1 <span style="opacity:.75;font-size:11px;">(Alt+1)</span></button>
         <button class="btn-sub" id="p1-minus">-1 Remove point</button>
@@ -482,6 +495,7 @@
         <button id="btn-swap" title="Shortcut: Alt+S">⇄ Swap Sides</button>
         <button id="btn-reset-scores" title="Shortcut: Alt+R">↺ Reset 0-0</button>
       </div>
+      <button type="button" class="ux-more-toggle" id="btn-mid-extra-toggle" data-ux-card-toggle="mid">▸ Display Toggles &amp; Flags</button>
       <div class="flag-mode-wrap">
         <label>Show Flags on Overlay</label>
         <div class="flag-mode-bar" id="flag-mode-bar">
@@ -653,6 +667,7 @@
         <button type="button" id="btn-p2-avatar-clear" style="padding:3px 6px;font-size:11px;display:none;" title="Clear P2 photo">✕</button>
         <input type="file" id="file-p2-avatar" accept="image/png,image/jpeg,image/webp" style="display:none;" />
       </div>
+      <button type="button" class="ux-more-toggle" id="btn-p2-extra-toggle" data-ux-card-toggle="p2">▸ More Details (Seed, @Handle, Photo)</button>
       <div class="score-actions">
         <button class="btn-p2" id="p2-plus">+1 POINT P2 <span style="opacity:.75;font-size:11px;">(Alt+2)</span></button>
         <button class="btn-sub" id="p2-minus">-1 Remove point</button>
@@ -753,10 +768,10 @@
                 <div class="slider-head"><span id="lbl-bgAngle">Gradient Angle</span><b id="val-bgAngle">180°</b></div>
                 <input type="range" id="rng-bgAngle" min="0" max="360" step="15" value="180" />
                 <div class="preset-chips" id="bg-angle-chips" style="margin:4px 0 0;">
-                  <button type="button" data-ang="0">0° ↑</button>
-                  <button type="button" data-ang="90">90° →</button>
-                  <button type="button" data-ang="135">135° ↘</button>
-                  <button type="button" data-ang="180">180° ↓</button>
+                  <button type="button" data-ang="0" title="Gradient angle 0° (Up)" aria-label="Gradient angle 0 degrees">0° ↑</button>
+                  <button type="button" data-ang="90" title="Gradient angle 90° (Right)" aria-label="Gradient angle 90 degrees">90° →</button>
+                  <button type="button" data-ang="135" title="Gradient angle 135° (Diagonal)" aria-label="Gradient angle 135 degrees">135° ↘</button>
+                  <button type="button" data-ang="180" title="Gradient angle 180° (Down)" aria-label="Gradient angle 180 degrees">180° ↓</button>
                 </div>
               </div>
 
@@ -883,7 +898,7 @@
           <div id="local-font-picker-wrap" style="display:none;margin-bottom:8px;padding:8px;border-radius:8px;background:#0a0e18;border:1px solid var(--border);">
             <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
               <input type="text" id="local-font-filter" placeholder="Filter installed PC fonts..." style="flex:1;" />
-              <button type="button" id="btn-close-local-picker" style="padding:4px 8px;font-size:11px;">✕</button>
+              <button type="button" id="btn-close-local-picker" style="padding:4px 8px;font-size:11px;" title="Close installed PC fonts picker" aria-label="Close">✕</button>
             </div>
             <div id="local-font-chips" style="display:flex;flex-wrap:wrap;gap:5px;max-height:140px;overflow-y:auto;"></div>
           </div>
@@ -2100,6 +2115,7 @@
 </div>
 
 <!-- RIGHT SIDEBAR: SCOREBAR DESIGNS (Independent Scroll Right Beside Live Preview!) -->
+<div class="designs-drawer-backdrop" id="designs-drawer-backdrop" aria-hidden="true"></div>
 <aside class="card designs-sidebar" id="designs-sidebar">
   <div class="designs-panel-body" id="designs-panel-body">
     <div class="designs-head">
@@ -2110,7 +2126,7 @@
       </div>
     </div>
     <div class="designs-tools">
-      <input type="text" id="theme-search" placeholder="🔍 Search designs (TK8, SF6, 2XKO, CotW, Smash, Avatar, MK1, 2v2...)" style="padding:5px 9px;font-size:12px;" />
+      <input type="text" id="theme-search" placeholder="🔍 Search designs (TK8, SF6, 2XKO, CotW, Smash, Avatar, MK1, DBFZ, UMvC3, GGST...)" style="padding:5px 9px;font-size:12px;" />
       <div class="designs-game-row">
         <select id="theme-game-filter" aria-label="Filter scorebars by game">
           <option value="all">🎮 All Games</option>
@@ -2121,6 +2137,9 @@
           <option value="ssbu">🌟 Super Smash Bros. Ultimate</option>
           <option value="avatar">🌊 Avatar Legends</option>
           <option value="mk1">🐉 Mortal Kombat 1</option>
+          <option value="dbfz">🔥 Dragon Ball FighterZ (DBFZ)</option>
+          <option value="umvc3">💥 Ultimate Marvel vs. Capcom 3 (UMvC3)</option>
+          <option value="ggst">🎸 Guilty Gear -STRIVE- (GGST)</option>
           <option value="fgc">🏆 Universal / FGC</option>
         </select>
       </div>
@@ -2203,6 +2222,10 @@
         </div>
         <div class="vs-preview-stage">
           <iframe id="vs-preview-frame" src="about:blank" data-lazy-src="vs.html?preview=1"></iframe>
+          <div class="pv-hidden-banner" id="vs-hidden-banner" style="display:none;">
+            <span>👁 VS Splash is currently HIDDEN in OBS — your edits are still saved</span>
+            <button type="button" class="primary" data-ux-show-overlay="vs">👁 Show VS Splash</button>
+          </div>
         </div>
         <!-- LIVE INTERACTIVE ELEMENT INSPECTOR BREADCRUMB -->
         <div class="vs-sel-bar" id="vs-sel-bar">
@@ -2312,6 +2335,7 @@
             <button type="button" data-vspane="header" data-vscope="both">🏆 Header &amp; FX</button>
             <button type="button" data-vspane="packs" data-vscope="both">📦 Packs</button>
           </div>
+          <button type="button" class="ux-more-toggle ux-ws-adv-btn" id="btn-ux-vs-adv" data-ux-ws-adv="vs">▸ Advanced Visual Tabs</button>
         </div>
         <div class="vs-mode-scope-notice" id="vs-mode-scope-notice" style="display:none;"></div>
 
@@ -2371,7 +2395,7 @@
                 <label class="toggle-item"><input type="checkbox" id="chk-vs-mu-handles" checked /> @Handles</label>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" id="btn-vs-mu-pull" class="primary" title="Apply synced Main Top 8 matchups from Capa 1 (Start.gg / Challonge) while keeping your 8 portrait positions &amp; VS style">✓ Apply Synced Top 8</button>
+                <button type="button" id="btn-vs-mu-pull" class="primary" title="Apply synced Main Top 8 matchups from Capa 1 (Start.gg / Challonge / Parry.gg) while keeping your 8 portrait positions &amp; VS style">✓ Apply Synced Top 8</button>
                 <button type="button" id="btn-vs-mu-demo">⚡ Demo Bracket</button>
                 <button type="button" id="btn-vs-mu-edit-slots">🌿 Edit Bracket Slots →</button>
               </div>
@@ -2477,7 +2501,7 @@
               <label>Pattern Texture (8 Styles)</label>
               <div class="seg-bar" id="seg-vs-pat" style="margin-bottom:8px;">
                 <button type="button" data-val="theme" class="active-chip">Theme</button>
-                <button type="button" data-val="symbols">△○×□</button>
+                <button type="button" data-val="symbols" title="PlayStation / Arcade symbols pattern" aria-label="Arcade symbols pattern">△○×□</button>
                 <button type="button" data-val="grid">Grid</button>
                 <button type="button" data-val="halftone">Halftone</button>
                 <button type="button" data-val="diagonal">Stripes</button>
@@ -3106,6 +3130,39 @@
             </div>
           </div>
 
+          <!-- BAND 1.5: GLOBAL FRAMING (BOTH P1 + P2 ZOOM, HORIZONTAL X, VERTICAL Y & FLIP) -->
+          <div class="studio-box" id="vs-card-global-frame" style="margin-bottom:10px;padding:10px 12px;background:rgba(14,165,233,0.07);border-color:rgba(56,189,248,0.34);">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              <strong style="font-size:12px;color:#7dd3fc;">🌐 Both Characters (P1 + P2 Global)</strong>
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <div class="seg-bar" id="seg-vs-zoom-presets" style="gap:3px;">
+                  <button type="button" data-zoom="100" style="padding:2px 6px;font-size:10px;">100%</button>
+                  <button type="button" data-zoom="125" style="padding:2px 6px;font-size:10px;">125%</button>
+                  <button type="button" data-zoom="150" class="active-chip" style="padding:2px 6px;font-size:10px;">150%</button>
+                  <button type="button" data-zoom="175" style="padding:2px 6px;font-size:10px;">175%</button>
+                  <button type="button" data-zoom="200" style="padding:2px 6px;font-size:10px;">200%</button>
+                </div>
+                <button type="button" id="btn-vs-allX-mirror" class="mini-tool-btn active-chip" title="When ON, Horizontal X moves P1 &amp; P2 symmetrically toward or away from center VS. Turn OFF to shift both left/right together.">⇄ Mirror X</button>
+                <button type="button" id="btn-vs-flip-both" class="mini-tool-btn" title="Flip both P1 and P2 characters horizontally at once">⇄ Flip Both</button>
+                <button type="button" id="btn-vs-reset-frame" class="mini-tool-btn" title="Reset Zoom, X, Y &amp; Flip for both P1 and P2">↺ Reset Framing</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(185px, 1fr));gap:10px;">
+              <div>
+                <div class="slider-head"><span>🔍 Both Zoom</span><b id="val-vs-allZoom" style="color:#7dd3fc;">150%</b></div>
+                <input type="range" id="rng-vs-allZoom" min="50" max="260" step="2" value="150" />
+              </div>
+              <div>
+                <div class="slider-head"><span>↔ Both Horizontal X</span><b id="val-vs-allX" style="color:#7dd3fc;">0 px</b></div>
+                <input type="range" id="rng-vs-allX" min="-450" max="450" step="2" value="0" />
+              </div>
+              <div>
+                <div class="slider-head"><span>↕ Both Vertical Y</span><b id="val-vs-allY" style="color:#7dd3fc;">0 px</b></div>
+                <input type="range" id="rng-vs-allY" min="-360" max="360" step="2" value="0" />
+              </div>
+            </div>
+          </div>
+
           <!-- BAND 2: SIDE-BY-SIDE P1 & P2 PLAYER + CHARACTER + RENDER + FRAMING -->
           <div class="studio-grid" style="margin-bottom:10px;">
             <!-- P1 CARD -->
@@ -3341,7 +3398,7 @@
             </div>
           </div>
 
-          <!-- BAND 3: GLOBAL ZOOM, PROFILE PHOTO MODE, IDLE MOTION & DROP SHADOW -->
+          <!-- BAND 3: PROFILE PHOTO MODE, IDLE MOTION & DROP SHADOW -->
           <div class="studio-box">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
               <div>
@@ -3361,23 +3418,6 @@
                   <button type="button" data-val="float">Float</button>
                 </div>
               </div>
-              <button type="button" id="btn-vs-reset-frame" class="mini-tool-btn">↺ Reset Framing</button>
-            </div>
-            <div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid var(--border);">
-              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-                <span style="font-size:11.5px;font-weight:800;color:#e2e8f0;">🔍 General Zoom (P1 + P2)</span>
-                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                  <div class="seg-bar" id="seg-vs-zoom-presets" style="gap:3px;">
-                    <button type="button" data-zoom="100" style="padding:2px 6px;font-size:10px;">100%</button>
-                    <button type="button" data-zoom="125" style="padding:2px 6px;font-size:10px;">125%</button>
-                    <button type="button" data-zoom="150" class="active-chip" style="padding:2px 6px;font-size:10px;">150%</button>
-                    <button type="button" data-zoom="175" style="padding:2px 6px;font-size:10px;">175%</button>
-                    <button type="button" data-zoom="200" style="padding:2px 6px;font-size:10px;">200%</button>
-                  </div>
-                  <b id="val-vs-allZoom" style="font-size:11.5px;min-width:42px;text-align:right;color:#7dd3fc;">150%</b>
-                </div>
-              </div>
-              <input type="range" id="rng-vs-allZoom" min="50" max="260" step="2" value="150" />
             </div>
             <div class="slider-head" style="margin-top:8px;"><span>Character Drop Shadow Depth</span><b id="val-vs-charShadow">60%</b></div>
             <input type="range" id="rng-vs-charShadow" min="0" max="100" step="5" value="60" />
@@ -3543,14 +3583,14 @@
                 <option value="scanline-crt">Retro Arcade CRT Scanlines</option>
               </select>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding:6px 8px;background:#0d1018;border:1px solid var(--border);border-radius:7px;">
-                <label class="toggle-item" style="padding:2px 4px;border:none;background:transparent;"><input type="checkbox" id="chk-vs-auto-logo" checked /> Auto-load Event Logo (Start.gg / Challonge)</label>
+                <label class="toggle-item" style="padding:2px 4px;border:none;background:transparent;"><input type="checkbox" id="chk-vs-auto-logo" checked /> Auto-load Event Logo (Start.gg / Challonge / Parry.gg)</label>
                 <button type="button" id="btn-vs-sync-logo" class="mini-tool-btn" title="Fetch &amp; apply the official event logo from your connected tournament">🔄 Pull Event Logo</button>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
                 <img id="vs-logo-thumb" alt="" style="display:none;width:30px;height:30px;object-fit:contain;border-radius:5px;background:#090b10;border:1px solid var(--border);padding:2px;" />
                 <button type="button" id="btn-vs-logo-pick" class="primary" style="font-size:11px;" title="Open Event Logo Studio (auto-sync, saved gallery &amp; upload)">🎨 Choose Logo</button>
                 <button type="button" id="btn-vs-logo-upload" style="font-size:11px;">⬆ Upload</button>
-                <button type="button" id="btn-vs-logo-clear" style="font-size:11px;display:none;">✕</button>
+                <button type="button" id="btn-vs-logo-clear" style="font-size:11px;display:none;" title="Remove event logo" aria-label="Remove event logo">✕</button>
                 <select id="vs-logoPos" style="width:auto;font-size:11px;padding:3px 6px;">
                   <option value="bottom-center" selected>Bottom-Center</option>
                   <option value="bottom-left">Bottom-Left</option>
@@ -4023,9 +4063,9 @@
               <button type="button" data-val="losers">▼ Losers</button>
             </div>
             <div class="bk-ctx-pager" id="bk-ctx-pools-pager">
-              <button type="button" id="btn-bk-ctx-pool-prev">◀</button>
+              <button type="button" id="btn-bk-ctx-pool-prev" title="Previous Pools page" aria-label="Previous Pools page">◀</button>
               <span id="bk-ctx-pool-page">Page 1/1</span>
-              <button type="button" id="btn-bk-ctx-pool-next">▶</button>
+              <button type="button" id="btn-bk-ctx-pool-next" title="Next Pools page" aria-label="Next Pools page">▶</button>
             </div>
             <span class="bk-ctx-hint" id="bk-ctx-pools-info">Supports Round Robin &amp; Elimination pools (4, 5, 6, 8+ players)</span>
           </div>
@@ -4042,9 +4082,9 @@
               <button type="button" data-val="scroll">📜 Scroll</button>
             </div>
             <div class="bk-ctx-pager" id="bk-ctx-st-pager">
-              <button type="button" id="btn-bk-st-prev">◀</button>
+              <button type="button" id="btn-bk-st-prev" title="Previous Standings page" aria-label="Previous Standings page">◀</button>
               <span id="bk-ctx-st-page">Page 1/1</span>
-              <button type="button" id="btn-bk-st-next">▶</button>
+              <button type="button" id="btn-bk-st-next" title="Next Standings page" aria-label="Next Standings page">▶</button>
             </div>
             <span class="bk-ctx-hint" id="bk-ctx-st-status">PROVISIONAL</span>
           </div>
@@ -4076,6 +4116,10 @@
         </div>
         <div class="vs-preview-stage">
           <iframe id="brackets-preview-frame" src="about:blank" data-lazy-src="brackets.html?preview=1"></iframe>
+          <div class="pv-hidden-banner" id="bk-hidden-banner" style="display:none;">
+            <span>👁 Brackets Overlay is currently HIDDEN in OBS — your edits are still saved</span>
+            <button type="button" class="primary" data-ux-show-overlay="brackets">👁 Show Brackets</button>
+          </div>
         </div>
         <div class="vs-sel-bar">
           <span class="vs-sel-pill" id="bk-sel-hint">🛡️ Safe Preview Mode: switching views, Top 8/16/32, phases, or pools previews locally — Live OBS only updates when you click 🚀 Publish to OBS</span>
@@ -4083,7 +4127,8 @@
       </section>
 
       <!-- BRACKETS & POOLS INSPECTOR (Operational Data Tabs + Unified ✨ Style Studio) -->
-      <section class="card">
+      <button type="button" class="ux-more-toggle ux-ws-adv-bar" id="btn-ux-bk-adv" data-ux-ws-adv="brackets">▸ Manual Bracket Editor, Pools &amp; Style Studio</button>
+      <section class="card" id="bk-inspector-card">
         <div class="tab-nav" id="bk-insp-tabs">
           <button type="button" class="active-chip" data-bkpane="top8">🏆 Top 8 Slots</button>
           <button type="button" data-bkpane="pools">📊 Pools</button>
@@ -4183,9 +4228,9 @@
                   <option value="4" selected>4 Pools / Page (2×2)</option>
                   <option value="6">6 Pools / Page (3×2)</option>
                 </select>
-                <button type="button" id="btn-bk-pool-prev" style="padding:3px 8px;font-size:11px;">◀</button>
+                <button type="button" id="btn-bk-pool-prev" style="padding:3px 8px;font-size:11px;" title="Previous Pools page" aria-label="Previous Pools page">◀</button>
                 <span id="bk-pool-page-label" style="font-size:11px;font-weight:700;color:#93c5fd;">Page 1/1</span>
-                <button type="button" id="btn-bk-pool-next" style="padding:3px 8px;font-size:11px;">▶</button>
+                <button type="button" id="btn-bk-pool-next" style="padding:3px 8px;font-size:11px;" title="Next Pools page" aria-label="Next Pools page">▶</button>
                 <button type="button" id="btn-bk-add-pool" class="primary" style="padding:3px 9px;font-size:11px;">+ Add Pool</button>
                 <button type="button" id="btn-bk-del-pool" style="padding:3px 8px;font-size:11px;">✕ Delete Pool</button>
               </div>
@@ -4471,7 +4516,7 @@
               </div>
               <div class="slider-row">
                 <div class="slider-head"><span>Text Size Scale</span><b id="val-bk-fontScale">100%</b></div>
-                <input type="range" id="rng-bk-fontScale" min="80" max="130" step="2" value="100" />
+                <input type="range" id="rng-bk-fontScale" min="76" max="180" step="2" value="100" />
               </div>
 
               <h3 style="margin-top:14px;">📐 Architecture, Cell Cut &amp; Bracket Wires</h3>
@@ -4811,7 +4856,7 @@
 
         <div class="trn-sets-grid" id="trn-sets-grid">
           <div style="grid-column:1/-1;padding:18px;text-align:center;color:var(--muted);background:#0d1018;border:1px dashed var(--border);border-radius:8px;">
-            Connect a <b>start.gg</b> or <b>Challonge</b> tournament above, or click <b>⚡ Demo Tournament (No Token) → 🔌 Connect</b> to test Stream Queue, 1-click loading, automatic country/region flag detection, avatars, and result reporting offline.
+            Connect a <b>start.gg</b>, <b>Challonge</b>, or <b>Parry.gg</b> tournament above, or click <b>⚡ Demo Tournament (No Token) → 🔌 Connect</b> to test Stream Queue, 1-click loading, automatic country/region flag detection, avatars, and result reporting offline.
           </div>
         </div>
       </div>
@@ -4824,7 +4869,7 @@
             <select id="trn-phase-select" style="width:auto;min-width:190px;padding:5px 8px;">
               <option value="">— Connect tournament first —</option>
             </select>
-            <button type="button" id="btn-trn-refresh-seeds" title="Force refresh seeding from Start.gg / Challonge (bypasses 20s cache)">↻ Refresh Seeds</button>
+            <button type="button" id="btn-trn-refresh-seeds" title="Force refresh seeding from Start.gg / Challonge / Parry.gg (bypasses 20s cache)">↻ Refresh Seeds</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-size:11px;color:var(--muted);">Display Seed:</span>
@@ -4852,7 +4897,7 @@
 
         <div class="trn-seeds-grid" id="trn-seeds-list">
           <div style="grid-column:1/-1;padding:18px;text-align:center;color:var(--muted);background:#0d1018;border:1px dashed var(--border);border-radius:8px;">
-            Connect a <b>Start.gg</b>, <b>Challonge</b>, or <b>⚡ Demo Tournament</b> in the first tab to load Phases, Initial Event Seeds, Phase Seeds, and Upset detection.
+            Connect a <b>Start.gg</b>, <b>Challonge</b>, <b>Parry.gg</b>, or <b>⚡ Demo Tournament</b> in the first tab to load Phases, Initial Event Seeds, Phase Seeds, and Upset detection.
           </div>
         </div>
       </div>
@@ -4888,7 +4933,7 @@
         <div class="preview-toolbar sb-preview-bar">
           <div class="pv-left">
             <div class="pv-tray" role="group" aria-label="Results Data Sync">
-              <button type="button" id="btn-res-pull" class="pv-btn-accent" title="Explicitly apply synced Top 8 / Top 12 standings from Sync Data (Start.gg / Challonge) while preserving Results design &amp; portrait framing">✓ Apply Standings</button>
+              <button type="button" id="btn-res-pull" class="pv-btn-accent" title="Explicitly apply synced Top 8 / Top 12 standings from Sync Data (Start.gg / Challonge / Parry.gg) while preserving Results design &amp; portrait framing">✓ Apply Standings</button>
               <span class="bk-origin-pill" id="res-sync-status-pill" data-origin="demo" title="Current Results data status">DEMO</span>
               <span class="res-sync-meta" id="res-sync-meta" style="display:none;"></span>
               <button type="button" id="btn-res-demo" title="Load a clean Demo Top 8 standings set to preview designs">⚡ Demo</button>
@@ -4899,10 +4944,10 @@
           <div class="pv-right">
             <button type="button" id="btn-res-quick-winner" class="mini-tool-btn" style="padding:4px 9px;font-size:11px;font-weight:800;border-color:rgba(250,204,21,0.5);color:#fde047;" title="Switch between 1-Player Winner Showcase and Top 8 Results">👑 Winner 1P</button>
             <div class="seg-bar" id="seg-res-aspect" title="Canvas format (16:9 OBS · 4:5 Feed · 1:1 Square · 9:16 Stories/Shorts)">
-              <button type="button" data-val="16:9" class="active-chip">🖥 16:9</button>
-              <button type="button" data-val="4:5">📱 4:5</button>
-              <button type="button" data-val="1:1">⬜ 1:1</button>
-              <button type="button" data-val="9:16">📲 9:16</button>
+              <button type="button" data-val="16:9" class="active-chip" title="16:9 Landscape (OBS 1920×1080)">🖥 16:9</button>
+              <button type="button" data-val="4:5" title="4:5 Portrait (Instagram / X Feed)">📱 4:5</button>
+              <button type="button" data-val="1:1" title="1:1 Square (Social Post)">⬜ 1:1</button>
+              <button type="button" data-val="9:16" title="9:16 Vertical (Stories / Shorts / Reels)">📲 9:16</button>
             </div>
             <div class="pv-tray pv-view-tray" role="group" aria-label="Results Preview Size &amp; Tools">
               <button type="button" class="pv-expand-btn" data-pv-expand="results" title="Expand Results preview to 100% width (fills side bars)">↔ Expand</button>
@@ -4935,6 +4980,10 @@
         </div>
         <div class="vs-preview-stage" id="res-preview-stage">
           <iframe id="results-preview-frame" src="about:blank" data-lazy-src="results.html?preview=1"></iframe>
+          <div class="pv-hidden-banner" id="res-hidden-banner" style="display:none;">
+            <span>👁 Results Overlay is currently HIDDEN in OBS — your edits are still saved</span>
+            <button type="button" class="primary" data-ux-show-overlay="results">👁 Show Results</button>
+          </div>
         </div>
         <!-- DIRECT IMAGE FRAMING BAR -->
         <div class="vs-sel-bar" id="res-frame-bar">
@@ -4971,10 +5020,11 @@
       </section>
 
       <!-- RESULTS TABS (Operational Players Editor + Unified ✨ Style Studio) -->
-      <section class="card">
+      <section class="card" id="res-inspector-card">
         <div class="tab-nav" id="res-insp-tabs">
           <button type="button" class="active-chip" data-respane="players">🏅 Players (Top 8/12)</button>
           <button type="button" data-respane="studio" class="tab-studio-pill">✨ Style Studio</button>
+          <button type="button" class="ux-more-toggle ux-ws-adv-btn" id="btn-ux-res-adv" data-ux-ws-adv="results">▸ Framing &amp; Style Studio</button>
         </div>
 
         <!-- PANE 1: TOP 8 PLAYERS EDITOR (+ CONTEXTUAL 1-PLAYER WINNER SHOWCASE STUDIO) -->
@@ -5038,7 +5088,7 @@
           </div>
 
           <!-- GLOBAL ALL-PLAYERS IMAGE FRAMING CONTROLS (Moves/Zooms all 8 portraits together!) -->
-          <div style="padding:9px 11px;margin-bottom:10px;border-radius:8px;background:#0b1120;border:1px solid rgba(56,189,248,0.38);">
+          <div id="res-global-framing-box" style="padding:9px 11px;margin-bottom:10px;border-radius:8px;background:#0b1120;border:1px solid rgba(56,189,248,0.38);">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
               <strong style="font-size:11px;color:#7dd3fc;letter-spacing:.04em;text-transform:uppercase;">🎛 Global Image Framing (All 8 Players Together)</strong>
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
@@ -5637,14 +5687,14 @@
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span style="font-size:10.5px;color:var(--muted);font-weight:700;">Assign to slot:</span>
                 <div class="seg-bar" id="seg-res-assign-slot" style="padding:2px;gap:2px;">
-                  <button type="button" data-slot="0" class="active-chip" style="padding:2px 7px;font-size:10.5px;">#1</button>
-                  <button type="button" data-slot="1" style="padding:2px 7px;font-size:10.5px;">#2</button>
-                  <button type="button" data-slot="2" style="padding:2px 7px;font-size:10.5px;">#3</button>
-                  <button type="button" data-slot="3" style="padding:2px 7px;font-size:10.5px;">#4</button>
-                  <button type="button" data-slot="4" style="padding:2px 7px;font-size:10.5px;">#5</button>
-                  <button type="button" data-slot="5" style="padding:2px 7px;font-size:10.5px;">#6</button>
-                  <button type="button" data-slot="6" style="padding:2px 7px;font-size:10.5px;">#7</button>
-                  <button type="button" data-slot="7" style="padding:2px 7px;font-size:10.5px;">#8</button>
+                  <button type="button" data-slot="0" class="active-chip" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 1st place (#1)">#1</button>
+                  <button type="button" data-slot="1" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 2nd place (#2)">#2</button>
+                  <button type="button" data-slot="2" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 3rd place (#3)">#3</button>
+                  <button type="button" data-slot="3" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 4th place (#4)">#4</button>
+                  <button type="button" data-slot="4" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 5th place A (#5)">#5</button>
+                  <button type="button" data-slot="5" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 5th place B (#6)">#6</button>
+                  <button type="button" data-slot="6" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 7th place A (#7)">#7</button>
+                  <button type="button" data-slot="7" style="padding:2px 7px;font-size:10.5px;" title="Assign image to 7th place B (#8)">#8</button>
                 </div>
               </div>
               <span id="res-pack-source-note" style="font-size:10px;color:var(--muted);">Source: community <code>StreamHelperAssets</code> · cached locally in <code>data/assets/</code></span>
@@ -5723,7 +5773,7 @@
         <button type="button" id="btn-trn-clear-all" style="justify-content:flex-start;padding:9px 12px;text-align:left;background:#2a0b12;border-color:#f87171;">
           <div>
             <strong style="display:block;font-size:12px;color:#fecaca;">💥 Wipe ALL Providers + Reset All Overlays</strong>
-            <span style="font-size:10.5px;color:#fca5a5;">Clears Start.gg, Challonge &amp; Demo simultaneously + resets all tournament data across every overlay to a clean slate.</span>
+            <span style="font-size:10.5px;color:#fca5a5;">Clears Start.gg, Challonge, Parry.gg &amp; Demo simultaneously + resets all tournament data across every overlay to a clean slate.</span>
           </div>
         </button>
       </div>
@@ -5836,8 +5886,11 @@
       <div class="tut-head-tools">
         <input type="text" id="tut-search-input" class="tut-search-input" placeholder="🔍 Search controls, OBS, Style Studio, 2×2, Pools, Sync Data..." />
         <div class="lang-switch tut-lang-switch" role="group" aria-label="Tutorial Language">
-          <button type="button" data-tut-lang="en" class="active-lang">EN</button>
-          <button type="button" data-tut-lang="es">ES</button>
+          <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
+          <select id="sel-tut-lang" class="lang-select" data-lang-select data-no-i18n aria-label="Tutorial Language">
+            <option value="en">EN · English</option>
+            <option value="es">ES · Español</option>
+          </select>
         </div>
         <button type="button" id="btn-close-tutorial-modal" title="Close (Esc)">✕</button>
       </div>
@@ -5961,7 +6014,7 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-card">
           <small>Installed Version</small>
-          <strong id="upd-cur-ver">v3.1.0</strong>
+          <strong id="upd-cur-ver">v3.1.5</strong>
         </div>
         <div class="upd-ver-card">
           <small>Latest on GitHub</small>
@@ -5976,7 +6029,7 @@
       <div id="upd-notes-wrap" style="display:none;">
         <div class="wn-head">
           <span class="wn-title" id="wn-title-lbl">✨ What's New</span>
-          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.1.0</span>
+          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.1.5</span>
         </div>
         <div class="upd-notes-box" id="upd-notes-box"></div>
         <div class="wn-footer" id="wn-footer" style="margin-top:6px;padding-top:0;border-top:none;">
@@ -6196,10 +6249,10 @@
             </div>
             <div class="lp-active-controls">
               <div id="lp-synced-name" class="lp-active-label">No tournament synced yet</div>
-              <div id="lp-synced-hint" style="font-size:10.5px;color:var(--muted);margin-bottom:8px;">Connect &amp; sync a Start.gg or Challonge tournament to auto-cache its official logo.</div>
+              <div id="lp-synced-hint" style="font-size:10.5px;color:var(--muted);margin-bottom:8px;">Connect &amp; sync a Start.gg, Challonge, or Parry.gg tournament to auto-cache its official logo.</div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button type="button" id="btn-lp-use-synced" class="primary" style="padding:5px 10px;font-size:11px;">🔄 Use Event Logo</button>
-                <button type="button" id="btn-lp-refetch-synced" style="padding:5px 9px;font-size:11px;" title="Re-download official logo from Start.gg / Challonge">↻ Pull Fresh</button>
+                <button type="button" id="btn-lp-refetch-synced" style="padding:5px 9px;font-size:11px;" title="Re-download official logo from Start.gg / Challonge / Parry.gg">↻ Pull Fresh</button>
               </div>
             </div>
           </div>
@@ -6364,7 +6417,7 @@
   <div class="flag-modal p3-modal-card" style="max-width:450px;">
     <div class="flag-modal-head">
       <div class="flag-modal-title"><span id="cp-modal-title">✨ New Custom Pack</span></div>
-      <button type="button" id="btn-cp-modal-close" style="padding:4px 9px;font-size:11px;">✕</button>
+      <button type="button" id="btn-cp-modal-close" style="padding:4px 9px;font-size:11px;" title="Close modal" aria-label="Close">✕</button>
     </div>
     <div class="p3-modal-body">
       <input type="hidden" id="cp-modal-edit-id" value="" />
@@ -6428,6 +6481,111 @@
   </div>
 </footer>
 
+<!-- =========================================================================
+     60-SECOND QUICK START WELCOME WIZARD (Optional · Clean First-Run Flow)
+     ========================================================================= -->
+<div class="modal-backdrop qs-modal-backdrop" id="quickstart-modal" role="dialog" aria-modal="true" aria-labelledby="qs-modal-title">
+  <div class="modal-card qs-modal-card">
+    <div class="qs-head">
+      <div>
+        <div class="qs-eyebrow">FGC OPEN SCOREBARS · 60-SECOND SETUP</div>
+        <h2 id="qs-modal-title">🚀 Quick Start — Ready for OBS in 3 Steps</h2>
+      </div>
+      <button type="button" id="btn-qs-close" class="qs-close-btn" title="Skip Quick Start">✕</button>
+    </div>
+
+    <div class="qs-stepper" id="qs-stepper">
+      <button type="button" class="qs-step-pill is-active" data-qs-step="1"><span>1</span> Language &amp; Game</button>
+      <button type="button" class="qs-step-pill" data-qs-step="2"><span>2</span> Choose Design</button>
+      <button type="button" class="qs-step-pill" data-qs-step="3"><span>3</span> Connect OBS &amp; Go</button>
+    </div>
+
+    <!-- STEP 1: Language + Game + Interface Mode -->
+    <div class="qs-pane is-active" data-qs-pane="1">
+      <div class="qs-section-lbl">🌐 Interface Language</div>
+      <div class="qs-lang-row" id="qs-lang-row"></div>
+
+      <div class="qs-section-lbl" style="margin-top:14px;">🎮 Choose Your Main Fighting Game</div>
+      <div class="qs-game-grid" id="qs-game-grid">
+        <button type="button" class="qs-game-chip is-selected" data-qs-game="tekken8">⚡ Tekken 8</button>
+        <button type="button" class="qs-game-chip" data-qs-game="sf6">🥊 Street Fighter 6</button>
+        <button type="button" class="qs-game-chip" data-qs-game="dbfz">🔥 Dragon Ball FighterZ</button>
+        <button type="button" class="qs-game-chip" data-qs-game="umvc3">💥 Ultimate Marvel vs. Capcom 3</button>
+        <button type="button" class="qs-game-chip" data-qs-game="ggst">🎸 Guilty Gear -STRIVE-</button>
+        <button type="button" class="qs-game-chip" data-qs-game="2xko">⚡ 2XKO</button>
+        <button type="button" class="qs-game-chip" data-qs-game="ffcotw">🐺 Fatal Fury: CotW</button>
+        <button type="button" class="qs-game-chip" data-qs-game="ssbu">🌟 Super Smash Bros. Ultimate</button>
+        <button type="button" class="qs-game-chip" data-qs-game="mk1">🐉 Mortal Kombat 1</button>
+        <button type="button" class="qs-game-chip" data-qs-game="avatar">🌊 Avatar Legends</button>
+        <button type="button" class="qs-game-chip" data-qs-game="fgc">🏆 Universal / Any Game</button>
+      </div>
+
+      <div class="qs-section-lbl" style="margin-top:14px;">🧭 Panel Layout Experience</div>
+      <div class="qs-mode-cards">
+        <button type="button" class="qs-mode-card is-selected" data-qs-ux="simple">
+          <strong>✨ Simple Mode (Recommended)</strong>
+          <span>Clean, focused cockpit with Player 1, Score, Round &amp; Player 2 right on top — zero visual clutter. All advanced tools remain 1 click away.</span>
+        </button>
+        <button type="button" class="qs-mode-card" data-qs-ux="pro">
+          <strong>⚙️ Full Pro Mode</strong>
+          <span>Show every tournament bar, metadata field &amp; customization drawer expanded at all times.</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Pick Starter Design for Selected Game -->
+    <div class="qs-pane" data-qs-pane="2">
+      <div class="qs-section-lbl" id="qs-step2-lbl">🎨 Pick a Broadcast Scorebar Style (Applied Live!)</div>
+      <p class="qs-hint">Clicking any design automatically configures the matching game HUD backdrop and safe-zone calibration.</p>
+      <div class="qs-design-grid" id="qs-design-grid"></div>
+    </div>
+
+    <!-- STEP 3: OBS 1-Click URLs + Manual or Tournament Start -->
+    <div class="qs-pane" data-qs-pane="3">
+      <div class="qs-obs-status" id="qs-obs-status">
+        <span class="qs-dot"></span>
+        <span id="qs-obs-status-text">Waiting for OBS Browser Source — add the URL below in OBS Studio (1920 × 1080)</span>
+      </div>
+
+      <div class="qs-url-box">
+        <div>
+          <strong>1. Main Scorebar Browser Source (OBS Studio → Add → Browser → 1920 × 1080)</strong>
+          <code id="qs-obs-url">http://localhost:8787/</code>
+        </div>
+        <button type="button" class="primary" id="btn-qs-copy-obs">📋 Copy URL</button>
+      </div>
+
+      <div class="qs-url-box">
+        <div>
+          <strong>2. Optional: Compact OBS Live Dock (OBS → Docks → Custom Browser Docks)</strong>
+          <code id="qs-dock-url">http://localhost:8787/dock.html</code>
+        </div>
+        <button type="button" id="btn-qs-copy-dock">📋 Copy Dock URL</button>
+      </div>
+
+      <div class="qs-section-lbl" style="margin-top:14px;">🏁 How do you want to run your event?</div>
+      <div class="qs-finish-grid">
+        <button type="button" class="qs-finish-card is-primary" id="btn-qs-finish-manual">
+          <strong>🎮 Start Operating Now (Manual / Local)</strong>
+          <span>Jump straight into the clean Scorebar cockpit to edit players and scores.</span>
+        </button>
+        <button type="button" class="qs-finish-card" id="btn-qs-finish-trn">
+          <strong>🏆 Connect Tournament Bracket</strong>
+          <span>Import live matches from Start.gg, Challonge, or Parry.gg.</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="qs-footer">
+      <button type="button" id="btn-qs-skip" style="color:var(--muted);">Skip Setup</button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" id="btn-qs-prev" style="display:none;">← Back</button>
+        <button type="button" id="btn-qs-next" class="primary">Next Step →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="js/core/flags.js"></script>
@@ -6446,6 +6604,7 @@
 <script src="js/core/custom-overlay-engine.js"></script>
 <script src="js/panel/panel-custom-studio.js"></script>
 <script src="js/panel/i18n.js"></script>
+<script src="js/panel/locales/ja.js"></script>
 <script src="js/panel/panel-app.js"></script>
 <script src="js/panel/panel-perf.js"></script>
 <script src="js/panel/panel-team-battle.js"></script>
@@ -6454,10 +6613,12 @@
 <script src="js/panel/panel-dock-cfg.js"></script>
 <script src="js/panel/panel-vs-stats.js"></script>
 <script src="js/panel/panel-whats-new.js"></script>
+<script src="js/panel/panel-ux-assist.js"></script>
 <script src="js/panel/panel-audio.js"></script>
 <script src="js/panel/panel-sessions.js"></script>
 <script src="js/panel/tutorial-diagrams.js"></script>
 <script src="js/panel/tutorial-content.js"></script>
+<script src="js/panel/locales/tutorial-ja.js"></script>
 <script src="js/panel/tutorial-tour.js"></script>
 <script src="js/panel/tutorial-engine.js"></script>
 </body>

@@ -27,6 +27,9 @@
     ssbu:    { label: 'Smash Ultimate', img: '/assets/previews/ssbu-gameplay-ref.png' },
     avatar:  { label: 'Avatar Legends', img: '/assets/previews/avatar-gameplay-ref.jpg' },
     mk1:     { label: 'Mortal Kombat 1', img: '/assets/previews/mk1-gameplay-ref.jpg' },
+    dbfz:    { label: 'Dragon Ball FighterZ', img: '/assets/previews/dbfz-gameplay-ref.jpg' },
+    umvc3:   { label: 'Ultimate Marvel vs. Capcom 3', img: '/assets/previews/umvc3-gameplay-ref.jpg' },
+    ggst:    { label: 'Guilty Gear -STRIVE-', img: '/assets/previews/ggst-gameplay-ref.jpg' },
     none:    { label: 'Transparent Grid', img: '', utility: true },
     black:   { label: '⬛ Solid Black', img: '', solidBg: '#000000', utility: true },
     white:   { label: '⬜ Solid White', img: '', solidBg: '#ffffff', utility: true }
@@ -70,6 +73,29 @@
       { l: 90, t: 48, w: 760, h: 52, txt: 'P1 HEALTH' },
       { l: 900, t: 32, w: 120, h: 74, txt: 'TIMER' },
       { l: 1070, t: 48, w: 760, h: 52, txt: 'P2 HEALTH' }
+    ],
+    dbfz: [
+      { l: 0, t: 0, w: 185, h: 155, txt: 'P1 PORTRAIT' },
+      { l: 185, t: 45, w: 685, h: 44, txt: 'P1 3× HEALTH' },
+      { l: 870, t: 24, w: 180, h: 102, txt: '299 TIMER' },
+      { l: 1050, t: 45, w: 685, h: 44, txt: 'P2 3× HEALTH' },
+      { l: 1735, t: 0, w: 185, h: 155, txt: 'P2 PORTRAIT' }
+    ],
+    umvc3: [
+      { l: 148, t: 52, w: 254, h: 144, txt: 'P1 PORTRAITS' },
+      { l: 240, t: 58, w: 540, h: 120, txt: 'P1 HEALTH' },
+      { l: 775, t: 46, w: 370, h: 164, txt: 'X-FACTOR 99' },
+      { l: 1140, t: 58, w: 540, h: 120, txt: 'P2 HEALTH' },
+      { l: 1518, t: 52, w: 254, h: 144, txt: 'P2 PORTRAITS' }
+    ],
+    ggst: [
+      { l: 18, t: 52, w: 132, h: 130, txt: 'P1 PORTRAIT' },
+      { l: 770, t: 64, w: 102, h: 34, txt: 'P1 HEARTS' },
+      { l: 156, t: 102, w: 716, h: 84, txt: 'P1 HEALTH / BURST' },
+      { l: 865, t: 58, w: 190, h: 132, txt: '98 TIMER' },
+      { l: 1048, t: 64, w: 102, h: 34, txt: 'P2 HEARTS' },
+      { l: 1048, t: 102, w: 716, h: 84, txt: 'P2 HEALTH / BURST' },
+      { l: 1770, t: 52, w: 132, h: 130, txt: 'P2 PORTRAIT' }
     ],
     none: []
   };
@@ -3691,8 +3717,8 @@
         </div>
 
         <div class="co-stage-hint">
-          <span>💡 Drag &amp; resize any element · Hold <b>Alt</b> to move without mirror · Arrow keys = 1px (Shift = 10px) · Ctrl+Z Undo</span>
-          <span>OBS Source URL: <code>http://localhost:8787/</code></span>
+          <span>${esc(window.FGC_I18N?.t ? window.FGC_I18N.t('💡 Drag & resize any element · Hold Alt to move without mirror · Arrow keys = 1px (Shift = 10px) · Ctrl+Z Undo') : '💡 Drag & resize any element · Hold Alt to move without mirror · Arrow keys = 1px (Shift = 10px) · Ctrl+Z Undo')}</span>
+          <span>${esc(window.FGC_I18N?.t ? window.FGC_I18N.t('OBS Source URL:') : 'OBS Source URL:')} <code>http://localhost:8787/</code></span>
         </div>
       </div>
     `;

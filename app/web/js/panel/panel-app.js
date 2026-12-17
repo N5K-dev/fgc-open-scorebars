@@ -838,6 +838,7 @@
   let historyDb = [];
   let trnState = {
     provider: 'startgg',
+    userPickedProvider: false,
     activeLiveProvider: null,
     snapshots: { startgg: null, challonge: null, parrygg: null, demo: null },
     config: null,
@@ -845,7 +846,8 @@
     requestSeq: 0,
     filter: 'stream',
     search: '',
-    autoSyncTimer: null
+    autoSyncTimer: null,
+    autoSyncUserDisabled: false
   };
   // Layer 1: Centralized Start.gg Synchronized Data Store (strictly decoupled from Live OBS `state`!)
   let trnSyncStore = {
@@ -871,11 +873,36 @@
   let currentGameFilter = 'all';
   let currentCat = 'all';
   let themeSearch = '';
-  let previewPinned = localStorage.getItem('fgc_preview_pinned') !== '0';
-  let vsPreviewPinned = localStorage.getItem('fgc_vs_preview_pinned') !== '0';
-  let resPreviewPinned = localStorage.getItem('fgc_res_preview_pinned') !== '0';
-  let bkPreviewPinned = localStorage.getItem('fgc_bk_preview_pinned') !== '0';
+  const tallDefaultPin = window.innerHeight >= 820;
+  let previewPinned = localStorage.getItem('fgc_preview_pinned') !== null ? localStorage.getItem('fgc_preview_pinned') !== '0' : tallDefaultPin;
+  let vsPreviewPinned = localStorage.getItem('fgc_vs_preview_pinned') !== null ? localStorage.getItem('fgc_vs_preview_pinned') !== '0' : tallDefaultPin;
+  let resPreviewPinned = localStorage.getItem('fgc_res_preview_pinned') !== null ? localStorage.getItem('fgc_res_preview_pinned') !== '0' : tallDefaultPin;
+  let bkPreviewPinned = localStorage.getItem('fgc_bk_preview_pinned') !== null ? localStorage.getItem('fgc_bk_preview_pinned') !== '0' : tallDefaultPin;
   let sidebarCollapsed = localStorage.getItem('fgc_sidebar_collapsed') === '1';
+  let mobileDesignsOpen = false;
+
+  function armDestructiveBtn(btn, promptMsg, onConfirm) {
+    if (!btn) { onConfirm(); return; }
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1';
+      btn.dataset.origHtml = btn.innerHTML;
+      btn.textContent = `⚠️ ${tr('Confirm?')}`;
+      btn.classList.add('is-arming');
+      if (promptMsg) toast(promptMsg);
+      clearTimeout(btn._armTimer);
+      btn._armTimer = setTimeout(() => {
+        btn.dataset.armed = '0';
+        if (btn.dataset.origHtml !== undefined) btn.innerHTML = btn.dataset.origHtml;
+        btn.classList.remove('is-arming');
+      }, 3600);
+      return;
+    }
+    clearTimeout(btn._armTimer);
+    btn.dataset.armed = '0';
+    if (btn.dataset.origHtml !== undefined) btn.innerHTML = btn.dataset.origHtml;
+    btn.classList.remove('is-arming');
+    onConfirm();
+  }
   let activeWorkspace = localStorage.getItem('fgc_active_workspace') || 'scorebars';
   if (!['scorebars', 'vs', 'brackets', 'results', 'tournaments', 'overlay-studio'].includes(activeWorkspace)) activeWorkspace = 'scorebars';
   let pickerState = { open: false, side: 'p1', slot: 'flag', scope: 'countries', cont: 'all', country: 'ES', query: '', showAll: false };
@@ -906,15 +933,19 @@
     btn.classList.toggle('has-offsets', hasLp || hasWingW || hasEb || hasCm);
   }
 
-  function pushPreviewConfig() {
+  function pushPreviewConfig(onlyTarget = '') {
+    const tgt = (typeof onlyTarget === 'string' && onlyTarget) ? onlyTarget : '';
+    const pushAll = tgt === 'all';
+    const wantSb = pushAll || tgt === 'scorebars' || (!tgt && activeWorkspace === 'scorebars');
+    const wantVs = pushAll || tgt === 'vs' || (!tgt && activeWorkspace === 'vs');
+    const wantBk = pushAll || tgt === 'brackets' || (!tgt && activeWorkspace === 'brackets');
+    const wantRes = pushAll || tgt === 'results' || (!tgt && activeWorkspace === 'results');
     const fontsPayload = window.FGC_CUSTOM_FONTS?.getFonts() || [];
-    const sbPreviewState = window.FGC_TB_PANEL?.transformScorebarPreviewState
-      ? window.FGC_TB_PANEL.transformScorebarPreviewState(state)
-      : state;
-    const vsPreviewState = window.FGC_TB_PANEL?.transformVsPreviewState
-      ? window.FGC_TB_PANEL.transformVsPreviewState(state)
-      : state;
-    if (previewFrame.contentWindow) {
+
+    if (wantSb && previewFrame.contentWindow) {
+      const sbPreviewState = window.FGC_TB_PANEL?.transformScorebarPreviewState
+        ? window.FGC_TB_PANEL.transformScorebarPreviewState(state)
+        : state;
       previewFrame.contentWindow.postMessage({ type: 'preview-config', bg: previewBg, guides: previewGuides }, '*');
       previewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
       previewFrame.contentWindow.postMessage({ type: 'state-update', state: sbPreviewState }, '*');
@@ -922,26 +953,29 @@
       if (sbSelectedEl) previewFrame.contentWindow.postMessage({ type: 'sb-highlight-element', element: sbSelectedEl }, '*');
     }
     updateSbResetPosBtn();
-    if (vsPreviewFrame?.contentWindow) {
+    if (wantVs && vsPreviewFrame?.contentWindow) {
+      const vsPreviewState = window.FGC_TB_PANEL?.transformVsPreviewState
+        ? window.FGC_TB_PANEL.transformVsPreviewState(state)
+        : state;
       vsPreviewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
       vsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state: vsPreviewState }, '*');
       vsPreviewFrame.contentWindow.postMessage({ type: 'history-update', history: historyDb }, '*');
       vsPreviewFrame.contentWindow.postMessage({ type: 'vs-interactive-config', interactive: vsInteractiveEdit, drag: vsDragEnabled }, '*');
       if (vsSelectedEl) vsPreviewFrame.contentWindow.postMessage({ type: 'vs-highlight-element', element: vsSelectedEl }, '*');
     }
-    if (bracketsPreviewFrame?.contentWindow) {
+    if (wantBk && bracketsPreviewFrame?.contentWindow) {
       bracketsPreviewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
       bracketsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state: getEffectiveBracketsPreviewPayload() }, '*');
     }
-    if (resultsPreviewFrame?.contentWindow) {
+    if (wantRes && resultsPreviewFrame?.contentWindow) {
       resultsPreviewFrame.contentWindow.postMessage({ type: 'fonts-update', fonts: fontsPayload }, '*');
       resultsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state }, '*');
     }
   }
-  previewFrame.addEventListener('load', pushPreviewConfig);
-  vsPreviewFrame?.addEventListener('load', pushPreviewConfig);
-  bracketsPreviewFrame?.addEventListener('load', pushPreviewConfig);
-  resultsPreviewFrame?.addEventListener('load', pushPreviewConfig);
+  previewFrame.addEventListener('load', () => { if (activeWorkspace === 'scorebars') pushPreviewConfig('scorebars'); });
+  vsPreviewFrame?.addEventListener('load', () => { if (activeWorkspace === 'vs') pushPreviewConfig('vs'); });
+  bracketsPreviewFrame?.addEventListener('load', () => { if (activeWorkspace === 'brackets') pushPreviewConfig('brackets'); });
+  resultsPreviewFrame?.addEventListener('load', () => { if (activeWorkspace === 'results') pushPreviewConfig('results'); });
 
   let pushTimer = null;
   function commitState(patch, immediate = false) {
@@ -2284,6 +2318,15 @@
     if (cat === 'mk1' || id.startsWith('mk1-')) {
       return { gameKey: 'mk1', gameTag: 'MK1', is2v2: false };
     }
+    if (cat === 'dbfz' || id.startsWith('dbfz-')) {
+      return { gameKey: 'dbfz', gameTag: 'DBFZ', is2v2: false };
+    }
+    if (cat === 'umvc3' || id.startsWith('umvc3-')) {
+      return { gameKey: 'umvc3', gameTag: 'UMVC3', is2v2: false };
+    }
+    if (cat === 'ggst' || id.startsWith('ggst-')) {
+      return { gameKey: 'ggst', gameTag: 'GGST', is2v2: false };
+    }
     if (cat === 'sf6' || id.startsWith('sf6-') || id === 'fgc-metro-clash') {
       return { gameKey: 'sf6', gameTag: 'SF6', is2v2: false };
     }
@@ -2326,6 +2369,9 @@
     const isSmashThumb = gm.gameKey === 'ssbu';
     const isAvatar = gm.gameKey === 'avatar';
     const isMk1 = gm.gameKey === 'mk1';
+    const isDbfz = gm.gameKey === 'dbfz';
+    const isUmvc3 = gm.gameKey === 'umvc3';
+    const isGgst = gm.gameKey === 'ggst';
 
     // Dedicated 1:1 faithful miniature renderer for ALL 5 Super Smash Bros. Ultimate styles (1v1 & 2v2!)
     if (isSmashThumb) {
@@ -2391,11 +2437,14 @@
         </div>`;
     }
 
-    const thumbCls = isSf6 ? 'is-sf6' : is2xko ? 'is-2xko' : isCotw ? 'is-ffcotw' : isAvatar ? 'is-avatar' : isMk1 ? 'is-mk1' : '';
+    const thumbCls = isSf6 ? 'is-sf6' : is2xko ? 'is-2xko' : isCotw ? 'is-ffcotw' : isAvatar ? 'is-avatar' : isMk1 ? 'is-mk1' : isDbfz ? 'is-dbfz' : isUmvc3 ? 'is-umvc3' : isGgst ? 'is-ggst' : '';
     const avSub = pv.avStyle ? `av-${pv.avStyle}` : '';
     const mkSub = pv.mkStyle ? `mk-${pv.mkStyle}` : '';
     const cotwSub = pv.cotwStyle ? `cotw-${pv.cotwStyle}` : '';
-    const stageExtraCls = is2xko ? 'mt-2xko-stage' : isCotw ? `mt-cotw-stage ${cotwSub}` : isAvatar ? `mt-avatar-stage ${avSub}` : isMk1 ? `mt-mk1-stage ${mkSub}` : '';
+    const dbfzSub = pv.dbfzStyle ? `dbfz-${pv.dbfzStyle}` : '';
+    const umvc3Sub = pv.umvc3Style ? `umvc3-${pv.umvc3Style}` : '';
+    const ggstSub = pv.ggstStyle ? `ggst-${pv.ggstStyle}` : '';
+    const stageExtraCls = is2xko ? 'mt-2xko-stage' : isCotw ? `mt-cotw-stage ${cotwSub}` : isAvatar ? `mt-avatar-stage ${avSub}` : isMk1 ? `mt-mk1-stage ${mkSub}` : isDbfz ? `mt-dbfz-stage ${dbfzSub}` : isUmvc3 ? `mt-umvc3-stage ${umvc3Sub}` : isGgst ? `mt-ggst-stage ${ggstSub}` : '';
     const hudBackdropHtml = isSf6
       ? `<div class="mt-sf6-hud" aria-hidden="true">
            <span class="mt-sf6-ctrl l">M</span>
@@ -2438,6 +2487,28 @@
            <div class="mt-mk1-timer">89</div>
            <div class="mt-mk1-orbs r ${['sockets','hourglass'].includes(pv.mkStyle) ? 'is-socket' : ''}"><i></i><i></i></div>
            <div class="mt-mk1-bar r"></div>
+         </div>`
+      : isDbfz
+      ? `<div class="mt-dbfz-hud" aria-hidden="true">
+           <div class="mt-dbfz-bar l"><i></i><i></i></div>
+           <div class="mt-dbfz-timer">299</div>
+           <div class="mt-dbfz-bar r"><i></i><i></i></div>
+         </div>`
+      : isUmvc3
+      ? `<div class="mt-umvc3-hud" aria-hidden="true">
+           <div class="mt-umvc3-bar l"><i></i><i></i></div>
+           <div class="mt-umvc3-x">99</div>
+           <div class="mt-umvc3-bar r"><i></i><i></i></div>
+         </div>`
+      : isGgst
+      ? `<div class="mt-ggst-hud" aria-hidden="true">
+           <div class="mt-ggst-hearts l">♥ ♥</div>
+           <div class="mt-ggst-bar l"></div>
+           <div class="mt-ggst-burst l"></div>
+           <div class="mt-ggst-timer"><b>98</b></div>
+           <div class="mt-ggst-hearts r">♥ ♥</div>
+           <div class="mt-ggst-bar r"></div>
+           <div class="mt-ggst-burst r"></div>
          </div>`
       : `<div class="mt-t8-hud" aria-hidden="true">
            <div class="mt-t8-orbs l"><i></i><i></i><i class="on"></i></div>
@@ -2526,7 +2597,9 @@
 
   function setActiveWorkspace(ws) {
     if (!['scorebars', 'vs', 'brackets', 'results', 'tournaments', 'overlay-studio'].includes(ws)) ws = 'scorebars';
+    const prevWs = activeWorkspace;
     activeWorkspace = ws;
+    if (ws !== 'scorebars') mobileDesignsOpen = false;
     try { localStorage.setItem('fgc_active_workspace', ws); } catch {}
     $('top-workspace-nav')?.querySelectorAll('button[data-ws]').forEach(b => {
       b.classList.toggle('active-ws', b.dataset.ws === ws);
@@ -2537,21 +2610,27 @@
     const isVs = ws === 'vs';
     const isBk = ws === 'brackets';
     const isRes = ws === 'results';
+    const isTrn = ws === 'tournaments';
     const isStudio = ws === 'overlay-studio';
+    document.body.dataset.activeWs = ws;
     $('hdr-group-scorebars')?.classList.toggle('hidden', isVs || isBk || isRes);
     $('hdr-group-vs')?.classList.toggle('hidden', !isVs);
     $('hdr-group-brackets')?.classList.toggle('hidden', !isBk);
     $('hdr-group-results')?.classList.toggle('hidden', !isRes);
-    if ($('shared-sync-wrap')) $('shared-sync-wrap').style.display = isStudio ? 'none' : '';
+    if ($('shared-sync-wrap')) $('shared-sync-wrap').style.display = (isStudio || isTrn) ? 'none' : '';
     if ($('btn-am-go-scorebar')) $('btn-am-go-scorebar').style.display = ws === 'scorebars' ? 'none' : 'inline-flex';
     syncWorkspaceLayout();
-    if (isVs || isBk || isRes) pushPreviewConfig();
+    if (prevWs !== ws) window.scrollTo(0, 0);
+    if (ws === 'scorebars' || isVs || isBk || isRes) pushPreviewConfig(ws);
     if (isStudio) window.FGC_CUSTOM_STUDIO?.openOverlay?.();
   }
 
   function syncWorkspaceLayout() {
     const isNarrow = window.innerWidth <= 1320;
+    if (!isNarrow) mobileDesignsOpen = false;
     const useSidebar = !isNarrow && !sidebarCollapsed;
+    const useDrawer = isNarrow && mobileDesignsOpen && activeWorkspace === 'scorebars';
+    const showInSidebar = useSidebar || useDrawer;
     const shell = $('workspace-shell');
     const body = $('designs-panel-body');
     const sidebar = $('designs-sidebar');
@@ -2559,17 +2638,20 @@
     const tabBtn = $('tab-btn-designs');
 
     shell.classList.toggle('sidebar-collapsed', !useSidebar);
-    $('btn-toggle-sidebar').classList.toggle('active-chip', useSidebar);
-    const showSidebarToggle = activeWorkspace === 'scorebars' && !isNarrow;
+    sidebar.classList.toggle('is-drawer-open', useDrawer);
+    document.body.classList.toggle('designs-drawer-open', useDrawer);
+    $('designs-drawer-backdrop')?.classList.toggle('open', useDrawer);
+    $('btn-toggle-sidebar').classList.toggle('active-chip', useSidebar || useDrawer);
+    const showSidebarToggle = activeWorkspace === 'scorebars';
     $('btn-toggle-sidebar').style.display = showSidebarToggle ? 'inline-flex' : 'none';
     const sbToggleSep = $('btn-toggle-sidebar')?.nextElementSibling;
     if (sbToggleSep?.classList?.contains('pv-tray-sep')) sbToggleSep.style.display = showSidebarToggle ? '' : 'none';
     tabBtn.style.display = useSidebar ? 'none' : 'inline-flex';
 
-    if (useSidebar) {
+    if (showInSidebar) {
       if (body.parentElement !== sidebar) sidebar.appendChild(body);
       // If Designs tab was active before expanding back to sidebar, switch tab back to Style Studio
-      if (tabHost.classList.contains('active')) {
+      if (useSidebar && tabHost.classList.contains('active')) {
         $('bottom-tabs').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b.dataset.tab === 'tweaks'));
         document.querySelectorAll('#ws-scorebars .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-tweaks'));
       }
@@ -3165,6 +3247,7 @@
     } else if (coBanner) {
       coBanner.style.display = 'none';
     }
+    window.FGC_UX_ASSIST?.onRenderUI?.(state);
   }
 
   /* =========================================================================
@@ -3242,7 +3325,15 @@
       $(`btn-${side}-partner-flag`)?.addEventListener('click', () => openFlagPicker(`${side}-partner`, 'flag'));
       $(`btn-${side}-partner-region`)?.addEventListener('click', () => openFlagPicker(`${side}-partner`, 'region'));
       $(`${side}-bracket`).addEventListener('change', (e) => commitState({ [side]: { bracket: e.target.value } }, true));
-      $(`${side}-char`).addEventListener('change', (e) => commitState({ [side]: { character: e.target.value } }, true));
+      $(`${side}-char`).addEventListener('change', (e) => {
+        const val = e.target.value;
+        const patch = { [side]: { character: val } };
+        if (val && !state.showCharacters) {
+          patch.showCharacters = true;
+          toast('👁 Characters enabled on overlay');
+        }
+        commitState(patch, true);
+      });
       $(`${side}-plus`).addEventListener('click', () => commitState({ [side]: { score: Math.min(99, Number(state[side].score) + 1) } }, true));
       $(`${side}-minus`).addEventListener('click', () => commitState({ [side]: { score: Math.max(0, Number(state[side].score) - 1) } }, true));
       $(`save-${side}`).addEventListener('click', () => savePlayer(state[side]));
@@ -3332,8 +3423,13 @@
       toast(nextActive ? '⇄ Sides swapped (bracket reporting auto-adjusted)' : '⇄ Players swapped');
     });
     $('btn-reset-scores').addEventListener('click', () => {
-      commitState({ p1: { score: 0 }, p2: { score: 0 } }, true);
-      toast('↺ Score reset to 0 - 0');
+      if (Number(state.p1?.score || 0) === 0 && Number(state.p2?.score || 0) === 0) {
+        return toast('Score is already 0 - 0');
+      }
+      armDestructiveBtn($('btn-reset-scores'), 'Click Reset again to confirm 0 - 0', () => {
+        commitState({ p1: { score: 0 }, p2: { score: 0 } }, true);
+        toast('↺ Score reset to 0 - 0');
+      });
     });
 
     $('flag-mode-bar').addEventListener('click', (e) => {
@@ -3345,10 +3441,24 @@
     $('chk-format').addEventListener('change', (e) => commitState({ showFormat: e.target.checked }, true));
     $('chk-mp').addEventListener('change', (e) => commitState({ showMatchPoint: e.target.checked }, true));
     $('chk-chars').addEventListener('change', (e) => commitState({ showCharacters: e.target.checked }, true));
-    $('chk-casters').addEventListener('change', (e) => commitState({ showCommentators: e.target.checked }, true));
+    const ensureFull1080pForBottomBar = (msg) => {
+      const wrap = $('preview-wrap');
+      if (wrap && wrap.classList.contains('cropped')) {
+        wrap.classList.remove('cropped');
+        $('btn-crop-hud')?.classList.remove('active-chip');
+        if (msg) toast(msg);
+      }
+    };
+    $('chk-casters').addEventListener('change', (e) => {
+      commitState({ showCommentators: e.target.checked }, true);
+      if (e.target.checked) ensureFull1080pForBottomBar('🔍 Full 1080p preview enabled to show Commentators');
+    });
     $('chk-meta-strip')?.addEventListener('change', (e) => commitState({ showMetaStrip: e.target.checked }, true));
     $('chk-handle')?.addEventListener('change', (e) => commitState({ showHandle: e.target.checked }, true));
-    $('chk-bottom-bar')?.addEventListener('change', (e) => commitState({ showBottomBar: e.target.checked }, true));
+    $('chk-bottom-bar')?.addEventListener('change', (e) => {
+      commitState({ showBottomBar: e.target.checked }, true);
+      if (e.target.checked) ensureFull1080pForBottomBar('🔍 Full 1080p preview enabled to show Event Bar');
+    });
     $('chk-seed')?.addEventListener('change', (e) => {
       const isSm = resolveGameProfile(state.theme).id === 'ssbu';
       const patch = { showSeed: e.target.checked };
@@ -3367,9 +3477,35 @@
     $('smash-stage-select')?.addEventListener('change', (e) => commitState({ stageName: e.target.value, showStage: Boolean(e.target.value) }, true));
     $('tournament-name-inline')?.addEventListener('input', (e) => commitState({ tournament: e.target.value }));
     for (const side of ['p1', 'p2']) {
-      $(`${side}-seed`)?.addEventListener('input', (e) => commitState({ [side]: { seed: e.target.value } }));
-      $(`${side}-pronouns`)?.addEventListener('input', (e) => commitState({ [side]: { pronouns: e.target.value } }));
-      $(`${side}-handle`)?.addEventListener('input', (e) => commitState({ [side]: { handle: e.target.value } }));
+      $(`${side}-seed`)?.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const patch = { [side]: { seed: val } };
+        if (val.trim() && !state.showSeed) {
+          patch.showSeed = true;
+          if (resolveGameProfile(state.theme).id === 'ssbu' && !state.showMetaStrip) patch.showMetaStrip = true;
+          toast('👁 Seed enabled on overlay');
+        }
+        commitState(patch);
+      });
+      $(`${side}-pronouns`)?.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const patch = { [side]: { pronouns: val } };
+        if (val.trim() && !state.showPronouns) {
+          patch.showPronouns = true;
+          if (resolveGameProfile(state.theme).id === 'ssbu' && !state.showMetaStrip) patch.showMetaStrip = true;
+          toast('👁 Pronouns enabled on overlay');
+        }
+        commitState(patch);
+      });
+      $(`${side}-handle`)?.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const patch = { [side]: { handle: val } };
+        if (val.trim() && !state.showHandle) {
+          patch.showHandle = true;
+          toast('👁 @Handle enabled on overlay');
+        }
+        commitState(patch);
+      });
       $(`${side}-variant`)?.addEventListener('change', (e) => commitState({ [side]: { variant: e.target.value } }, true));
       $(`${side}-char2`)?.addEventListener('change', (e) => commitState({ [side]: { secondaryChar: e.target.value } }, true));
       // partner-name & coop-name input listeners are bound via bindPartnerCombo() with Saved Players popover
@@ -3558,12 +3694,17 @@
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (pickerState.open) closeFlagPicker();
-        $('share-modal')?.classList.remove('open');
-        $('tutorial-modal')?.classList.remove('open');
-        $('qr-modal')?.classList.remove('open');
-        if (typeof updateBusy === 'undefined' || !updateBusy) {
-          $('update-modal')?.classList.remove('open');
+        if (mobileDesignsOpen) {
+          mobileDesignsOpen = false;
+          syncWorkspaceLayout();
         }
+        if ($('quickstart-modal')?.classList.contains('open')) {
+          window.FGC_UX_ASSIST?.closeQuickStart?.(false);
+        }
+        document.querySelectorAll('.flag-modal-backdrop.open, .modal-backdrop.open').forEach((m) => {
+          if (m.id === 'update-modal' && typeof updateBusy !== 'undefined' && updateBusy) return;
+          m.classList.remove('open');
+        });
       }
     });
 
@@ -3620,12 +3761,23 @@
       toast(previewPinned ? '📌 Live Preview pinned to top' : 'Live Preview unpinned');
     });
     const toggleSidebar = () => {
+      if (window.innerWidth <= 1320) {
+        mobileDesignsOpen = !mobileDesignsOpen;
+        syncWorkspaceLayout();
+        return;
+      }
       sidebarCollapsed = !sidebarCollapsed;
       try { localStorage.setItem('fgc_sidebar_collapsed', sidebarCollapsed ? '1' : '0'); } catch {}
       syncWorkspaceLayout();
     };
     $('btn-toggle-sidebar').addEventListener('click', toggleSidebar);
     $('btn-close-sidebar').addEventListener('click', toggleSidebar);
+    $('designs-drawer-backdrop')?.addEventListener('click', () => {
+      if (mobileDesignsOpen) { mobileDesignsOpen = false; syncWorkspaceLayout(); }
+    });
+    $('sb-theme-pill')?.addEventListener('click', () => {
+      if (window.innerWidth <= 1320) { mobileDesignsOpen = true; syncWorkspaceLayout(); }
+    });
     window.addEventListener('resize', syncWorkspaceLayout);
 
     // Designs search, game dropdown, mode/style filters & cards
@@ -3642,7 +3794,7 @@
         currentCat = 'all';
         $('theme-filters').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b.dataset.cat === 'all'));
       }
-      const gameBgMap = { tekken8: 't8', sf6: 'sf6', '2xko': '2xko', ffcotw: 'ffcotw', ssbu: 'ssbu', avatar: 'avatar', mk1: 'mk1' };
+      const gameBgMap = { tekken8: 't8', sf6: 'sf6', '2xko': '2xko', ffcotw: 'ffcotw', ssbu: 'ssbu', avatar: 'avatar', mk1: 'mk1', dbfz: 'dbfz', umvc3: 'umvc3', ggst: 'ggst' };
       if (gameBgMap[currentGameFilter] && !['checker', 'green'].includes(previewBg)) {
         setPreviewBackdrop(gameBgMap[currentGameFilter]);
       }
@@ -3665,7 +3817,7 @@
       const wasSameTheme = state.theme === t.id;
       if (!['checker', 'green'].includes(previewBg)) {
         const gm = getThemeGameMeta(t);
-        const gameBgMap = { tekken8: 't8', sf6: 'sf6', '2xko': '2xko', ffcotw: 'ffcotw', ssbu: 'ssbu', avatar: 'avatar', mk1: 'mk1' };
+        const gameBgMap = { tekken8: 't8', sf6: 'sf6', '2xko': '2xko', ffcotw: 'ffcotw', ssbu: 'ssbu', avatar: 'avatar', mk1: 'mk1', dbfz: 'dbfz', umvc3: 'umvc3', ggst: 'ggst' };
         setPreviewBackdrop(gameBgMap[gm.gameKey] || 't8');
       }
       // Always restore pristine factory layout, positions, sizes, tweaks & style for built-in presets!
@@ -4221,7 +4373,7 @@
         const t = THEMES.find(x => x.id === nextTheme);
         if (t) {
           const gm = getThemeGameMeta(t);
-          const gameBgMap = { tekken8: 't8', sf6: 'sf6', '2xko': '2xko', ffcotw: 'ffcotw', ssbu: 'ssbu', avatar: 'avatar', mk1: 'mk1' };
+          const gameBgMap = { tekken8: 't8', sf6: 'sf6', '2xko': '2xko', ffcotw: 'ffcotw', ssbu: 'ssbu', avatar: 'avatar', mk1: 'mk1', dbfz: 'dbfz', umvc3: 'umvc3', ggst: 'ggst' };
           setPreviewBackdrop(gameBgMap[gm.gameKey] || 't8');
         }
       }
@@ -4315,17 +4467,38 @@
       $('eb-subtabs').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b === btn));
       document.querySelectorAll('.eb-studio-pane').forEach(p => p.classList.toggle('active', p.id === `epane-${btn.dataset.epane}`));
     });
-    $('chk-eb-vis-mirror')?.addEventListener('change', (e) => commitState({ showBottomBar: e.target.checked }, true));
-    $('chk-cm-vis-mirror')?.addEventListener('change', (e) => commitState({ showCommentators: e.target.checked }, true));
+    $('chk-eb-vis-mirror')?.addEventListener('change', (e) => {
+      commitState({ showBottomBar: e.target.checked }, true);
+      if (e.target.checked) ensureFull1080pForBottomBar('🔍 Full 1080p preview enabled to show Event Bar');
+    });
+    $('chk-cm-vis-mirror')?.addEventListener('change', (e) => {
+      commitState({ showCommentators: e.target.checked }, true);
+      if (e.target.checked) ensureFull1080pForBottomBar('🔍 Full 1080p preview enabled to show Commentators');
+    });
     $('btn-test-both-lower')?.addEventListener('click', () => {
       commitState({ showBottomBar: true, showCommentators: true }, true);
-      toast('🛡️ Event Bar + Commentators active (Zero-Overlap)');
+      ensureFull1080pForBottomBar('');
+      toast('🛡️ Event Bar + Commentators active (Full 1080p view)');
     });
 
-    // Event Bar fields
-    $('eb-title')?.addEventListener('input', (e) => commitState({ eventBar: { title: e.target.value } }));
-    $('eb-subtitle')?.addEventListener('input', (e) => commitState({ eventBar: { subtitle: e.target.value } }));
-    $('eb-ticker')?.addEventListener('input', (e) => commitState({ eventBar: { tickerText: e.target.value } }));
+    // Event Bar fields (auto-show + exit HUD Zoom if currently hidden so changes are always visible!)
+    const bindEbTextAutoShow = (id, key) => {
+      $(id)?.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const patch = { eventBar: { [key]: val } };
+        if (val.trim() && !state.showBottomBar) {
+          patch.showBottomBar = true;
+          ensureFull1080pForBottomBar('');
+          toast('👁 Event Bar enabled on overlay');
+        } else if (state.showBottomBar) {
+          ensureFull1080pForBottomBar('');
+        }
+        commitState(patch);
+      });
+    };
+    bindEbTextAutoShow('eb-title', 'title');
+    bindEbTextAutoShow('eb-subtitle', 'subtitle');
+    bindEbTextAutoShow('eb-ticker', 'tickerText');
     $('chk-eb-sub')?.addEventListener('change', (e) => commitState({ eventBar: { showSubtitle: e.target.checked } }, true));
     $('chk-eb-logo')?.addEventListener('change', (e) => commitState({ eventBar: { showLogo: e.target.checked } }, true));
     $('chk-eb-sync-logo')?.addEventListener('change', (e) => {
@@ -4391,7 +4564,18 @@
       ['c2-name', 'c2Name'], ['c2-handle', 'c2Handle'], ['c2-role', 'c2Role'],
       ['c3-name', 'c3Name'], ['c3-handle', 'c3Handle'], ['c3-role', 'c3Role']
     ]) {
-      $(id)?.addEventListener('input', (e) => commitState({ commentators: { [key]: e.target.value } }));
+      $(id)?.addEventListener('input', (e) => {
+        const val = e.target.value;
+        const patch = { commentators: { [key]: val } };
+        if (val.trim() && !state.showCommentators) {
+          patch.showCommentators = true;
+          ensureFull1080pForBottomBar('');
+          toast('👁 Commentators enabled on overlay');
+        } else if (state.showCommentators) {
+          ensureFull1080pForBottomBar('');
+        }
+        commitState(patch);
+      });
     }
     $('btn-swap-casters')?.addEventListener('click', () => {
       const c = state.commentators || {};
@@ -4516,9 +4700,12 @@
     $('btn-open-vs').addEventListener('click', () => window.open('vs.html', '_blank'));
     $('btn-open-results').addEventListener('click', () => window.open('results.html', '_blank'));
 
-    // Global Keyboard Hotkeys
+    // Global Keyboard Hotkeys (ignores AltGr = Ctrl+Alt on EU keyboards and never fires while typing in inputs)
     window.addEventListener('keydown', (e) => {
-      if (!e.altKey) return;
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const ae = document.activeElement;
+      const tag = (ae?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || ae?.isContentEditable) return;
       const k = e.key.toLowerCase();
       if (k === '1' || e.code === 'Digit1') {
         e.preventDefault();
@@ -4838,8 +5025,10 @@
     }
   }
 
+  const isRealTournamentProvider = (p) => p === 'startgg' || p === 'challonge' || p === 'parrygg';
+  const formatProviderDisplayName = (p) => p === 'startgg' ? 'Start.gg' : (p === 'challonge' ? 'Challonge' : (p === 'parrygg' ? 'Parry.gg' : 'Demo'));
   const isLayer1Synced = (d) => {
-    if (!d || (d.provider !== 'startgg' && d.provider !== 'challonge')) return false;
+    if (!d || !isRealTournamentProvider(d.provider)) return false;
     if (trnState.activeLiveProvider === 'demo' && trnState.snapshots?.demo) return false;
     return true;
   };
@@ -4928,7 +5117,7 @@
     if (!allSets.length) {
       grid.innerHTML = `
         <div class="mp-empty">
-          <div>${tr('No tournament matches loaded yet. Connect a Start.gg / Challonge tournament or try Offline Demo.')}</div>
+          <div>${tr('No tournament matches loaded yet. Connect a Start.gg / Challonge / Parry.gg tournament or try Offline Demo.')}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
             <button type="button" class="primary" data-mp-action="connect">🔌 ${tr('Connect Tournament')}</button>
             <button type="button" data-mp-action="demo">⚡ ${tr('Load Demo')}</button>
@@ -5126,9 +5315,10 @@
     const res = state.results || {};
     const prov = String(res.linkedProvider || 'demo').toLowerCase();
     const isFin = res.standingsStatus === 'final' || res.tournamentStatus === 'completed';
-    pill.dataset.origin = prov === 'startgg' ? 'startgg' : prov === 'challonge' ? 'challonge' : 'demo';
-    if (prov === 'startgg' || prov === 'challonge') {
-      pill.textContent = `${isFin ? '✓' : '●'} ${prov.toUpperCase()} · ${isFin ? 'FINAL' : 'PROVISIONAL'}`;
+    pill.dataset.origin = isRealTournamentProvider(prov) ? prov : 'demo';
+    if (isRealTournamentProvider(prov)) {
+      const provTag = prov === 'parrygg' ? 'PARRY.GG' : prov.toUpperCase();
+      pill.textContent = `${isFin ? '✓' : '●'} ${provTag} · ${isFin ? 'FINAL' : 'PROVISIONAL'}`;
     } else {
       pill.textContent = '⚡ DEMO';
     }
@@ -5225,6 +5415,25 @@
       }
     }
 
+    const autoPill = $('tsb-autosync-pill');
+    if (autoPill) {
+      const showAuto = Boolean(effData && !isDemoActive && isRealTournamentProvider(activeProv));
+      if (showAuto) {
+        const running = Boolean(trnState.autoSyncTimer);
+        const canRun = canAutoSyncProvider(activeProv);
+        autoPill.style.display = 'inline-flex';
+        autoPill.classList.toggle('is-off', !running);
+        autoPill.textContent = running ? tr('● Auto 15s') : tr('○ Auto OFF');
+        autoPill.title = running
+          ? tr('Auto-Sync active: silently checks every 15s for new match results & newly registered entrants to keep OBS synced automatically. Click to pause.')
+          : (canRun
+            ? tr('Auto-Sync paused. Click to automatically check results & new entrants every 15s.')
+            : tr('Enter your API token in the Tournaments tab to enable 15s Auto-Sync.'));
+      } else {
+        autoPill.style.display = 'none';
+      }
+    }
+
     const lastEl = $('tsb-last-sync');
     if (lastEl) {
       const clock = formatSyncClock(isDemoActive ? demoSnap?.syncedAt : meta.lastSyncAt);
@@ -5268,9 +5477,10 @@
         msgEl.textContent = meta.error;
         msgEl.title = meta.error;
       } else if (warnings.length > 0) {
-        const summary = warnings.map(w => `${w.section}: ${w.message}`).join(' | ');
+        const normWarns = warnings.map(w => (typeof w === 'string' ? { section: 'info', message: w } : { section: w?.section || 'sync', message: w?.message || '' }));
+        const summary = normWarns.map(w => w.message ? `${w.section}: ${w.message}` : w.section).join(' | ');
         msgEl.classList.add('is-warn');
-        msgEl.textContent = `Partial warning: ${warnings.map(w => w.section).join(', ')}`;
+        msgEl.textContent = `Partial warning: ${normWarns.map(w => w.section).join(', ')}`;
         msgEl.title = summary;
       } else {
         msgEl.textContent = '';
@@ -5283,11 +5493,11 @@
       btn.disabled = status === 'syncing';
       btn.textContent = status === 'syncing' ? `⏳ ${tr('Syncing...')}` : `🔄 ${tr('Sync Data')}`;
       btn.title = hasConfiguredUrl
-        ? tr('Synchronize tournament data (Start.gg / Challonge) into the shared internal store (does NOT overwrite live OBS overlays)')
-        : tr('Connect a Start.gg or Challonge tournament in the Tournaments tab first');
+        ? tr('Synchronize tournament data (Start.gg / Challonge / Parry.gg) into the shared internal store (does NOT overwrite live OBS overlays)')
+        : tr('Connect a Start.gg, Challonge, or Parry.gg tournament in the Tournaments tab first');
     }
 
-    const hasAnyLoaded = Boolean(syncedData || trnState.snapshots?.startgg || trnState.snapshots?.challonge || trnState.snapshots?.demo);
+    const hasAnyLoaded = Boolean(syncedData || trnState.snapshots?.startgg || trnState.snapshots?.challonge || trnState.snapshots?.parrygg || trnState.snapshots?.demo);
     const applyAllBtn = $('btn-global-apply-all');
     if (applyAllBtn) {
       applyAllBtn.style.display = (syncedData || trnState.snapshots?.demo) ? 'inline-flex' : 'none';
@@ -5412,7 +5622,7 @@
       };
       if (isReset) {
         const clearedProv = payload.syncMeta.provider;
-        if (clearedProv === 'startgg' || clearedProv === 'challonge') {
+        if (isRealTournamentProvider(clearedProv)) {
           if (trnState.snapshots[clearedProv]?.tournament?.slug) {
             trnState.snapshots[clearedProv] = null;
             if (trnState.provider === clearedProv) trnState.snapshot = null;
@@ -5424,10 +5634,10 @@
         renderBracketsUI();
       }
     }
-    // Restore Start.gg or Challonge data into panel memory so operator never needs to revisit Tournaments after F5.
+    // Restore Start.gg, Challonge or Parry.gg data into panel memory so operator never needs to revisit Tournaments after F5.
     // CRITICAL: NEVER calls commitState() — Live OBS state stays 100% untouched!
     const prov = trnSyncStore.data?.provider;
-    if (prov === 'startgg' || prov === 'challonge') {
+    if (isRealTournamentProvider(prov)) {
       const prevSlug = trnState.snapshots[prov]?.tournament?.slug || '';
       const newSlug = trnSyncStore.data?.tournament?.slug || '';
       if (prevSlug && newSlug && prevSlug !== newSlug) {
@@ -5437,10 +5647,21 @@
       if (!trnState.activeLiveProvider) {
         trnState.activeLiveProvider = prov;
       }
+      if (!trnState.userPickedProvider && !trnState.snapshot && trnState.provider !== prov) {
+        trnState.provider = prov;
+        updateProviderFormUI();
+      }
       if (trnState.provider === prov || !trnState.snapshot) {
         trnState.snapshot = trnSyncStore.data;
       }
       renderTournamentSets();
+      if (state.brackets?.dataOrigin === prov) {
+        if (bkPreviewDraft?.brackets?.dataOrigin === prov) bkPreviewDraft = null;
+        renderBracketsUI();
+        if (!trnState.autoSyncUserDisabled && !trnState.autoSyncTimer) {
+          setTournamentAutoSync(true, true);
+        }
+      }
     }
     renderTournamentSyncBar();
     renderSyncedMatchPickers();
@@ -5478,12 +5699,15 @@
       return;
     }
 
-    // Optimistic local syncing state while server acquires lock & broadcasts to all panels
-    trnSyncStore = {
-      ...trnSyncStore,
-      syncMeta: { ...trnSyncStore.syncMeta, provider: targetProv, status: 'syncing', syncing: true, error: '' }
-    };
-    renderTournamentSyncBar();
+    const isBackground = Boolean(opts.background);
+    // Avoid visual flicker on silent 15s background polling; show transient 'syncing' pill only on explicit user actions!
+    if (!isBackground) {
+      trnSyncStore = {
+        ...trnSyncStore,
+        syncMeta: { ...trnSyncStore.syncMeta, provider: targetProv, status: 'syncing', syncing: true, error: '' }
+      };
+      renderTournamentSyncBar();
+    }
 
     const reqSeq = trnState.requestSeq;
     const eventIdToSend = opts.eventId
@@ -5497,13 +5721,21 @@
           provider: targetProv,
           url,
           token: formTok || '__KEEP__',
-          eventId: targetProv === 'startgg' ? eventIdToSend : undefined
+          background: isBackground,
+          eventId: (targetProv === 'startgg' || targetProv === 'parrygg') ? eventIdToSend : undefined
         })
       });
       const data = await resp.json();
       if (reqSeq !== trnState.requestSeq) return; // Aborted because user cleared or switched tournament while syncing!
-      applyTournamentSyncSnapshot(data);
-      if (bc) bc.postMessage({ type: 'tournament', payload: data });
+      if (isBackground && (data.authRequired || (!resp.ok && /api token|api key|unauthorized|401/i.test(data.error || '')))) {
+        // Missing/expired token on background poll: pause auto-sync cleanly instead of flashing red every 15s!
+        setTournamentAutoSync(false, true);
+        return;
+      }
+      if (data.syncMeta) {
+        applyTournamentSyncSnapshot(data);
+        if (bc) bc.postMessage({ type: 'tournament', payload: data });
+      }
       if (!resp.ok || data.ok === false) {
         if (!opts.silentToast) toast(`⚠️ ${targetProv.toUpperCase()} Sync failed: ${data.error || 'Unknown error'}`);
         return;
@@ -5516,11 +5748,13 @@
         toast(`✅ Synced ${targetProv.toUpperCase()}: ${data.syncMeta?.tournamentName || 'Tournament'}${capTxt}${warnTxt} — live OBS untouched`);
       }
     } catch (err) {
-      trnSyncStore = {
-        ...trnSyncStore,
-        syncMeta: { ...trnSyncStore.syncMeta, provider: targetProv, status: 'error', syncing: false, error: err.message }
-      };
-      renderTournamentSyncBar();
+      if (!isBackground) {
+        trnSyncStore = {
+          ...trnSyncStore,
+          syncMeta: { ...trnSyncStore.syncMeta, provider: targetProv, status: 'error', syncing: false, error: err.message }
+        };
+        renderTournamentSyncBar();
+      }
       if (!opts.silentToast) toast(`⚠️ ${targetProv.toUpperCase()} Sync failed: ${err.message}`);
     }
   }
@@ -5588,6 +5822,10 @@
       $('trn-ws-badge').textContent = streamList.length ? `${streamList.length} Queue` : `${openList.length} Open`;
     }
 
+    if (!trnState.userPickedFilter && trnState.filter === 'stream' && !streamList.length && (openList.length || doneList.length)) {
+      trnState.filter = openList.length ? 'open' : 'complete';
+      $('trn-set-filters')?.querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b.dataset.sflt === trnState.filter));
+    }
     let baseList = snap.sets || [];
     if (trnState.filter === 'stream') baseList = streamList;
     else if (trnState.filter === 'open') baseList = openList;
@@ -6076,7 +6314,7 @@
     }
     const synced = trnSyncStore?.data;
     if (!isLayer1Synced(synced)) {
-      toast('⚠️ Connect & Import a Start.gg, Challonge, or Demo tournament first');
+      toast('⚠️ Connect & Import a Start.gg, Challonge, Parry.gg, or Demo tournament first');
       return false;
     }
     bkPreviewDraft = null;
@@ -6111,6 +6349,7 @@
       await applySyncedStandingsToResults({ silent: true });
     }
 
+    if (!trnState.autoSyncUserDisabled) setTournamentAutoSync(true, true);
     renderTournamentWorkflowStrip();
     toast(`🚀 Loaded "${tName}" across Scorebar, VS, Brackets & Results — all visual styles preserved`);
     return true;
@@ -6137,13 +6376,13 @@
   function openClearTournamentModal() {
     const modal = $('trn-clear-modal');
     if (!modal) return;
-    const loadedList = ['startgg', 'challonge', 'demo'].filter(p => Boolean(trnState.snapshots?.[p] || (trnSyncStore?.data?.provider === p)));
+    const loadedList = ['startgg', 'challonge', 'parrygg', 'demo'].filter(p => Boolean(trnState.snapshots?.[p] || (trnSyncStore?.data?.provider === p)));
     const prov = trnState.snapshots?.[trnState.provider]
       ? trnState.provider
       : (trnSyncStore?.data?.provider || trnState.activeLiveProvider || loadedList[0] || trnState.provider);
     trnClearModalTargetProv = prov;
     const curSnap = trnState.snapshots?.[prov] || (trnSyncStore?.data?.provider === prov ? trnSyncStore.data : null);
-    const provTitle = prov === 'startgg' ? 'Start.gg' : (prov === 'challonge' ? 'Challonge' : 'Demo');
+    const provTitle = formatProviderDisplayName(prov);
     if ($('trn-clear-title')) $('trn-clear-title').textContent = `🧹 Clean / Disconnect — ${provTitle}`;
     if ($('trn-clear-summary')) {
       const curDesc = curSnap
@@ -6231,7 +6470,7 @@
   async function clearTournamentSession(scope = 'current', resetLiveData = true) {
     const targetProv = scope === 'all' ? 'all' : (trnClearModalTargetProv || trnState.provider);
     const clearUrl = Boolean($('chk-trn-clear-url')?.checked);
-    const targets = targetProv === 'all' ? ['startgg', 'challonge', 'demo'] : [targetProv];
+    const targets = targetProv === 'all' ? ['startgg', 'challonge', 'parrygg', 'demo'] : [targetProv];
     const clearedSlugs = new Set(targets.map(p => trnState.snapshots?.[p]?.tournament?.slug).filter(Boolean));
     if (trnSyncStore?.data?.tournament?.slug && (targetProv === 'all' || targets.includes(trnSyncStore.data.provider))) {
       clearedSlugs.add(trnSyncStore.data.tournament.slug);
@@ -6294,7 +6533,7 @@
     }
 
     if (!trnState.activeLiveProvider || targets.includes(trnState.activeLiveProvider)) {
-      trnState.activeLiveProvider = ['startgg', 'challonge', 'demo'].find(p => Boolean(trnState.snapshots[p])) || null;
+      trnState.activeLiveProvider = ['startgg', 'challonge', 'parrygg', 'demo'].find(p => Boolean(trnState.snapshots[p])) || null;
     }
     if (!trnState.activeLiveProvider) {
       clearInterval(trnState.autoSyncTimer);
@@ -6658,10 +6897,57 @@
     }
   }
 
+  function canAutoSyncProvider(prov) {
+    const p = String(prov || '').toLowerCase();
+    const cfg = trnState.config || {};
+    if (p === 'startgg') return Boolean(cfg.hasStartggToken);
+    if (p === 'challonge') return Boolean(cfg.hasChallongeKey);
+    if (p === 'parrygg') return Boolean(cfg.parryggUrl || trnSyncStore?.data?.tournament?.slug || trnState.snapshots?.parrygg?.tournament?.slug);
+    if (p === 'demo') return Boolean(trnState.snapshots?.demo);
+    return false;
+  }
+
+  function setTournamentAutoSync(enabled, silent = true) {
+    clearInterval(trnState.autoSyncTimer);
+    trnState.autoSyncTimer = null;
+    const targetProv = trnState.activeLiveProvider
+      || (isRealTournamentProvider(trnSyncStore?.data?.provider) ? trnSyncStore.data.provider : null)
+      || (isRealTournamentProvider(state.brackets?.dataOrigin) ? state.brackets.dataOrigin : null);
+    if (enabled && targetProv && !canAutoSyncProvider(targetProv)) {
+      if ($('chk-trn-autosync')) $('chk-trn-autosync').checked = false;
+      renderTournamentSyncBar();
+      if (!silent) toast('Enter your API token in the Tournaments tab to enable 15s Auto-Sync.');
+      return;
+    }
+    if ($('chk-trn-autosync')) $('chk-trn-autosync').checked = Boolean(enabled);
+    if (enabled) {
+      trnState.autoSyncTimer = setInterval(() => {
+        const liveProv = trnState.activeLiveProvider
+          || (isRealTournamentProvider(trnSyncStore?.data?.provider) ? trnSyncStore.data.provider : null)
+          || (isRealTournamentProvider(state.brackets?.dataOrigin) ? state.brackets.dataOrigin : null);
+        if (!liveProv) return;
+        if (!canAutoSyncProvider(liveProv)) {
+          setTournamentAutoSync(false, true);
+          return;
+        }
+        if (isRealTournamentProvider(liveProv)) {
+          syncStartGGData({ provider: liveProv, silentToast: true, background: true });
+        } else if (liveProv === 'demo' && trnState.snapshots?.demo) {
+          connectTournament(true, 'demo');
+        }
+      }, 15000);
+      if (!silent) toast('🔄 Auto-Sync enabled (live Brackets, Results & Entrants · every 15s)');
+    } else if (!silent) {
+      toast('Auto-Sync paused');
+    }
+    renderTournamentSyncBar();
+  }
+
   function bindTournamentEvents() {
     $('trn-provider-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-prov]');
       if (!btn) return;
+      trnState.userPickedProvider = true;
       trnState.provider = btn.dataset.prov;
       trnState.snapshot = trnState.snapshots?.[trnState.provider] || null;
       updateProviderFormUI();
@@ -6675,6 +6961,11 @@
     $('btn-trn-connect').addEventListener('click', () => connectTournament(false));
     $('btn-trn-refresh').addEventListener('click', () => connectTournament(false));
     $('btn-global-sync-data')?.addEventListener('click', () => syncStartGGData());
+    $('tsb-autosync-pill')?.addEventListener('click', () => {
+      const next = !Boolean(trnState.autoSyncTimer);
+      trnState.autoSyncUserDisabled = !next;
+      setTournamentAutoSync(next, false);
+    });
     $('btn-global-apply-all')?.addEventListener('click', () => applyFullTournamentToAllOverlays());
     $('btn-global-sync-clear')?.addEventListener('click', openClearTournamentModal);
     $('btn-wf-apply-all')?.addEventListener('click', () => applyFullTournamentToAllOverlays());
@@ -6686,9 +6977,12 @@
     $('btn-wf-clear')?.addEventListener('click', openClearTournamentModal);
     $('btn-global-sync-connect')?.addEventListener('click', () => {
       setActiveWorkspace('tournaments');
-      if (trnState.provider !== 'startgg') {
-        trnState.provider = 'startgg';
-        trnState.snapshot = trnState.snapshots?.startgg || null;
+      if (!isRealTournamentProvider(trnState.provider)) {
+        const preferred = isRealTournamentProvider(trnSyncStore?.data?.provider)
+          ? trnSyncStore.data.provider
+          : (isRealTournamentProvider(trnState.config?.provider) ? trnState.config.provider : 'startgg');
+        trnState.provider = preferred;
+        trnState.snapshot = trnState.snapshots?.[preferred] || null;
         updateProviderFormUI();
         renderTournamentSets();
       }
@@ -6755,7 +7049,7 @@
         if (trnState.provider === 'startgg' || trnState.provider === 'parrygg') {
           if (trnState.snapshot) trnState.snapshot.selectedEventId = nextEvId;
           bkPreviewDraft = null;
-          await syncStartGGData({ provider: 'startgg', eventId: nextEvId, silentToast: true });
+          await syncStartGGData({ provider: trnState.provider, eventId: nextEvId, silentToast: true });
           renderTournamentSets();
           toast('🏆 Switched event & synced all sets, pools, brackets & entrants');
           return;
@@ -6806,6 +7100,7 @@
     $('trn-set-filters').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-sflt]');
       if (!btn) return;
+      trnState.userPickedFilter = true;
       trnState.filter = btn.dataset.sflt;
       $('trn-set-filters').querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b === btn));
       renderTournamentSets();
@@ -6864,16 +7159,8 @@
       applyPlayerToSide(side, { ...row, seed: sNum ? String(sNum) : '' });
     });
     $('chk-trn-autosync').addEventListener('change', (e) => {
-      clearInterval(trnState.autoSyncTimer);
-      if (e.target.checked) {
-        trnState.autoSyncTimer = setInterval(() => {
-          const liveProv = trnState.activeLiveProvider;
-          if (liveProv && trnState.snapshots?.[liveProv]) connectTournament(true, liveProv);
-        }, 15000);
-        toast('🔄 Auto-Sync enabled (locked to active live provider · every 15s)');
-      } else {
-        toast('Auto-Sync paused');
-      }
+      trnState.autoSyncUserDisabled = !e.target.checked;
+      setTournamentAutoSync(e.target.checked, false);
     });
 
     // Active Match Bar actions
@@ -7387,6 +7674,8 @@
     }
   }
 
+  let vsAllXMirror = true;
+
   function renderVsUI() {
     const vs = { ...DEFAULT_VS, ...(state.vs || {}) };
     const syncSeg = (id, val) => {
@@ -7730,14 +8019,26 @@
     $('val-vs-p1Zoom').textContent = `${p1z}%`;
     $('rng-vs-p2Zoom').value = p2z;
     $('val-vs-p2Zoom').textContent = `${p2z}%`;
-    $('rng-vs-p1X').value = vs.p1OffsetX ?? 0;
-    $('val-vs-p1X').textContent = `${vs.p1OffsetX ?? 0} px`;
-    $('rng-vs-p2X').value = vs.p2OffsetX ?? 0;
-    $('val-vs-p2X').textContent = `${vs.p2OffsetX ?? 0} px`;
-    $('rng-vs-p1Y').value = vs.p1OffsetY ?? 0;
-    $('val-vs-p1Y').textContent = `${vs.p1OffsetY ?? 0} px`;
-    $('rng-vs-p2Y').value = vs.p2OffsetY ?? 0;
-    $('val-vs-p2Y').textContent = `${vs.p2OffsetY ?? 0} px`;
+    const p1x = Number(vs.p1OffsetX ?? 0);
+    const p2x = Number(vs.p2OffsetX ?? 0);
+    const p1y = Number(vs.p1OffsetY ?? 0);
+    const p2y = Number(vs.p2OffsetY ?? 0);
+    $('rng-vs-p1X').value = p1x;
+    $('val-vs-p1X').textContent = `${p1x} px`;
+    $('rng-vs-p2X').value = p2x;
+    $('val-vs-p2X').textContent = `${p2x} px`;
+    $('rng-vs-p1Y').value = p1y;
+    $('val-vs-p1Y').textContent = `${p1y} px`;
+    $('rng-vs-p2Y').value = p2y;
+    $('val-vs-p2Y').textContent = `${p2y} px`;
+    const allXVal = vsAllXMirror ? Math.round((p1x - p2x) / 2) : Math.round((p1x + p2x) / 2);
+    const allYVal = Math.round((p1y + p2y) / 2);
+    const xSynced = vsAllXMirror ? (p1x === -p2x) : (p1x === p2x);
+    if ($('rng-vs-allX')) $('rng-vs-allX').value = allXVal;
+    if ($('val-vs-allX')) $('val-vs-allX').textContent = xSynced ? `${allXVal} px` : `${p1x} / ${p2x} px`;
+    if ($('rng-vs-allY')) $('rng-vs-allY').value = allYVal;
+    if ($('val-vs-allY')) $('val-vs-allY').textContent = p1y === p2y ? `${p1y} px` : `${p1y} / ${p2y} px`;
+    $('btn-vs-allX-mirror')?.classList.toggle('active-chip', Boolean(vsAllXMirror));
 
     const isCustomActive = isCustomPackGameId(vs.game);
     if ($('vs-pack-select-wrap')) $('vs-pack-select-wrap').style.display = isCustomActive ? 'none' : '';
@@ -8194,6 +8495,9 @@
         resSel.innerHTML = resFilter ? buildGameOptionsHtml(gamesCatalog, includeAll, { includeCustom: true, filter: resFilter, selectedId: activeResGame }) : fullOptsHtml;
         if (allList.some(g => g.id === activeResGame)) resSel.value = activeResGame;
         const chosenResPack = syncResPackSelect(resSel.value, state.results?.pack || defaultResultsPackForGame(resSel.value));
+        if (state.results?.pack && chosenResPack && state.results.pack !== chosenResPack) {
+          commitState({ results: { pack: chosenResPack } }, true);
+        }
         loadResultsRoster(resSel.value, chosenResPack);
       }
       renderCustomPacksList();
@@ -8802,6 +9106,7 @@
       openVsStyleTab(btn.dataset.vspane);
     });
     $('btn-vs-reset-all').addEventListener('click', () => {
+      armDestructiveBtn($('btn-vs-reset-all'), 'Click Reset again to restore VS Splash defaults', () => {
       if (state.vs?.viewMode === 'matchup-2x2') {
         commitState({
           vs: {
@@ -8835,6 +9140,7 @@
       const preserved2x2 = state.vs?.modeProfiles?.['matchup-2x2'] ? { 'matchup-2x2': structuredClone(state.vs.modeProfiles['matchup-2x2']) } : {};
       commitState({ vs: { ...structuredClone(DEFAULT_VS), design: curDesign, game: curGame, pack: curPack, logoUrl: curLogo, modeProfiles: preserved2x2 } }, true);
       toast('↺ VS Splash reset to active design defaults');
+      });
     });
 
     // VS Segmented controls
@@ -9275,7 +9581,7 @@
 
     $('btn-vs-sync-next').addEventListener('click', () => {
       const cand = findNextQueueCandidate();
-      if (!cand) return toast('Connect a Start.gg / Challonge / Demo tournament first');
+      if (!cand) return toast('Connect a Start.gg / Challonge / Parry.gg / Demo tournament first');
       commitState({ vs: { source: 'next', nextMatch: enrichSetForVs(cand) } }, true);
       toast(`⏭ Up Next synced: ${cand.p1.name} vs ${cand.p2.name}`);
     });
@@ -9599,6 +9905,22 @@
       const z = Number(e.target.value);
       commitState({ vs: { p1Zoom: z, p2Zoom: z } });
     });
+    $('rng-vs-allX')?.addEventListener('input', (e) => {
+      const x = Number(e.target.value);
+      commitState({ vs: { p1OffsetX: x, p2OffsetX: vsAllXMirror ? -x : x } });
+    });
+    $('rng-vs-allY')?.addEventListener('input', (e) => {
+      const y = Number(e.target.value);
+      commitState({ vs: { p1OffsetY: y, p2OffsetY: y } });
+    });
+    $('btn-vs-allX-mirror')?.addEventListener('click', () => {
+      vsAllXMirror = !vsAllXMirror;
+      renderVsUI();
+      toast(vsAllXMirror ? '⇄ Mirror X ON: P1 & P2 move symmetrically' : '→ Parallel X: P1 & P2 shift together');
+    });
+    $('btn-vs-flip-both')?.addEventListener('click', () => {
+      commitState({ vs: { p1Flip: !state.vs?.p1Flip, p2Flip: !(state.vs?.p2Flip !== false) } }, true);
+    });
     $('seg-vs-zoom-presets')?.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-zoom]');
       if (!btn) return;
@@ -9647,6 +9969,24 @@
       await loadActiveRoster(g, p);
       if (state.vs?.viewMode === 'matchup-2x2') {
         randomizeMatchupChars({ onlyMissingOrInvalid: true, silent: false });
+      } else {
+        const list = (activeRoster.characters || []).filter(c => c?.name);
+        if (list.length) {
+          const validSet = new Set(list.map(c => normText(c.name)));
+          const preferred = list.filter(c => c.cached || c.custom);
+          const pool = preferred.length >= 2 ? preferred : list;
+          const p1Cur = String(state.p1?.character || '');
+          const p2Cur = String(state.p2?.character || '');
+          const p1Bad = p1Cur && !validSet.has(normText(p1Cur));
+          const p2Bad = p2Cur && !validSet.has(normText(p2Cur));
+          if (p1Bad || p2Bad) {
+            const patch = {};
+            if (p1Bad) patch.p1 = { character: pool[0]?.name || '' };
+            if (p2Bad) patch.p2 = { character: (pool[1] || pool[0])?.name || '' };
+            commitState(patch, true);
+            toast(`🎮 Updated VS fighters for ${activeRoster.gameName || g}`);
+          }
+        }
       }
     });
     $('vs-pack-select').addEventListener('change', async (e) => {
@@ -11077,7 +11417,7 @@
       bar.classList.toggle('is-completed', status === 'completed');
       bar.classList.toggle('is-live', status === 'live');
       if (prov && tName) {
-        const provLabel = prov === 'startgg' ? '🟣 START.GG' : prov === 'challonge' ? '🟠 CHALLONGE' : '⚡ DEMO';
+        const provLabel = prov === 'startgg' ? '🟣 START.GG' : prov === 'challonge' ? '🟠 CHALLONGE' : prov === 'parrygg' ? '🟢 PARRY.GG' : '⚡ DEMO';
         statusEl.className = `res-trn-status ${status === 'completed' ? 'completed' : 'live'}`;
         statusEl.textContent = status === 'completed'
           ? `${provLabel} · ✅ FINAL RESULTS`
@@ -11090,7 +11430,7 @@
       } else {
         statusEl.className = 'res-trn-status';
         statusEl.textContent = '🔌 NOT LINKED';
-        $('res-trn-name').textContent = 'Connect a Start.gg or Challonge tournament to auto-populate live & final Top 8 results';
+        $('res-trn-name').textContent = 'Connect a Start.gg, Challonge, or Parry.gg tournament to auto-populate live & final Top 8 results';
         $('res-trn-meta').textContent = '';
       }
       if ($('chk-res-autosync')) $('chk-res-autosync').checked = res.autoSyncTournament !== false;
@@ -11529,8 +11869,10 @@
       toast(`🏆 1st: ${list[0].name} · 2nd: ${list[1].name}`);
     });
     $('btn-res-clear-players').addEventListener('click', () => {
-      commitState({ results: { placements: structuredClone(DEFAULT_RESULTS.placements) } }, true);
-      toast('🗑 Reset Top 8 placements to placeholders');
+      armDestructiveBtn($('btn-res-clear-players'), 'Click again to clear all Top 8/12 players to placeholders', () => {
+        commitState({ results: { placements: structuredClone(DEFAULT_RESULTS.placements) } }, true);
+        toast('🗑 Reset Top 8 placements to placeholders');
+      });
     });
 
     // Top 8 Players Editor delegated events
@@ -11696,8 +12038,8 @@
     bindResSeg('seg-res-flagMode', 'flagMode', (v) => ({ showFlags: v !== 'none' }));
     bindResSeg('seg-res-avatarMode', 'avatarMode');
     bindResSeg('seg-res-bgMode', 'bgMode');
-    bindResCol('res-bg1', 'bgColor1');
-    bindResCol('res-bg2', 'bgColor2');
+    $('res-bg1')?.addEventListener('input', (e) => commitState({ results: { bgMode: 'custom', bgColor1: e.target.value } }));
+    $('res-bg2')?.addEventListener('input', (e) => commitState({ results: { bgMode: 'custom', bgColor2: e.target.value } }));
     bindResCol('res-accent', 'accentColor');
     bindResCol('res-gold', 'goldColor');
     $('btn-res-accent-auto').addEventListener('click', () => { commitState({ results: { accentColor: '' } }, true); toast('Accent → Design Auto'); });
@@ -11987,6 +12329,31 @@
       failedResRosterKeys.delete(`${gameId}/${packId}`);
       commitState({ results: { game: gameId, pack: packId } }, true);
       await loadResultsRoster(gameId, packId);
+      const rList = (resRoster.characters || []).filter(c => c?.name);
+      if (rList.length && Array.isArray(state.results?.placements) && state.results.placements.length) {
+        const validSet = new Set(rList.map(c => normText(c.name)));
+        const pref = rList.filter(c => c.cached || c.custom);
+        const pool = pref.length >= 8 ? pref : rList;
+        let healed = 0;
+        const nextPl = state.results.placements.map((pl, idx) => {
+          const ch = String(pl?.character || '');
+          const team = Array.isArray(pl?.characters) ? pl.characters : null;
+          const badMain = ch && !validSet.has(normText(ch));
+          const badTeam = team && team.some(x => x?.name && !validSet.has(normText(x.name)));
+          if (!badMain && !badTeam) return pl;
+          healed++;
+          const replacement = pool[idx % pool.length]?.name || '';
+          const next = { ...pl, character: replacement };
+          if (badTeam) {
+            next.characters = team.map((slot, si) => {
+              if (!slot?.name || validSet.has(normText(slot.name))) return slot;
+              return { ...slot, name: pool[(idx * 3 + si) % pool.length]?.name || replacement };
+            });
+          }
+          return next;
+        });
+        if (healed > 0) commitState({ results: { placements: nextPl } }, true);
+      }
       renderCustomPacksList();
       toast(`🎮 Results game → ${e.target.selectedOptions[0]?.textContent || gameId}`);
     });
@@ -12291,7 +12658,7 @@
 
   function getLiveBracketsState() {
     const rawOrigin = String(state.brackets?.dataOrigin || '');
-    const keepEmpty = rawOrigin === 'local' || rawOrigin === 'startgg' || rawOrigin === 'challonge';
+    const keepEmpty = rawOrigin === 'local' || isRealTournamentProvider(rawOrigin);
     return {
       ...DEFAULT_BRACKETS,
       ...(state.brackets || {}),
@@ -12613,7 +12980,7 @@
       originEl.dataset.origin = orig;
       originEl.classList.toggle('is-draft', hasDraft);
       originEl.classList.toggle('is-live-instant', bkLiveSyncMode === 'live' && !hasDraft);
-      const provTxt = orig === 'startgg' ? 'START.GG' : orig === 'challonge' ? 'CHALLONGE' : orig === 'manual' ? 'MANUAL' : 'DEMO';
+      const provTxt = orig === 'startgg' ? 'START.GG' : orig === 'challonge' ? 'CHALLONGE' : orig === 'parrygg' ? 'PARRY.GG' : orig === 'manual' ? 'MANUAL' : 'DEMO';
       originEl.textContent = hasDraft
         ? `🟡 DRAFT · ${provTxt}`
         : (bkLiveSyncMode === 'live' ? `🔴 LIVE · ${provTxt}` : `● OBS · ${provTxt}`);
@@ -13159,7 +13526,7 @@
       toast('⚠️ Press Sync Data first (or use Demo Roster buttons to test)');
       return false;
     }
-    const btn = $('btn-bk-apply-entrants');
+    const btn = $('btn-bk-apply-entrants-2') || $('btn-bk-apply-entrants');
     const orig = btn?.textContent || '';
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Loading...'; }
     try {
@@ -13248,7 +13615,7 @@
           return false;
         }
       }
-      toast('⚠️ Press Sync Data above first (Start.gg, Challonge or Demo)');
+      toast('⚠️ Press Sync Data above first (Start.gg, Challonge, Parry.gg or Demo)');
       return false;
     }
     const caps = synced.capabilities || {};
@@ -13268,12 +13635,12 @@
     const bkPatch = {
       bracketCut: chosenCut,
       bracketFullCount: fullCap,
-      bracketPhaseId: String(activeSlice.selectedPhaseId || ''),
-      bracketPhaseName: activeSlice.selectedPhaseName || '',
+      bracketPhaseId: String(activeSlice.selectedPhaseId || activeSlice.phaseId || ''),
+      bracketPhaseName: activeSlice.selectedPhaseName || activeSlice.phaseName || '',
       bracketTree: activeSlice.bracketTree || null,
       availablePhases: Array.isArray(synced.phases) ? synced.phases : [],
       pools: syncedPools,
-      poolsPhaseId: String(synced.pools?.selectedPhaseId || ''),
+      poolsPhaseId: String(synced.pools?.selectedPhaseId || synced.pools?.phaseId || ''),
       poolsPage: 0,
       poolTreePoolId: syncedPools.length ? firstPoolId : '',
       poolTreeTitle: syncedPools.length ? (synced.pools?.poolTreeTitle || (syncedPools[0] ? `${syncedPools[0].name} — POOLS` : '')) : '',
@@ -13284,6 +13651,9 @@
       entrants: Array.isArray(synced.entrants) ? synced.entrants : [],
       rosterFilterPool: '',
       dataOrigin: synced.provider,
+      linkedTournamentSlug: String(synced.tournament?.slug || ''),
+      linkedEventId: String(synced.selectedEventId || ''),
+      entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
       lifecycleState: lc.state || '',
       bracketNotice: '',
       introNonce: Date.now(),
@@ -13313,6 +13683,7 @@
       `${bkPatch.top16Rows.length} Standings`,
       `${bkPatch.entrants.length} Entrants`
     ];
+    if (!trnState.autoSyncUserDisabled) setTournamentAutoSync(true, true);
     toast(`🚀 Published ALL synced views to OBS (${synced.provider.toUpperCase()}): ${parts.join(' · ')} — styles preserved`);
     return true;
   }
@@ -13351,6 +13722,8 @@
         bracketTree: slice.bracketTree || null,
         availablePhases: Array.isArray(synced.phases) ? synced.phases : (curBk.availablePhases || []),
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         lifecycleState: lc.state || '',
         standingsStatus: lc.standingsStatus || 'provisional',
@@ -13458,6 +13831,8 @@
         poolTreeTitle: cachedPool ? `${cachedPool.name} — ${cachedPool.phaseName || cachedPool.subtitle || 'POOLS'}` : '',
         poolTreeData: treeData,
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         lifecycleState: lc.state || '',
         standingsStatus: lc.standingsStatus || 'provisional',
@@ -13484,6 +13859,9 @@
         pools: [],
         poolTreeData: null,
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         title: `${(synced.tournament?.name || 'TOURNAMENT').toUpperCase()} — POOLS`,
         subtitle: `${(synced.selectedEventName || '').toUpperCase()} · NO SEPARATE POOLS PHASE`,
         ...buildAutoLogoPatchForSurface(curBk, synced)
@@ -13560,6 +13938,9 @@
         standingsStatus: stStatus,
         lifecycleState: lc.state || '',
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
+        entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         ...buildAutoLogoPatchForSurface(getBracketsState(), synced)
       };
       if (synced.tournament?.name) bkPatch.title = `${synced.tournament.name.toUpperCase()} — STANDINGS`;
@@ -13584,6 +13965,8 @@
         entrants: synced.entrants,
         rosterFilterPool: '',
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         lifecycleState: lc.state || '',
         standingsStatus: lc.standingsStatus || 'provisional',
@@ -13730,7 +14113,7 @@
   async function pullTournamentPools(forceProvider, silent = false, extraOpts = {}) {
     if (!isHttp) return !silent && toast('Start the local server first (Start_Scorebar.bat)');
     const provider = forceProvider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider || 'demo';
-    const btn = $('btn-bk-pull-pools');
+    const btn = $('btn-bk-pull-pools') || $('btn-bk-apply-all');
     const orig = btn?.textContent || '';
     if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Loading...'; }
     try {
@@ -13787,7 +14170,7 @@
     const provider = effPoolId.startsWith('pool-')
       ? 'demo'
       : (effPoolId.startsWith('ch-') ? 'challonge' : (trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider || 'startgg'));
-    const btn = $('btn-bk-reload-pt');
+    const btn = $('btn-bk-reload-pt-2') || $('btn-bk-reload-pt');
     const orig = btn?.textContent || '';
     if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Loading...'; }
     try {
@@ -13834,7 +14217,7 @@
   async function pullTournamentStandingsForBrackets(forceProvider, silent = false, extraOpts = {}) {
     if (!isHttp) return !silent && toast('Start the local server first (Start_Scorebar.bat)');
     const provider = forceProvider || trnState.snapshot?.provider || trnState.activeLiveProvider || trnState.provider || 'startgg';
-    const btn = $('btn-bk-pull-standings');
+    const btn = $('btn-bk-sync-standings-live') || $('btn-bk-pull-standings');
     const orig = btn?.textContent || '';
     if (!silent && btn) { btn.disabled = true; btn.textContent = '⏳ Applying...'; }
     try {
@@ -14489,7 +14872,9 @@
     fetch('/api/history').then(r => r.json()).then(list => { historyDb = list; renderHistoryList(); pushPreviewConfig(); }).catch(() => {});
     const cfgReady = fetch('/api/integrations').then(r => r.json()).then(cfg => {
       trnState.config = cfg;
-      trnState.provider = cfg.provider || 'startgg';
+      if (!trnState.userPickedProvider && !trnState.activeLiveProvider) {
+        trnState.provider = cfg.provider || 'startgg';
+      }
       updateProviderFormUI();
       renderTournamentSyncBar();
       return cfg;
@@ -14680,13 +15065,18 @@
     renderPlayersDb();
   }
 
-  // Bilingual EN / ES Language Switcher (persists in localStorage)
+  // Multi-Language Switcher (dropdown + legacy buttons, persists in localStorage)
   $('seg-lang')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-lang]');
     if (!btn || !window.FGC_I18N) return;
-    const next = btn.dataset.lang;
-    window.FGC_I18N.setLang(next);
-    toast(next === 'es' ? '🌐 Idioma: Español' : '🌐 Language: English');
+    window.FGC_I18N.setLang(btn.dataset.lang);
+  });
+  window.addEventListener('fgc-lang-change', (ev) => {
+    const lang = ev?.detail?.lang || window.FGC_I18N?.getLang?.() || 'en';
+    const def = ev?.detail?.locale || window.FGC_I18N?.getLocale?.(lang);
+    const label = def?.nativeName || lang.toUpperCase();
+    const prefix = lang === 'es' ? '🌐 Idioma:' : (lang === 'ja' ? '🌐 言語:' : '🌐 Language:');
+    if (ev?.detail?.prev && ev.detail.prev !== lang) toast(`${prefix} ${label}`);
     if (lastUpdateInfo) renderUpdateUI(lastUpdateInfo);
   });
   window.FGC_I18N?.init();
@@ -14698,10 +15088,77 @@
   let lastUpdateInfo = null;
   let updateBusy = false;
 
-  const isEs = () => (window.FGC_I18N?.getLang?.() === 'es');
+  const getUpdLang = () => (window.FGC_I18N?.getLang?.() || 'en');
+  const UPD_COPY = {
+    en: {
+      offline: 'Offline',
+      safeNotice: '🛡️ <b>100% Data-Safe Update:</b> Updating only refreshes the app files — your <code>data/</code> folder (saved players, Start.gg/Challonge tokens, presets, custom PC fonts, and cached renders) is never touched.',
+      pillUpd: (v) => `⬇ Update ${v}`,
+      pillUpdTitle: (v, c) => `New version ${v} available (installed ${c})`,
+      calloutUpd: (v, title, c) => `🚀 <b>New version available: ${v}</b> (${title || v}). Auto-download and install in 1 click, or stay on your current version (${c}).`,
+      bannerUpd: (v, c) => `New version available: ${v} (installed ${c}). Auto-update in 1 click or stay on your current version.`,
+      pillOkTitle: 'Up to date — click to check for updates',
+      calloutAhead: (c, l) => `✅ <b>Local build ahead (${c})</b> — Newer than the latest published GitHub release (${l}).`,
+      calloutOk: (c) => `✅ <b>You're up to date!</b> You already have the latest version (${c}).`,
+      pillOffTitle: 'Offline — could not check GitHub for updates',
+      calloutOff: (c) => `📡 <b>Offline mode:</b> Could not reach GitHub Releases. Everything continues working 100% locally on ${c}.`,
+      toastUpd: (v) => `⬇ Update v${v} available`,
+      toastOff: '📡 Offline — cannot reach GitHub',
+      toastOk: (v) => `✅ Up to date (v${v})`,
+      progDl: '⏳ Downloading & installing latest release from GitHub (your data/ folder stays safe)...',
+      progAlready: (v) => `✅ You already have the latest version (v${v}).`,
+      progDone: (v, n) => `✅ Updated to v${v} (${n} files)! Restarting server & reloading panel...`,
+      progManual: '✅ Files updated! Restart Start_Scorebar.bat and press Ctrl+F5 to reload.',
+      toastKeep: '✓ Keeping your current version'
+    },
+    es: {
+      offline: 'Sin conexión',
+      safeNotice: '🛡️ <b>Actualización 100% segura para tus datos:</b> Solo se actualizan los archivos de la app — tu carpeta <code>data/</code> (jugadores guardados, tokens de Start.gg/Challonge, presets, fuentes propias del PC y renders en caché) nunca se toca.',
+      pillUpd: (v) => `⬇ Actualizar ${v}`,
+      pillUpdTitle: (v, c) => `Nueva versión ${v} disponible (tienes ${c})`,
+      calloutUpd: (v, title, c) => `🚀 <b>Nueva versión disponible: ${v}</b> (${title || v}). Puedes autodescargarla e instalarla en 1 clic o mantener tu versión actual (${c}).`,
+      bannerUpd: (v, c) => `Nueva versión disponible: ${v} (tienes ${c}). Puedes actualizar en 1 clic o quedarte en la actual.`,
+      pillOkTitle: 'Tienes la versión más reciente — clic para comprobar',
+      calloutAhead: (c, l) => `✅ <b>Versión local más reciente (${c})</b> — Estás por delante de la última release publicada (${l}).`,
+      calloutOk: (c) => `✅ <b>¡Estás al día!</b> Tienes instalada la última versión disponible (${c}).`,
+      pillOffTitle: 'Sin conexión para comprobar actualizaciones',
+      calloutOff: (c) => `📡 <b>Modo sin conexión:</b> No se pudo conectar con GitHub Releases. Todo funciona 100% en local con tu versión actual (${c}).`,
+      toastUpd: (v) => `⬇ Nueva versión v${v} disponible`,
+      toastOff: '📡 Sin conexión con GitHub',
+      toastOk: (v) => `✅ Estás al día (v${v})`,
+      progDl: '⏳ Descargando e instalando la última versión desde GitHub (tus datos en data/ están a salvo)...',
+      progAlready: (v) => `✅ Ya tienes la versión más reciente (v${v}).`,
+      progDone: (v, n) => `✅ ¡Actualizado a v${v} (${n} archivos)! Reiniciando servidor y recargando panel...`,
+      progManual: '✅ Archivos actualizados. Reinicia Start_Scorebar.bat y pulsa Ctrl+F5 para recargar.',
+      toastKeep: '✓ Manteniendo tu versión actual'
+    },
+    ja: {
+      offline: 'オフライン',
+      safeNotice: '🛡️ <b>データ完全保護アップデート:</b> アプリ本体ファイルのみ更新されます。<code>data/</code> フォルダ（登録プレイヤー、Start.gg/Challonge トークン、マイプリセット、PCフォント、キャラ画像キャッシュ）は一切変更されません。',
+      pillUpd: (v) => `⬇ 更新 ${v}`,
+      pillUpdTitle: (v, c) => `新バージョン ${v} が利用可能です（現在: ${c}）`,
+      calloutUpd: (v, title, c) => `🚀 <b>新バージョン ${v} が利用可能です</b>（${title || v}）。1クリックで自動更新するか、現在のバージョン（${c}）のまま継続できます。`,
+      bannerUpd: (v, c) => `新バージョン ${v} が利用可能です（現在: ${c}）。1クリックで自動更新するか、そのまま継続できます。`,
+      pillOkTitle: '最新バージョンです — クリックして更新を確認',
+      calloutAhead: (c, l) => `✅ <b>最新のローカルビルド（${c}）</b> — GitHub の最新公開リリース（${l}）より新しいバージョンです。`,
+      calloutOk: (c) => `✅ <b>最新バージョンです！</b> すでに最新の ${c} がインストールされています。`,
+      pillOffTitle: 'オフライン — GitHub の更新を確認できません',
+      calloutOff: (c) => `📡 <b>オフラインモード:</b> GitHub Releases に接続できませんでした。${c} はローカル環境でそのまま100%動作します。`,
+      toastUpd: (v) => `⬇ 新バージョン v${v} が利用可能です`,
+      toastOff: '📡 オフライン — GitHub に接続できません',
+      toastOk: (v) => `✅ 最新バージョンです (v${v})`,
+      progDl: '⏳ GitHub から最新リリースをダウンロード・適用中（data/ フォルダは保護されます）...',
+      progAlready: (v) => `✅ すでに最新バージョン (v${v}) です。`,
+      progDone: (v, n) => `✅ v${v} へ更新しました（${n}ファイル）！サーバーを再起動してパネルを再読み込みします...`,
+      progManual: '✅ ファイルを更新しました。Start_Scorebar.bat を再起動し、Ctrl+F5 で再読み込みしてください。',
+      toastKeep: '✓ 現在のバージョンを維持します'
+    }
+  };
+  const getUpdCopy = () => UPD_COPY[getUpdLang()] || UPD_COPY.en;
 
   function renderUpdateUI(info) {
     lastUpdateInfo = info;
+    const uc = getUpdCopy();
     const pill = $('btn-update-pill');
     const banner = $('update-banner-wrap');
     const bannerTxt = $('update-banner-text');
@@ -14714,36 +15171,26 @@
     const ghLnk = $('lnk-upd-github');
 
     const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v3.1.0';
-    const latV = info?.latestVersion ? `v${info.latestVersion}` : (isEs() ? 'Sin conexión' : 'Offline');
+    const latV = info?.latestVersion ? `v${info.latestVersion}` : uc.offline;
     if (curEl) curEl.textContent = curV;
     if (latEl) latEl.textContent = latV;
     if (ghLnk && info?.releaseUrl) ghLnk.href = info.releaseUrl;
     const safeNotice = $('upd-safe-notice');
-    if (safeNotice) {
-      safeNotice.innerHTML = isEs()
-        ? '🛡️ <b>Actualización 100% segura para tus datos:</b> Solo se actualizan los archivos de la app — tu carpeta <code>data/</code> (jugadores guardados, tokens de Start.gg/Challonge, presets, fuentes propias del PC y renders en caché) nunca se toca.'
-        : '🛡️ <b>100% Data-Safe Update:</b> Updating only refreshes the app files — your <code>data/</code> folder (saved players, Start.gg/Challonge tokens, presets, custom PC fonts, and cached renders) is never touched.';
-    }
+    if (safeNotice) safeNotice.innerHTML = uc.safeNotice;
 
     pill?.classList.remove('is-latest', 'has-update');
     if (info?.status === 'update-available') {
       if (pill) {
         pill.classList.add('has-update');
-        pill.textContent = isEs() ? `⬇ Actualizar ${latV}` : `⬇ Update ${latV}`;
-        pill.title = isEs() ? `Nueva versión ${latV} disponible (tienes ${curV})` : `New version ${latV} available (installed ${curV})`;
+        pill.textContent = uc.pillUpd(latV);
+        pill.title = uc.pillUpdTitle(latV, curV);
       }
       if (latEl) latEl.style.color = '#fef08a';
       if (callout) {
         callout.className = 'guide-callout';
-        callout.innerHTML = isEs()
-          ? `🚀 <b>Nueva versión disponible: ${latV}</b> (${info.releaseTitle || latV}). Puedes autodescargarla e instalarla en 1 clic o mantener tu versión actual (${curV}).`
-          : `🚀 <b>New version available: ${latV}</b> (${info.releaseTitle || latV}). Auto-download and install in 1 click, or stay on your current version (${curV}).`;
+        callout.innerHTML = uc.calloutUpd(latV, info.releaseTitle, curV);
       }
-      if (bannerTxt) {
-        bannerTxt.textContent = isEs()
-          ? `Nueva versión disponible: ${latV} (tienes ${curV}). Puedes actualizar en 1 clic o quedarte en la actual.`
-          : `New version available: ${latV} (installed ${curV}). Auto-update in 1 click or stay on your current version.`;
-      }
+      if (bannerTxt) bannerTxt.textContent = uc.bannerUpd(latV, curV);
       if (applyBtn) applyBtn.style.display = 'inline-flex';
       if (notesWrap && notesBox) {
         notesWrap.style.display = info.notes ? 'block' : 'none';
@@ -14756,16 +15203,12 @@
       if (pill) {
         pill.classList.add('is-latest');
         pill.textContent = `✓ ${curV}`;
-        pill.title = isEs() ? 'Tienes la versión más reciente — clic para comprobar' : 'Up to date — click to check for updates';
+        pill.title = uc.pillOkTitle;
       }
       if (latEl) latEl.style.color = '#86efac';
       if (callout) {
         callout.className = 'guide-callout safe';
-        callout.innerHTML = info.status === 'ahead'
-          ? (isEs() ? `✅ <b>Versión local más reciente (${curV})</b> — Estás por delante de la última release publicada (${latV}).`
-                    : `✅ <b>Local build ahead (${curV})</b> — Newer than the latest published GitHub release (${latV}).`)
-          : (isEs() ? `✅ <b>¡Estás al día!</b> Tienes instalada la última versión disponible (${curV}).`
-                    : `✅ <b>You're up to date!</b> You already have the latest version (${curV}).`);
+        callout.innerHTML = info.status === 'ahead' ? uc.calloutAhead(curV, latV) : uc.calloutOk(curV);
       }
       if (applyBtn) applyBtn.style.display = 'none';
       if (notesWrap) notesWrap.style.display = 'none';
@@ -14773,14 +15216,12 @@
     } else {
       if (pill) {
         pill.textContent = `${curV}`;
-        pill.title = isEs() ? 'Sin conexión para comprobar actualizaciones' : 'Offline — could not check GitHub for updates';
+        pill.title = uc.pillOffTitle;
       }
       if (latEl) latEl.style.color = '#94a3b8';
       if (callout) {
         callout.className = 'guide-callout';
-        callout.innerHTML = isEs()
-          ? `📡 <b>Modo sin conexión:</b> No se pudo conectar con GitHub Releases. Todo funciona 100% en local con tu versión actual (${curV}).`
-          : `📡 <b>Offline mode:</b> Could not reach GitHub Releases. Everything continues working 100% locally on ${curV}.`;
+        callout.innerHTML = uc.calloutOff(curV);
       }
       if (applyBtn) applyBtn.style.display = 'none';
       if (notesWrap) notesWrap.style.display = 'none';
@@ -14799,9 +15240,10 @@
       const info = await r.json();
       renderUpdateUI(info);
       if (force) {
-        if (info.status === 'update-available') toast(isEs() ? `⬇ Nueva versión v${info.latestVersion} disponible` : `⬇ Update v${info.latestVersion} available`);
-        else if (info.status === 'offline') toast(isEs() ? '📡 Sin conexión con GitHub' : '📡 Offline — cannot reach GitHub');
-        else toast(isEs() ? `✅ Estás al día (v${info.currentVersion})` : `✅ Up to date (v${info.currentVersion})`);
+        const uc = getUpdCopy();
+        if (info.status === 'update-available') toast(uc.toastUpd(info.latestVersion));
+        else if (info.status === 'offline') toast(uc.toastOff);
+        else toast(uc.toastOk(info.currentVersion));
       }
     } catch {
       renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '3.1.0' });
@@ -14811,6 +15253,7 @@
   async function runAutoUpdateNow() {
     if (updateBusy || !isHttp) return;
     updateBusy = true;
+    const uc = getUpdCopy();
     const prog = $('upd-progress-msg');
     const applyBtn = $('btn-upd-apply');
     const keepBtn = $('btn-upd-keep');
@@ -14821,9 +15264,7 @@
     if (recheckBtn) recheckBtn.disabled = true;
     if (prog) {
       prog.style.display = 'block';
-      prog.textContent = isEs()
-        ? '⏳ Descargando e instalando la última versión desde GitHub (tus datos en data/ están a salvo)...'
-        : '⏳ Downloading & installing latest release from GitHub (your data/ folder stays safe)...';
+      prog.textContent = uc.progDl;
     }
     try {
       const res = await fetch('/api/update/apply', { method: 'POST' });
@@ -14832,9 +15273,7 @@
       if (data.alreadyUpToDate) {
         if (prog) {
           prog.style.color = '#86efac';
-          prog.textContent = isEs()
-            ? `✅ Ya tienes la versión más reciente (v${data.updatedTo}).`
-            : `✅ You already have the latest version (v${data.updatedTo}).`;
+          prog.textContent = uc.progAlready(data.updatedTo);
         }
         if (applyBtn) applyBtn.disabled = false;
         if (keepBtn) keepBtn.disabled = false;
@@ -14845,12 +15284,9 @@
       try { localStorage.removeItem(DISMISSED_VER_KEY); } catch {}
       if (prog) {
         prog.style.color = '#86efac';
-        prog.textContent = isEs()
-          ? `✅ ¡Actualizado a v${data.updatedTo} (${data.filesUpdated} archivos)! Reiniciando servidor y recargando panel...`
-          : `✅ Updated to v${data.updatedTo} (${data.filesUpdated} files)! Restarting server & reloading panel...`;
+        prog.textContent = uc.progDone(data.updatedTo, data.filesUpdated);
       }
       await fetch('/api/update/restart', { method: 'POST' }).catch(() => {});
-      // Poll /api/info until freshly restarted server responds, then reload!
       let tries = 0;
       const pollRestart = setInterval(async () => {
         tries++;
@@ -14863,11 +15299,7 @@
         } catch {}
         if (tries >= 25) {
           clearInterval(pollRestart);
-          if (prog) {
-            prog.textContent = isEs()
-              ? '✅ Archivos actualizados. Reinicia Start_Scorebar.bat y pulsa Ctrl+F5 para recargar.'
-              : '✅ Files updated! Restart Start_Scorebar.bat and press Ctrl+F5 to reload.';
-          }
+          if (prog) prog.textContent = uc.progManual;
           updateBusy = false;
         }
       }, 650);
@@ -14889,7 +15321,7 @@
     }
     $('update-banner-wrap')?.classList.remove('show');
     $('update-modal')?.classList.remove('open');
-    toast(isEs() ? '✓ Manteniendo tu versión actual' : '✓ Keeping your current version');
+    toast(getUpdCopy().toastKeep);
   };
 
   $('btn-update-pill')?.addEventListener('click', () => {
@@ -15057,7 +15489,7 @@
       if ($('lp-synced-hint')) {
         $('lp-synced-hint').textContent = tMeta?.name
           ? 'This tournament has no official logo cached yet — click Pull Fresh or pick/upload one below.'
-          : 'Connect & sync a Start.gg or Challonge tournament to auto-cache its official logo.';
+          : 'Connect & sync a Start.gg, Challonge, or Parry.gg tournament to auto-cache its official logo.';
       }
     }
 
@@ -15473,6 +15905,23 @@
     buildScorebarSnapshot: (name) => window.__sbPresetHelpers?.buildSavedPresetSnapshot(name) || { scope: 'scorebar', name, theme: state.theme },
     applyScorebarSnapshot: (p) => window.__sbPresetHelpers?.applySavedPresetSnapshot(p),
     setActiveWorkspace,
+    applyBuiltInTheme: (themeId) => {
+      const t = THEMES.find(x => x.id === themeId);
+      if (!t) return false;
+      const gm = getThemeGameMeta(t);
+      const gameBgMap = { tekken8: 't8', sf6: 'sf6', '2xko': '2xko', ffcotw: 'ffcotw', ssbu: 'ssbu', avatar: 'avatar', mk1: 'mk1', dbfz: 'dbfz', umvc3: 'umvc3', ggst: 'ggst' };
+      const bgVal = gameBgMap[gm.gameKey] || 't8';
+      const bgSel = $('preview-bg-select');
+      if (bgSel) { bgSel.value = bgVal; bgSel.dispatchEvent(new Event('change', { bubbles: true })); }
+      const gameSel = $('theme-game-filter');
+      if (gameSel && ['tekken8','sf6','2xko','ffcotw','ssbu','avatar','mk1','dbfz','umvc3','ggst','fgc'].includes(gm.gameKey)) {
+        gameSel.value = gm.gameKey;
+        gameSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      commitState(buildBuiltInThemeResetPatch(t), true);
+      return true;
+    },
+    isTournamentSynced: () => Boolean(trnState.snapshot || trnSyncStore?.data?.tournament?.name),
     getCurrentCats: () => ({ sb: currentCat, vs: vsDesignCat, bk: bkDesignCat, res: resDesignCat })
   };
 

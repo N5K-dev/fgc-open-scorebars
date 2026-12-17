@@ -93,15 +93,49 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const WEB_DIR = path.join(ROOT_DIR, 'app', 'web');
 const ASSETS_STATIC_DIR = path.join(ROOT_DIR, 'assets');
 
-export const APP_VERSION = '3.1.0';
+export const APP_VERSION = '3.1.5';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
 
 // Curated offline-ready bilingual highlights for installed versions (shown in Version & What's New modal)
 const RELEASE_HIGHLIGHTS = {
+  '3.1.5': {
+    title: {
+      en: 'Full Japanese UI, 15 New Presets, Parry.gg & Live Brackets Upgrade',
+      es: 'Interfaz en Japonés, 15 Nuevos Presets, Parry.gg y Brackets en Tiempo Real',
+      ja: '日本語UI完全対応・新プリセット15種・Parry.gg＆トーナメント表リアルタイム更新'
+    },
+    items: {
+      en: [
+        'Parry.gg fully unified with Start.gg & Challonge: Apply to OBS, Brackets/Pools/Standings/Roster without DEMO, deduplicated seeds, official logo/avatar caching, and _manage URL support.',
+        'Real-time Brackets & Roster sync: live match results and newly registered entrants update OBS automatically every 15s (zero-flicker background Auto 15s indicator) + sharper 100% text scale (up to 180%).',
+        'Full Japanese (日本語) localization across Control Panel, OBS Live Dock, tutorials & diagrams + new language dropdown selector.',
+        '15 new game scorebar presets (Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3 & Guilty Gear -Strive-) with Overlay Studio backdrops.',
+        'Universal long-name Auto-Fit across Scorebars (native, Smash & Custom), VS Splash, Results & Brackets + VS 1v1 Both-Characters Global framing (Zoom, Mirrored X, Y & Flip).',
+        'Simple/Full Mode toggle, 60s Quick Start wizard, and 17 UX/UI polish fixes (OBS Dock, mobile LAN remote, hotkeys & safety confirmations).'
+      ],
+      es: [
+        'Parry.gg unificado al 100 % con Start.gg y Challonge: Carga a OBS, Brackets/Grupos/Clasificación/Inscritos sin DEMO, seeds sin duplicar, logos/avatares cacheados y soporte de URLs _manage.',
+        'Brackets e Inscritos en tiempo real: resultados y nuevos inscritos se actualizan solos en OBS cada 15s sin parpadeos (píldora Auto 15s) + escala 100 % más grande y legible (tope 180 %).',
+        'Traducción completa al japonés (日本語) en Panel, OBS Live Dock, tutoriales y diagramas + nuevo desplegable de idiomas.',
+        '15 nuevos presets de scorebars (Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3 y Guilty Gear -Strive-) con sus fondos en Overlay Studio.',
+        'Auto-Fit automático de nombres largos en Marcadores (nativos, Smash y Custom), VS Splash, Resultados y Brackets + control global de Ambos Personajes en VS 1v1 (Zoom, Espejo X, Y y Voltear).',
+        'Modo Simple/Completo, asistente Inicio Rápido 60s y 17 mejoras UX/UI (OBS Dock, mando móvil LAN, atajos y confirmaciones de seguridad).'
+      ],
+      ja: [
+        'Parry.gg 連携を Start.gg・Challonge と完全統合：OBS反映、トーナメント表/プール/順位/参加者一覧のDEMO化解消、重複シード修正、公式ロゴ取得、_manage URL対応。',
+        'トーナメント表＆参加者一覧のリアルタイム更新：15秒ごとの裏同期（点滅なしの Auto 15s 表示）で試合結果や新規参加者をOBSへ自動反映＋標準文字サイズを1.3倍に拡大（最大180%）。',
+        'コントロールパネル・OBSライブドック・チュートリアル・図解の完全日本語化と、言語切替ドロップダウンを導入。',
+        '新作スコアバー15種（DBFZ / UMvC3 / GGST 各5種）とオーバーレイスタジオ用ゲーム背景を追加。',
+        '長いプレイヤー名の自動フィット（スコアバー・カスタム・VS・リザルト・トーナメント表）と、VS 1v1の両キャラ一括ズーム/X軸ミラー/Y位置調整を追加。',
+        'シンプル/フルモード切替、60秒クイックスタート、および17項目のUX/UI改善を実装。'
+      ]
+    }
+  },
   '3.1.0': {
     title: {
       en: 'OBS Live Dock, VS Splash Career & History, Parry.gg & Top 12 Teams',
-      es: 'OBS Live Dock, Palmarés e Historial VS, Parry.gg y Equipos Top 12'
+      es: 'OBS Live Dock, Palmarés e Historial VS, Parry.gg y Equipos Top 12',
+      ja: 'OBS ライブドック・VS画面 大会実績/対戦履歴・Parry.gg・Top 12 チーム対応'
     },
     items: {
       en: [
@@ -117,13 +151,21 @@ const RELEASE_HIGHLIGHTS = {
         'Resultados Top 8 / Top 12: soporte multi-personaje (2v2 / 3v3 KOF), banderas de fondo en tarjetas con control de opacidad y encuadre Top 12 sin recortes.',
         'Integración nativa sin dependencias con Parry.gg junto a Start.gg y Challonge.',
         'Exportación/importación compartible en Mis Presets (.fgcpreset.json / .fgcpack.json), bandera pirata/memes y resumen de novedades por versión.'
+      ],
+      ja: [
+        'カスタマイズ可能な OBS ライブドック (/dock.html) とライブ設定ツールを追加。大会キューのリアルタイム同期、登録プレイヤー一覧、@アカウント編集、地域旗に対応。',
+        'VS画面 Pro: Start.gg 公式大会ロゴ付きの大会実績、今大会の対戦履歴、デザイン自動連動スタイル、自由な2D移動、中央下部の大会ロゴ配置に対応。',
+        'Top 8 / Top 12 リザルト: マルチキャラチーム表示 (2v2 / KOF 3v3)、不透明度調整付きの国旗カード背景、見切れ防止の Top 12 フレーミングに対応。',
+        'Start.gg・Challonge に加え、ゼロ依存の Parry.gg 大会連携をネイティブ実装。',
+        'マイプリセットの共有エクスポート/インポート (.fgcpreset.json / .fgcpack.json)、海賊旗・ミーム旗、バージョン更新内容モーダルと日本語UIを追加。'
       ]
     }
   },
   '3.0.0': {
     title: {
       en: 'Overlay Studio, Live Piece Recoloring & Broadcast Suite v3.0',
-      es: 'Overlay Studio, Recoloreado en Vivo y Suite de Retransmisión v3.0'
+      es: 'Overlay Studio, Recoloreado en Vivo y Suite de Retransmisión v3.0',
+      ja: 'オーバーレイスタジオ・リアルタイムパーツ色変更＆配信スイート v3.0'
     },
     items: {
       en: [
@@ -135,6 +177,11 @@ const RELEASE_HIGHLIGHTS = {
         'FGC Overlay Studio: crea marcadores propios con piezas PNG/SVG, recoloreado reactivo en vivo, arrastre en grupo y guardado/restauración en 1 clic.',
         '93 marcadores calibrados para múltiples juegos, 48 pantallas VS, 38 diseños de Resultados y Brackets en vivo.',
         'Exportación/importación portátil .fgcpack.zip en 1 clic y script auto-exportador para Adobe Photoshop.'
+      ],
+      ja: [
+        'FGC オーバーレイスタジオ: PNG/SVGパーツでカスタムスコアバーを視覚的に作成。リアルタイム色変更、グループドラッグ、1クリック保存・復元に対応。',
+        '主要格闘ゲーム向け93種のスコアバー、48種のVS画面、38種のリザルトデザイン、ライブトーナメント表を搭載。',
+        '1クリックで共有できる .fgcpack.zip の書き出し/読み込みと Adobe Photoshop 自動書き出しスクリプトを同梱。'
       ]
     }
   }
@@ -1132,7 +1179,7 @@ export function migrateState(raw) {
     manualOverrides: (srcTop8.manualOverrides && typeof srcTop8.manualOverrides === 'object' && !Array.isArray(srcTop8.manualOverrides)) ? srcTop8.manualOverrides : {}
   };
   const srcBk = (src.brackets && typeof src.brackets === 'object') ? src.brackets : {};
-  const keepEmptyPools = srcBk.dataOrigin === 'local' || srcBk.dataOrigin === 'startgg' || srcBk.dataOrigin === 'challonge';
+  const keepEmptyPools = srcBk.dataOrigin === 'local' || srcBk.dataOrigin === 'startgg' || srcBk.dataOrigin === 'challonge' || srcBk.dataOrigin === 'parrygg';
   next.brackets = {
     ...structuredClone(DEFAULT_BRACKETS),
     ...srcBk,
@@ -3323,12 +3370,113 @@ const server = http.createServer(async (req, res) => {
       data: synced
     };
     // Mirror into tournamentSnapshots[provider] for backwards compatibility.
-    // CRITICAL: NEVER touch currentState, STATE_FILE, or broadcastState()!
     tournamentSnapshots[provider] = synced;
     saveTournamentSyncStore();
     broadcastTournamentSync();
     broadcastTournamentActive();
     refreshVsMatchHistoryOnSync(synced);
+
+    // Real-time OBS sync: if OBS Brackets or Results is ALREADY bound to THIS SAME live tournament,
+    // refresh matches, pools, standings & newly registered entrants in-place (preserving styles, no introNonce replay).
+    let liveObsChanged = false;
+    const lc = synced.lifecycle || {};
+    const stStatus = lc.standingsStatus || (synced.standings?.isCompleted ? 'final' : 'provisional');
+    const syncedSlug = String(synced.tournament?.slug || '').trim().toLowerCase();
+    const syncedEvId = String(synced.selectedEventId || '').trim();
+    const syncedEntCount = Number(synced.entrantsCount || (synced.entrants || []).length || 0);
+    const bkLinkedSlug = String(currentState.brackets?.linkedTournamentSlug || currentState.brackets?.logoTournamentSlug || '').trim().toLowerCase();
+    const bkLinkedEvId = String(currentState.brackets?.linkedEventId || '').trim();
+    const bkSameTourney = (!bkLinkedSlug || !syncedSlug || bkLinkedSlug === syncedSlug)
+      && (!bkLinkedEvId || !syncedEvId || bkLinkedEvId === syncedEvId);
+
+    if (currentState.brackets?.dataOrigin === provider && bkSameTourney) {
+      const curCut = Number(currentState.brackets.bracketCut || 8) || 8;
+      const slice = synced.bracket?.byCut?.[curCut] || synced.bracket?.byCut?.[String(curCut)] || synced.bracket?.byCut?.[8] || synced.bracket || {};
+      const top8Slots = synced.bracket?.byCut?.[8]?.slots || synced.bracket?.byCut?.['8']?.slots || slice.slots || synced.bracket?.slots || null;
+      const syncedPools = Array.isArray(synced.pools?.list) ? synced.pools.list : [];
+      const curPoolId = String(currentState.brackets.poolTreePoolId || '');
+      const keepPoolId = (curPoolId && syncedPools.some(p => String(p.id) === curPoolId))
+        ? curPoolId
+        : (synced.pools?.poolTreePoolId || syncedPools[0]?.id || '');
+      const keepPoolObj = syncedPools.find(p => String(p.id) === String(keepPoolId)) || syncedPools[0] || null;
+      const keepPoolTree = (keepPoolId && synced.pools?.treesByPoolId?.[keepPoolId]) || synced.pools?.poolTreeData || null;
+      const prevSub = String(currentState.brackets.subtitle || '');
+      const nextSub = /\b\d+\s+ENTRANTS\b/i.test(prevSub)
+        ? prevSub.replace(/\b\d+\s+ENTRANTS\b/i, `${syncedEntCount} ENTRANTS`)
+        : prevSub;
+
+      currentState.brackets = {
+        ...currentState.brackets,
+        linkedTournamentSlug: syncedSlug || currentState.brackets.linkedTournamentSlug || '',
+        linkedEventId: syncedEvId || currentState.brackets.linkedEventId || '',
+        bracketPhaseId: String(slice.selectedPhaseId || slice.phaseId || currentState.brackets.bracketPhaseId || ''),
+        bracketPhaseName: slice.selectedPhaseName || slice.phaseName || currentState.brackets.bracketPhaseName || '',
+        bracketTree: slice.bracketTree || currentState.brackets.bracketTree || null,
+        availablePhases: Array.isArray(synced.phases) ? synced.phases : (currentState.brackets.availablePhases || []),
+        pools: syncedPools,
+        poolsPhaseId: String(synced.pools?.selectedPhaseId || synced.pools?.phaseId || currentState.brackets.poolsPhaseId || ''),
+        poolTreePoolId: syncedPools.length ? String(keepPoolId) : '',
+        poolTreeTitle: syncedPools.length
+          ? (keepPoolObj ? `${keepPoolObj.name} — ${keepPoolObj.subtitle || synced.pools?.selectedPhaseName || 'POOLS'}` : (synced.pools?.poolTreeTitle || ''))
+          : '',
+        poolTreeData: syncedPools.length ? keepPoolTree : null,
+        top16Rows: Array.isArray(synced.standings?.rows) ? synced.standings.rows : [],
+        standingsStatus: stStatus,
+        entrants: Array.isArray(synced.entrants) ? synced.entrants : [],
+        entrantsCount: syncedEntCount,
+        ...(nextSub !== prevSub ? { subtitle: nextSub } : {}),
+        lifecycleState: lc.state || currentState.brackets.lifecycleState || ''
+      };
+      if (top8Slots) {
+        currentState.top8 = {
+          ...(currentState.top8 || {}),
+          sourceSlots: top8Slots,
+          lastBracketSyncAt: Number(synced.syncedAt || Date.now())
+        };
+      }
+      liveObsChanged = true;
+    }
+    const resLinkedSlug = String(currentState.results?.logoTournamentSlug || '').trim().toLowerCase();
+    const resLinkedName = String(currentState.results?.linkedTournament || '').trim().toLowerCase();
+    const syncedTName = String(synced.tournament?.name || '').trim().toLowerCase();
+    const resSameTourney = (!resLinkedSlug || !syncedSlug || resLinkedSlug === syncedSlug)
+      && (!resLinkedName || !syncedTName || resLinkedName === syncedTName);
+
+    if (currentState.results?.linkedProvider === provider && resSameTourney && Array.isArray(synced.standings?.rows) && synced.standings.rows.length) {
+      const prevByName = new Map(
+        (currentState.results.placements || [])
+          .filter(p => p?.name)
+          .map(p => [String(p.name).trim().toLowerCase(), p])
+      );
+      const nextPlacements = synced.standings.rows.slice(0, 12).map((row, idx) => {
+        const prev = prevByName.get(String(row.name || '').trim().toLowerCase()) || null;
+        return {
+          ...(prev || {}),
+          place: row.place || (idx + 1),
+          name: row.name,
+          sponsor: row.sponsor ?? prev?.sponsor ?? '',
+          flag: row.flag || prev?.flag || '',
+          region: row.region || prev?.region || '',
+          avatar: row.avatar || prev?.avatar || '',
+          handle: row.handle || prev?.handle || '',
+          seed: row.seed ?? prev?.seed ?? null
+        };
+      });
+      currentState.results = {
+        ...currentState.results,
+        entrantsCount: String(syncedEntCount || currentState.results.entrantsCount || ''),
+        tournamentStatus: synced.standings?.isCompleted ? 'completed' : 'live',
+        standingsStatus: stStatus,
+        lastSyncAt: Number(synced.syncedAt || Date.now()),
+        placements: nextPlacements
+      };
+      liveObsChanged = true;
+    }
+    if (liveObsChanged) {
+      currentState.lastEvent = { type: 'tournament-live-refresh', provider, ts: Date.now() };
+      scheduleStatePersist();
+      broadcastState();
+    }
   };
 
   if (pathname === '/api/tournament/sync' && req.method === 'GET') {
@@ -3378,6 +3526,7 @@ const server = http.createServer(async (req, res) => {
         const safePrevData = sameTourney ? prevForSameProv : null;
         if (!sameTourney) clearSeedCache();
 
+        const isBackground = Boolean(body.background);
         if (rawUrl) {
           if (targetProv === 'challonge') integrationsCfg.challongeUrl = rawUrl;
           else if (targetProv === 'parrygg') integrationsCfg.parryggUrl = rawUrl;
@@ -3386,20 +3535,31 @@ const server = http.createServer(async (req, res) => {
         }
         if (body.token && body.token !== '__KEEP__') sessionTokens[targetProv] = token;
 
-        // Broadcast transient 'syncing' status to all open control panels (preserving previous data only if same tournament!)
-        tournamentSyncStore = {
-          version: 1,
-          syncMeta: {
-            ...prevMeta,
-            provider: targetProv,
-            status: 'syncing',
-            syncing: true,
-            lastAttemptAt: attemptTs,
-            error: ''
-          },
-          data: safePrevData
-        };
-        broadcastTournamentSync();
+        // Avoid flashing red error loops on silent background 15s polling if token isn't loaded yet
+        if (isBackground && !token && (targetProv === 'startgg' || targetProv === 'challonge')) {
+          return {
+            ok: false,
+            authRequired: true,
+            error: `Missing ${targetProv} API token. Enter your token in the Tournaments tab.`
+          };
+        }
+
+        // Broadcast transient 'syncing' status ONLY for explicit manual syncs (never flicker the bar on silent 15s background polling!)
+        if (!isBackground) {
+          tournamentSyncStore = {
+            version: 1,
+            syncMeta: {
+              ...prevMeta,
+              provider: targetProv,
+              status: 'syncing',
+              syncing: true,
+              lastAttemptAt: attemptTs,
+              error: ''
+            },
+            data: safePrevData
+          };
+          broadcastTournamentSync();
+        }
 
         try {
           let syncedRaw;
@@ -3452,6 +3612,11 @@ const server = http.createServer(async (req, res) => {
           if (myGen !== syncGeneration) {
             return { ok: false, aborted: true, error: 'Sync cancelled.' };
           }
+          const errMsg = String(err?.message || `${targetProv} synchronization failed.`);
+          const isAuthErr = /api token|api key|unauthorized|401/i.test(errMsg);
+          if (isBackground && isAuthErr) {
+            return { ok: false, authRequired: true, error: errMsg };
+          }
           // Preserve last successful snapshot & lastSyncAt on failure!
           tournamentSyncStore = {
             version: 1,
@@ -3462,14 +3627,14 @@ const server = http.createServer(async (req, res) => {
               syncing: false,
               lastAttemptAt: attemptTs,
               lastSyncAt: prevMeta.lastSyncAt || (prevData?.syncedAt || null),
-              error: String(err?.message || `${targetProv} synchronization failed.`),
+              error: errMsg,
               warnings: Array.isArray(prevMeta.warnings) ? prevMeta.warnings : []
             },
             data: prevData
           };
           saveTournamentSyncStore();
           broadcastTournamentSync();
-          return { ok: false, error: tournamentSyncStore.syncMeta.error, ...tournamentSyncStore };
+          return { ok: false, authRequired: isAuthErr, error: tournamentSyncStore.syncMeta.error, ...tournamentSyncStore };
         }
       };
 
@@ -3897,7 +4062,10 @@ const server = http.createServer(async (req, res) => {
         let pSnap = getProviderSnap('parrygg');
         const url = String(body.url || integrationsCfg.parryggUrl || pSnap?.tournament?.slug || '').trim();
         if (!url) throw new Error('Connect a Parry.gg tournament first in the Tournaments tab.');
-        if (!pSnap || requestedPhaseId || body.forceRefresh) {
+        const effCut = cut === 'all' ? 64 : normalizeBracketCut(cut);
+        const existingSlice = pSnap?.bracket?.byCut?.[effCut] || pSnap?.bracket?.byCut?.[String(effCut)] || pSnap?.bracket || null;
+        const needResync = !pSnap || body.forceRefresh || (requestedPhaseId && String(existingSlice?.selectedPhaseId || existingSlice?.phaseId || '') !== requestedPhaseId);
+        if (needResync) {
           pSnap = await attachCachedTournamentLogo(await syncParryggTournament({
             url,
             apiKey: getAuthToken('parrygg', body.token),
@@ -3906,19 +4074,24 @@ const server = http.createServer(async (req, res) => {
           }));
           tournamentSnapshots.parrygg = pSnap;
         }
+        const chosenSlice = (!requestedPhaseId && (pSnap.bracket?.byCut?.[effCut] || pSnap.bracket?.byCut?.[String(effCut)])) || pSnap.bracket || {};
         out = {
           provider: 'parrygg',
           tournamentName: pSnap.tournament?.name || '',
           eventName: pSnap.selectedEventName || '',
+          entrantsCount: pSnap.entrantsCount || (pSnap.entrants || []).length || 0,
           logoUrl: pSnap.tournament?.cachedLogoUrl || pSnap.tournament?.logoUrl || '',
-          phaseId: pSnap.bracket?.phaseId || null,
-          phaseName: pSnap.bracket?.phaseName || 'Main Bracket',
+          selectedPhaseId: chosenSlice.selectedPhaseId || chosenSlice.phaseId || null,
+          selectedPhaseName: chosenSlice.selectedPhaseName || chosenSlice.phaseName || 'Main Bracket',
+          phaseId: chosenSlice.selectedPhaseId || chosenSlice.phaseId || null,
+          phaseName: chosenSlice.selectedPhaseName || chosenSlice.phaseName || 'Main Bracket',
           phases: pSnap.phases || [],
-          bracketType: pSnap.bracket?.bracketType || 'DOUBLE_ELIMINATION',
-          format: pSnap.bracket?.format || null,
-          slots: pSnap.bracket?.slots || {},
-          hasReset: Boolean(pSnap.bracket?.hasReset),
-          bracketTree: pSnap.bracket?.bracketTree || null
+          bracketType: chosenSlice.bracketType || 'DOUBLE_ELIMINATION',
+          format: chosenSlice.format || null,
+          slots: chosenSlice.slots || pSnap.bracket?.slots || {},
+          hasReset: Boolean(chosenSlice.hasReset),
+          bracketTree: chosenSlice.bracketTree || null,
+          lifecycle: pSnap.lifecycle || null
         };
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
@@ -4023,12 +4196,17 @@ const server = http.createServer(async (req, res) => {
         result = {
           provider: 'parrygg',
           available: Boolean(pSnap.pools?.available),
-          phaseId: pSnap.pools?.phaseId || null,
-          phaseName: pSnap.pools?.phaseName || 'Pools',
+          hasGroups: Boolean(pSnap.pools?.hasGroups),
+          selectedPhaseId: pSnap.pools?.selectedPhaseId || pSnap.pools?.phaseId || '',
+          selectedPhaseName: pSnap.pools?.selectedPhaseName || pSnap.pools?.phaseName || 'Pools',
+          phaseId: pSnap.pools?.selectedPhaseId || pSnap.pools?.phaseId || null,
+          phaseName: pSnap.pools?.selectedPhaseName || pSnap.pools?.phaseName || 'Pools',
+          phases: pSnap.phases || [],
           pools: pSnap.pools?.list || [],
           poolTreePoolId: pSnap.pools?.poolTreePoolId || null,
           poolTreeTitle: pSnap.pools?.poolTreeTitle || '',
           poolTreeData: pSnap.pools?.poolTreeData || null,
+          treesByPoolId: pSnap.pools?.treesByPoolId || {},
           top16Rows: pSnap.standings?.rows || []
         };
       } else {
@@ -4224,16 +4402,28 @@ const server = http.createServer(async (req, res) => {
           poolTreeData: ch.poolTreeData
         };
       } else if (provider === 'parrygg') {
-        const url = String(body.url || integrationsCfg.parryggUrl || provSnap?.tournament?.slug || '').trim();
-        if (!url) throw new Error('Connect a Parry.gg tournament first.');
-        const pSnap = await syncParryggTournament({ url, apiKey: getAuthToken('parrygg', body.token), eventId: body.eventId || provSnap?.selectedEventId || null, selectedPoolId: poolId });
-        tournamentSnapshots.parrygg = pSnap;
-        result = {
-          provider: 'parrygg',
-          poolTreePoolId: pSnap.pools?.poolTreePoolId || poolId,
-          poolTreeTitle: pSnap.pools?.poolTreeTitle || '',
-          poolTreeData: pSnap.pools?.poolTreeData || null
-        };
+        const cachedTree = !body.forceRefresh && poolId ? provSnap?.pools?.treesByPoolId?.[String(poolId)] : null;
+        if (cachedTree) {
+          const cachedPool = (provSnap.pools?.list || []).find(p => String(p.id) === String(poolId)) || null;
+          result = {
+            provider: 'parrygg',
+            poolTreePoolId: String(poolId),
+            poolTreeTitle: cachedPool ? `${cachedPool.name} — ${cachedPool.subtitle || provSnap.pools?.selectedPhaseName || 'POOLS'}` : (provSnap.pools?.poolTreeTitle || ''),
+            poolTreeData: cachedTree,
+            ...(cachedPool ? { pool: cachedPool } : {})
+          };
+        } else {
+          const url = String(body.url || integrationsCfg.parryggUrl || provSnap?.tournament?.slug || '').trim();
+          if (!url) throw new Error('Connect a Parry.gg tournament first.');
+          const pSnap = await syncParryggTournament({ url, apiKey: getAuthToken('parrygg', body.token), eventId: body.eventId || provSnap?.selectedEventId || null, selectedPoolId: poolId });
+          tournamentSnapshots.parrygg = pSnap;
+          result = {
+            provider: 'parrygg',
+            poolTreePoolId: pSnap.pools?.poolTreePoolId || poolId,
+            poolTreeTitle: pSnap.pools?.poolTreeTitle || '',
+            poolTreeData: pSnap.pools?.poolTreeData || null
+          };
+        }
       } else {
         throw new Error(`Unsupported provider: ${provider}`);
       }
@@ -4413,7 +4603,7 @@ const server = http.createServer(async (req, res) => {
       const rawUrl = String(urlObj.searchParams.get('url') || '').trim();
       if (!rawUrl || !/^https:\/\//i.test(rawUrl)) return sendJson(res, 400, { error: 'Invalid logo URL' });
       const u = new URL(rawUrl);
-      const allowedHost = /(^|\.)(start\.gg|smash\.gg|parry\.gg|challonge\.com|cloudinary\.com)$/i.test(u.hostname);
+      const allowedHost = /(^|\.)(start\.gg|smash\.gg|parry\.gg|parrygg\.b-cdn\.net|challonge\.com|cloudinary\.com)$/i.test(u.hostname);
       if (!allowedHost) return sendJson(res, 403, { error: 'Logo host not allowed' });
 
       const cacheDir = path.join(DATA_DIR, 'cache', 'event-logos');
@@ -4443,7 +4633,7 @@ const server = http.createServer(async (req, res) => {
       const ct = String(r.headers.get('content-type') || 'image/png').split(';')[0].trim();
       if (!/^image\//i.test(ct)) return sendJson(res, 415, { error: 'Not an image' });
       const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > 2 * 1024 * 1024) return sendJson(res, 413, { error: 'Image too large' });
+      if (buf.length > 10 * 1024 * 1024) return sendJson(res, 413, { error: 'Image too large' });
       fs.writeFileSync(binPath, buf);
       fs.writeFileSync(metaPath, JSON.stringify({ ct, url: rawUrl, ts: Date.now() }));
       res.writeHead(200, {
@@ -4946,7 +5136,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/avatar-proxy' && req.method === 'GET') {
     try {
       const rawUrl = urlObj.searchParams.get('url') || '';
-      const allowedHosts = ['images.start.gg', 'www.start.gg', 'start.gg', 'images.smash.gg', 'challonge.com', 'assets.challonge.com', 'secure.gravatar.com', 's3.amazonaws.com'];
+      const allowedHosts = ['images.start.gg', 'www.start.gg', 'start.gg', 'images.smash.gg', 'challonge.com', 'assets.challonge.com', 'secure.gravatar.com', 's3.amazonaws.com', 'parry.gg', 'parrygg.b-cdn.net'];
       const isAllowedProxyUrl = (uStr) => {
         try {
           const u = new URL(uStr);
@@ -5909,6 +6099,26 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: err?.message || 'Publish Team Battle failed' });
     }
+  }
+
+  // --- API: Auto-discover installed UI & Tutorial locales (app/web/js/panel/locales/*.js) ---
+  if (pathname === '/api/locales' && req.method === 'GET') {
+    const locDir = path.join(WEB_DIR, 'js', 'panel', 'locales');
+    const locales = [];
+    const tutorials = [];
+    try {
+      if (fs.existsSync(locDir)) {
+        for (const ent of fs.readdirSync(locDir, { withFileTypes: true })) {
+          if (!ent.isFile() || !/^[a-z0-9._-]+\.js$/i.test(ent.name)) continue;
+          if (/^tutorial-/i.test(ent.name)) {
+            tutorials.push({ code: ent.name.replace(/^tutorial-/i, '').replace(/\.js$/i, ''), script: `js/panel/locales/${ent.name}` });
+          } else {
+            locales.push({ code: ent.name.replace(/\.js$/i, ''), script: `js/panel/locales/${ent.name}` });
+          }
+        }
+      }
+    } catch {}
+    return sendJson(res, 200, { locales, tutorials });
   }
 
   // --- API: Server Info (URLs, LAN IPs, live session counts & capacity, app version) ---

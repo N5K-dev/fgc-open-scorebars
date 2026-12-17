@@ -2601,6 +2601,7 @@
 <script src="js/core/top8-engine.js"></script>
 <script src="js/core/team-battle-vs-engine.js"></script>
 <script src="js/core/custom-fonts.js"></script>
+<script src="js/core/text-autofit.js"></script>
 <script src="js/core/audio-engine.js"></script>
 <script>
 (() => {
@@ -2650,6 +2651,7 @@
   let historyDb = [];
   let lastIntroNonce = 0;
   let lastImgSrc = { p1Char: '', p2Char: '', p1Av: '', p2Av: '' };
+  const failedCharUrls = new Set();
 
   if (isPreview) document.body.classList.add('preview-mode', 'interactive-edit');
   if (isExport) document.body.classList.add('export-mode');
@@ -2890,7 +2892,7 @@
     const chKey = `${side}Char`;
     if (lastImgSrc[chKey] !== charUrl) {
       lastImgSrc[chKey] = charUrl;
-      if (charUrl) {
+      if (charUrl && !failedCharUrls.has(charUrl)) {
         charImg.classList.add('loading');
         const markLoaded = () => {
           charImg.classList.remove('loading');
@@ -2900,9 +2902,9 @@
         };
         charImg.onload = markLoaded;
         charImg.onerror = () => {
+          failedCharUrls.add(charUrl);
           charImg.classList.remove('loading', 'loaded');
           document.documentElement.style.setProperty(`--${side}-auto-x`, '0px');
-          if (lastImgSrc[chKey] === charUrl) lastImgSrc[chKey] = '';
           applyAvatarVisibility();
         };
         charImg.src = charUrl;
@@ -3722,6 +3724,13 @@
 
     rescalePreview();
 
+    window.FGC_TEXT_AUTOFIT?.scheduleFit('vs', () => [
+      { selector: '#vs-stage .vs-player-name', minRatio: 0.52, minPxFloor: 20, minScaleX: 0.72 },
+      { selector: '#vs-stage .mu-foot-name', minRatio: 0.62, minPxFloor: 13, minScaleX: 0.74 },
+      { selector: '#vs-stage .plm-tourney', minRatio: 0.74, minPxFloor: 10, minScaleX: 0.80 },
+      { selector: '#vs-stage .mh-opp', minRatio: 0.72, minPxFloor: 10, minScaleX: 0.78 }
+    ]);
+
     const wasBooting = stage.classList.contains('is-booting');
     if (wasBooting) {
       // Flush final styles before revealing so zero yellow/default frame or CSS transition ever flashes!
@@ -3806,7 +3815,7 @@
       const effX = gX + Number(pos.x || 0);
       const effY = gY + Number(pos.y || 0);
       const effSc = gScale * (Math.max(40, Math.min(350, Number(pos.scale ?? 100))) / 100);
-      img.style.transformOrigin = '50% 130px';
+      img.style.transformOrigin = '50% 24px';
       img.style.transform = `translate(${effX}px, ${effY}px) scale(${effSc.toFixed(3)}) scaleX(${pos.flip ? -1 : 1})`;
     };
     const highlightMuHalf = (key) => {

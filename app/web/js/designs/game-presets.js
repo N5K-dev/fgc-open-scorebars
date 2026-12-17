@@ -179,6 +179,81 @@
         'Peacemaker', 'Quan Chi', 'Raiden', 'Rain', 'Reiko', 'Reptile', 'Scorpion', 'Sektor',
         'Shang Tsung', 'Sindel', 'Smoke', 'Sub-Zero', 'T-1000', 'Takeda Takahashi', 'Tanya'
       ]
+    },
+    dbfz: {
+      id: 'dbfz',
+      assetGameId: 'dbfz',
+      name: 'Dragon Ball FighterZ',
+      shortName: 'DBFZ',
+      previewBg: 'dbfz',
+      defaultFormat: 'FT3',
+      hudType: 'dbfz-hud',
+      supportsPartner: false,
+      supportsSecondaryChar: false,
+      supportsStockIcon: false,
+      supportsVariant: false,
+      supportsStage: false,
+      variantLabel: '',
+      variantOptions: [],
+      fallbackChars: [
+        'Android 16', 'Android 17', 'Android 18', 'Android 21', 'Android 21 (Lab Coat)',
+        'Bardock', 'Beerus', 'Broly', 'Broly (DBS)', 'Captain Ginyu', 'Cell', 'Cooler',
+        'Frieza', 'Gogeta (SS4)', 'Gogeta (SSGSS)', 'Gohan (Adult)', 'Gohan (Teen)',
+        'Goku', 'Goku (GT)', 'Goku (Super Saiyan)', 'Goku (SSGSS)', 'Goku (Ultra Instinct)',
+        'Goku Black', 'Gotenks', 'Hit', 'Janemba', 'Jiren', 'Kefla', 'Kid Buu', 'Krillin',
+        'Majin Buu', 'Master Roshi', 'Nappa', 'Piccolo', 'Super Baby 2', 'Tien', 'Trunks',
+        'Vegeta', 'Vegeta (Super Saiyan)', 'Vegeta (SSGSS)', 'Vegito (SSGSS)', 'Videl',
+        'Yamcha', 'Zamasu (Fused)'
+      ]
+    },
+    umvc3: {
+      id: 'umvc3',
+      assetGameId: 'umvc3',
+      name: 'Ultimate Marvel vs. Capcom 3',
+      shortName: 'UMvC3',
+      previewBg: 'umvc3',
+      defaultFormat: 'FT3',
+      hudType: 'umvc3-hud',
+      supportsPartner: false,
+      supportsSecondaryChar: false,
+      supportsStockIcon: false,
+      supportsVariant: false,
+      supportsStage: false,
+      variantLabel: '',
+      variantOptions: [],
+      fallbackChars: [
+        'Akuma', 'Amaterasu', 'Arthur', 'C. Viper', 'Captain America', 'Chris', 'Chun-Li',
+        'Dante', 'Deadpool', 'Doctor Doom', 'Doctor Strange', 'Dormammu', 'Felicia',
+        'Firebrand', 'Frank West', 'Ghost Rider', 'Haggar', 'Hawkeye', 'Hsien-Ko', 'Hulk',
+        'Iron Fist', 'Iron Man', 'Jill', 'M.O.D.O.K.', 'Magneto', 'Morrigan', 'Nemesis',
+        'Nova', 'Phoenix', 'Phoenix Wright', 'Rocket Raccoon', 'Ryu', 'Sentinel', 'She-Hulk',
+        'Shuma-Gorath', 'Spencer', 'Spider-Man', 'Storm', 'Strider Hiryu', 'Super-Skrull',
+        'Taskmaster', 'Thor', 'Trish', 'Tron', 'Vergil', 'Viewtiful Joe', 'Wesker',
+        'Wolverine', 'X-23', 'Zero'
+      ]
+    },
+    ggst: {
+      id: 'ggst',
+      assetGameId: 'ggst',
+      name: 'Guilty Gear -STRIVE-',
+      shortName: 'GGST',
+      previewBg: 'ggst',
+      defaultFormat: 'FT3',
+      hudType: 'ggst-hud',
+      supportsPartner: false,
+      supportsSecondaryChar: false,
+      supportsStockIcon: false,
+      supportsVariant: false,
+      supportsStage: false,
+      variantLabel: '',
+      variantOptions: [],
+      fallbackChars: [
+        'A.B.A', 'Anji Mito', 'Asuka R#', 'Axl Low', 'Baiken', 'Bedman?', 'Bridget',
+        'Chipp Zanuff', 'Elphelt Valentine', 'Faust', 'Giovanna', 'Goldlewis Dickinson',
+        'Happy Chaos', 'I-No', 'Jack-O\'', 'Johnny', 'Ky Kiske', 'Leo Whitefang', 'Lucy',
+        'May', 'Millia Rage', 'Nagoriyuki', 'Potemkin', 'Queen Dizzy', 'Ramlethal Valentine',
+        'Sin Kiske', 'Slayer', 'Sol Badguy', 'Testament', 'Unika', 'Venom', 'Zato-1'
+      ]
     }
   };
 
@@ -1503,6 +1578,576 @@
         hudKind: 't8'
       },
       desc: 'European major Tekken 8 broadcast HUD: smoked translucent navy fade wings, acid-volt hexagonal score badges, silver round-orb bridges framing all 3 orbs & yellow-trimmed center trapezoid.'
+    },
+
+    /* =========================================================================
+       DRAGON BALL FIGHTERZ — 5 ARCHITECTURALLY UNIQUE BESPOKE PRESETS
+       Calibrated 1:1 to DBFZ parallel top safe-strip (y=2..41) & above-gauge
+       center plaque (y=0..24) — 0px overlap on portraits, 3x HP bars & 299 timer!
+       ========================================================================= */
+    {
+      id: 'dbfz-ki-blade',
+      name: '★ DBFZ Ki Aura Blade',
+      cat: 'dbfz',
+      gameProfile: 'dbfz',
+      gameTag: 'DBFZ',
+      is2v2: false,
+      layout: 'Ki Blade',
+      colors: ['#0ea5e9', '#0b1c48', '#facc15'],
+      cfg: {
+        gameProfile: 'dbfz',
+        dbfzStyle: 'kiblade',
+        layout: 'dbfz-hud',
+        scorePos: 'inner',
+        flagStyle: 'blade-twt',
+        centerStyle: 'trapezoid',
+        outerBlade: 'on',
+        slant: 22,
+        font: 'Chakra Petch',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'blade', fs: 'blade', cs: 'trap', edge: true, dbfzStyle: 'kiblade',
+        bg1: 'linear-gradient(90deg, #06215c 0%, #0d47a1 52%, #071940 100%)',
+        bg2: 'linear-gradient(270deg, #06215c 0%, #0d47a1 52%, #071940 100%)',
+        p1: '#38bdf8', p2: '#facc15',
+        sc1: 'linear-gradient(135deg, #38bdf8, #0369a1)',
+        sc2: 'linear-gradient(135deg, #fbbf24, #d97706)',
+        sct: '#041222', sct2: '#1a0e02',
+        cbg: 'linear-gradient(180deg, #0b1c48, #050c20)',
+        cborder: '#38bdf8', ct: '#ffffff', tx: '#ffffff',
+        sp1: '#fde047', sp2: '#7dd3fc',
+        glow1: 'rgba(56,189,248,0.48)', glow2: 'rgba(250,204,21,0.42)',
+        hudKind: 'dbfz'
+      },
+      desc: 'Authentic DBFZ community & World Tour parallel-slanted electric Ki-aura blades in deep cobalt steel with chrome bevel frames & razor italic typography.'
+    },
+    {
+      id: 'dbfz-halftone-clash',
+      name: '★ DBFZ Z-Fighter Halftone',
+      cat: 'dbfz',
+      gameProfile: 'dbfz',
+      gameTag: 'DBFZ',
+      is2v2: false,
+      layout: 'Manga Dots',
+      colors: ['#f97316', '#0ea5e9', '#ffffff'],
+      cfg: {
+        gameProfile: 'dbfz',
+        dbfzStyle: 'halftone',
+        layout: 'dbfz-hud',
+        scorePos: 'inner',
+        flagStyle: 'classic',
+        centerStyle: 'flat',
+        outerBlade: 'off',
+        slant: 24,
+        font: 'Russo One',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'diag', fs: 'classic', cs: 'flat', edge: false, dbfzStyle: 'halftone',
+        bg1: 'linear-gradient(90deg, #ea580c 0%, #f97316 55%, #c2410c 100%)',
+        bg2: 'linear-gradient(270deg, #0284c7 0%, #38bdf8 55%, #0369a1 100%)',
+        p1: '#fb923c', p2: '#38bdf8',
+        sc1: 'linear-gradient(135deg, #7c2d12, #431407)',
+        sc2: 'linear-gradient(135deg, #1e3a8a, #0f172a)',
+        sct: '#ffffff', sct2: '#ffffff',
+        cbg: 'linear-gradient(180deg, #111827, #05070e)',
+        cborder: '#f8fafc', ct: '#ffffff', tx: '#ffffff',
+        sp1: '#fef08a', sp2: '#e0f2fe',
+        glow1: 'rgba(249,115,22,0.45)', glow2: 'rgba(56,189,248,0.45)',
+        hudKind: 'dbfz'
+      },
+      desc: 'Iconic Goku Gi Orange vs. Vegeta Super Saiyan Cyan Ben-Day manga halftone blades with crisp white/black double ink outlines & chevron-cut dark score pods.'
+    },
+    {
+      id: 'dbfz-dragon-balls',
+      name: '★ DBFZ Shenron 4-Star Orbs',
+      cat: 'dbfz',
+      gameProfile: 'dbfz',
+      gameTag: 'DBFZ',
+      is2v2: false,
+      layout: 'Dragon Orbs',
+      colors: ['#f59e0b', '#071b14', '#10b981'],
+      cfg: {
+        gameProfile: 'dbfz',
+        dbfzStyle: 'shenron',
+        layout: 'dbfz-hud',
+        scorePos: 'inner',
+        flagStyle: 'bezel',
+        centerStyle: 'pill',
+        outerBlade: 'off',
+        slant: 18,
+        font: 'Oswald',
+        italic: false
+      },
+      pv: {
+        lay: 'blade', sh: 'oct', fs: 'bezel', cs: 'pill', edge: false, dbfzStyle: 'shenron',
+        bg1: 'linear-gradient(90deg, #062118 0%, #0d3325 60%, #051610 100%)',
+        bg2: 'linear-gradient(270deg, #062118 0%, #0d3325 60%, #051610 100%)',
+        p1: '#f59e0b', p2: '#10b981',
+        sc1: 'radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 45%, #c2410c 100%)',
+        sc2: 'radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 45%, #c2410c 100%)',
+        sct: '#3b0704', sct2: '#3b0704',
+        cbg: 'linear-gradient(180deg, #1b1506, #090702)',
+        cborder: '#fbbf24', ct: '#fef08a', tx: '#f8fafc',
+        sp1: '#fde047', sp2: '#6ee7b7',
+        glow1: 'rgba(245,158,11,0.5)', glow2: 'rgba(16,185,129,0.45)',
+        hudKind: 'dbfz'
+      },
+      desc: 'Sacred Eternal Dragon emerald-scale wings gilded in Shenron gold, crowned with 3D glossy amber crystal Dragon Ball score orbs & crimson star highlights.'
+    },
+    {
+      id: 'dbfz-scouter-hud',
+      name: '★ DBFZ Saiyan Scouter HUD',
+      cat: 'dbfz',
+      gameProfile: 'dbfz',
+      gameTag: 'DBFZ',
+      is2v2: false,
+      layout: 'Scouter Visor',
+      colors: ['#22c55e', '#041a0d', '#ef4444'],
+      cfg: {
+        gameProfile: 'dbfz',
+        dbfzStyle: 'scouter',
+        layout: 'dbfz-hud',
+        scorePos: 'inner',
+        flagStyle: 'classic',
+        centerStyle: 'flat',
+        outerBlade: 'off',
+        slant: 0,
+        font: 'Orbitron',
+        italic: false
+      },
+      pv: {
+        lay: 'blade', sh: 'flat', fs: 'classic', cs: 'flat', edge: false, dbfzStyle: 'scouter',
+        bg1: 'linear-gradient(90deg, rgba(6,40,18,0.86), rgba(4,24,12,0.80))',
+        bg2: 'linear-gradient(270deg, rgba(52,8,14,0.86), rgba(28,4,8,0.80))',
+        p1: '#22c55e', p2: '#ef4444',
+        sc1: 'rgba(6,32,16,0.94)',
+        sc2: 'rgba(42,6,12,0.94)',
+        sct: '#4ade80', sct2: '#f87171',
+        cbg: 'rgba(8,18,12,0.88)',
+        cborder: '#4ade80', ct: '#bbf7d0', tx: '#dcfce7',
+        sp1: '#4ade80', sp2: '#fca5a5',
+        glow1: 'rgba(34,197,94,0.45)', glow2: 'rgba(239,68,68,0.45)',
+        hudKind: 'dbfz'
+      },
+      desc: 'Translucent emerald vs. crimson Saiyan Scouter visor telemetry: fine CRT scanlines, SVG targeting reticles, power-level tick rulers & digital LED score counters.'
+    },
+    {
+      id: 'dbfz-ultra-instinct',
+      name: '★ DBFZ Ultra Instinct Silver',
+      cat: 'dbfz',
+      gameProfile: 'dbfz',
+      gameTag: 'DBFZ',
+      is2v2: false,
+      layout: 'UI Prismatic',
+      colors: ['#e2e8f0', '#38bdf8', '#a855f7'],
+      cfg: {
+        gameProfile: 'dbfz',
+        dbfzStyle: 'ultrainstinct',
+        layout: 'dbfz-hud',
+        scorePos: 'inner',
+        flagStyle: 'fade-blend',
+        centerStyle: 'pill',
+        outerBlade: 'on',
+        slant: 20,
+        font: 'Exo 2',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'blade', fs: 'fade', cs: 'pill', edge: true, isLight: true, dbfzStyle: 'ultrainstinct',
+        bg1: 'linear-gradient(180deg, rgba(248,250,252,0.94) 0%, rgba(203,213,225,0.92) 100%)',
+        bg2: 'linear-gradient(180deg, rgba(248,250,252,0.94) 0%, rgba(203,213,225,0.92) 100%)',
+        p1: '#38bdf8', p2: '#a855f7',
+        sc1: 'linear-gradient(135deg, #0f172a, #1e1b4b)',
+        sc2: 'linear-gradient(135deg, #0f172a, #3b0764)',
+        sct: '#e0f2fe', sct2: '#f3e8ff',
+        cbg: 'linear-gradient(180deg, #0f172a, #020617)',
+        cborder: '#7dd3fc', ct: '#f8fafc', tx: '#0f172a',
+        sp1: '#0284c7', sp2: '#7e22ce',
+        glow1: 'rgba(56,189,248,0.52)', glow2: 'rgba(168,85,247,0.52)',
+        hudKind: 'dbfz'
+      },
+      desc: 'Radiant Ultra Instinct pearlescent silver-white wings with prismatic cyan-violet heat-shimmer aura, jet-black typography & cosmic obsidian score prisms.'
+    },
+
+    /* =========================================================================
+       ULTIMATE MARVEL VS. CAPCOM 3 — 5 ARCHITECTURALLY UNIQUE BESPOKE PRESETS
+       Calibrated 1:1 to UMvC3 top skyway (y=4..50, x=240..820 / 1100..1680)
+       & above-X-Factor center plaque (y=2..42) — 0px overlap on X 99 X & 6 faces!
+       ========================================================================= */
+    {
+      id: 'umvc3-comic-clash',
+      name: '★ UMvC3 Comic Issue #3',
+      cat: 'umvc3',
+      gameProfile: 'umvc3',
+      gameTag: 'UMVC3',
+      is2v2: false,
+      layout: 'Comic Ink',
+      colors: ['#e11d48', '#facc15', '#2563eb'],
+      cfg: {
+        gameProfile: 'umvc3',
+        umvc3Style: 'comic',
+        layout: 'umvc3-hud',
+        scorePos: 'inner',
+        flagStyle: 'classic',
+        centerStyle: 'flat',
+        outerBlade: 'off',
+        slant: 0,
+        font: 'Anton',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'flat', fs: 'classic', cs: 'flat', edge: false, umvc3Style: 'comic',
+        bg1: 'linear-gradient(90deg, #b91c1c 0%, #e11d48 70%, #9f1239 100%)',
+        bg2: 'linear-gradient(270deg, #1d4ed8 0%, #2563eb 70%, #1e3a8a 100%)',
+        p1: '#facc15', p2: '#facc15',
+        sc1: '#facc15', sc2: '#facc15',
+        sct: '#09090b', sct2: '#09090b',
+        cbg: '#facc15',
+        cborder: '#09090b', ct: '#09090b', tx: '#ffffff',
+        sp1: '#fef08a', sp2: '#fef08a',
+        glow1: 'rgba(225,29,72,0.45)', glow2: 'rgba(37,99,235,0.45)',
+        hudKind: 'umvc3'
+      },
+      desc: 'Authentic UMvC3 hand-inked comic-book panel scorebar: thick black borders, hard offset drop shadows, Marvel crimson vs. Capcom blue halftones & yellow comic caption score boxes.'
+    },
+    {
+      id: 'umvc3-xfactor-crimson',
+      name: '★ UMvC3 X-Factor Overdrive',
+      cat: 'umvc3',
+      gameProfile: 'umvc3',
+      gameTag: 'UMVC3',
+      is2v2: false,
+      layout: 'X-Factor Slash',
+      colors: ['#ff1e42', '#0b0a10', '#00e5ff'],
+      cfg: {
+        gameProfile: 'umvc3',
+        umvc3Style: 'xfactor',
+        layout: 'umvc3-hud',
+        scorePos: 'inner',
+        flagStyle: 'blade-twt',
+        centerStyle: 'hex',
+        outerBlade: 'on',
+        slant: 20,
+        font: 'Chakra Petch',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'blade', fs: 'blade', cs: 'hex', edge: true, umvc3Style: 'xfactor',
+        bg1: 'linear-gradient(90deg, #1b050b 0%, #0d0c14 100%)',
+        bg2: 'linear-gradient(270deg, #041824 0%, #0d0c14 100%)',
+        p1: '#ff1e42', p2: '#00e5ff',
+        sc1: 'linear-gradient(135deg, #ff2e54, #991b1b)',
+        sc2: 'linear-gradient(135deg, #22d3ee, #0369a1)',
+        sct: '#ffffff', sct2: '#04121f',
+        cbg: 'linear-gradient(180deg, #1c0810, #09060b)',
+        cborder: '#ff2e54', ct: '#ffffff', tx: '#ffffff',
+        sp1: '#ff6b81', sp2: '#67e8f9',
+        glow1: 'rgba(255,30,66,0.55)', glow2: 'rgba(0,229,255,0.50)',
+        hudKind: 'umvc3'
+      },
+      desc: 'Matches UMvC3\'s glowing crimson X 99 X plasma HUD: brushed carbon blades scarred with glowing SVG X-Factor laser slashes & sharp neon diamond score cores.'
+    },
+    {
+      id: 'umvc3-tns-neon',
+      name: '★ UMvC3 Major Circuit Neon',
+      cat: 'umvc3',
+      gameProfile: 'umvc3',
+      gameTag: 'UMVC3',
+      is2v2: false,
+      layout: 'Major Neon',
+      colors: ['#facc15', '#0f131f', '#06b6d4'],
+      cfg: {
+        gameProfile: 'umvc3',
+        umvc3Style: 'circuit',
+        layout: 'umvc3-hud',
+        scorePos: 'inner',
+        flagStyle: 'fade-blend',
+        centerStyle: 'trapezoid',
+        outerBlade: 'off',
+        slant: 12,
+        font: 'Barlow Condensed',
+        italic: false
+      },
+      pv: {
+        lay: 'blade', sh: 'oct', fs: 'fade', cs: 'trap', edge: false, umvc3Style: 'circuit',
+        bg1: 'linear-gradient(180deg, #171d2e 0%, #0a0e18 100%)',
+        bg2: 'linear-gradient(180deg, #171d2e 0%, #0a0e18 100%)',
+        p1: '#facc15', p2: '#06b6d4',
+        sc1: 'linear-gradient(135deg, #fde047, #eab308)',
+        sc2: 'linear-gradient(135deg, #22d3ee, #0891b2)',
+        sct: '#09090b', sct2: '#04141d',
+        cbg: 'linear-gradient(180deg, #141a2b, #080b14)',
+        cborder: '#facc15', ct: '#fef08a', tx: '#ffffff',
+        sp1: '#fde047', sp2: '#67e8f9',
+        glow1: 'rgba(250,204,21,0.42)', glow2: 'rgba(6,182,212,0.42)',
+        hudKind: 'umvc3'
+      },
+      desc: 'Modern EVO / TNS / CEO major broadcast sleekness: stealth chamfered gunmetal bars, detached floating neon score cubes, flag fade blend & razor-sharp legibility.'
+    },
+    {
+      id: 'umvc3-arcade-hyper',
+      name: '★ UMvC3 Hyper Combo Chrome',
+      cat: 'umvc3',
+      gameProfile: 'umvc3',
+      gameTag: 'UMVC3',
+      is2v2: false,
+      layout: 'Hyper Chrome',
+      colors: ['#f59e0b', '#cbd5e1', '#6366f1'],
+      cfg: {
+        gameProfile: 'umvc3',
+        umvc3Style: 'hyper',
+        layout: 'umvc3-hud',
+        scorePos: 'inner',
+        flagStyle: 'bezel',
+        centerStyle: 'hex',
+        outerBlade: 'on',
+        slant: 18,
+        font: 'Russo One',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'blade', fs: 'bezel', cs: 'hex', edge: true, umvc3Style: 'hyper',
+        bg1: 'linear-gradient(180deg, #2b2316 0%, #16141a 55%, #0a0a0f 100%)',
+        bg2: 'linear-gradient(180deg, #191a38 0%, #121424 55%, #080912 100%)',
+        p1: '#fbbf24', p2: '#818cf8',
+        sc1: 'linear-gradient(180deg, #fef08a 0%, #f59e0b 52%, #b45309 100%)',
+        sc2: 'linear-gradient(180deg, #c7d2fe 0%, #6366f1 52%, #3730a3 100%)',
+        sct: '#1c1104', sct2: '#ffffff',
+        cbg: 'linear-gradient(180deg, #27272a, #09090b)',
+        cborder: '#e2e8f0', ct: '#fef08a', tx: '#ffffff',
+        sp1: '#fde047', sp2: '#a5b4fc',
+        glow1: 'rgba(251,191,36,0.45)', glow2: 'rgba(129,140,248,0.45)',
+        hudKind: 'umvc3'
+      },
+      desc: 'Classic Capcom Versus "HYPER COMBO FINISH" aesthetic: brushed titanium steel plates, speed-line sheen, lightning-cut gold vs. indigo metallic bevel score housings.'
+    },
+    {
+      id: 'umvc3-daily-bugle',
+      name: '★ UMvC3 Newsprint Pop Light',
+      cat: 'umvc3',
+      gameProfile: 'umvc3',
+      gameTag: 'UMVC3',
+      is2v2: false,
+      layout: 'Comic Print',
+      colors: ['#dc2626', '#f8f5ec', '#0284c7'],
+      cfg: {
+        gameProfile: 'umvc3',
+        umvc3Style: 'newsprint',
+        layout: 'umvc3-hud',
+        scorePos: 'inner',
+        flagStyle: 'classic',
+        centerStyle: 'flat',
+        outerBlade: 'off',
+        slant: 0,
+        font: 'Oswald',
+        italic: false
+      },
+      pv: {
+        lay: 'blade', sh: 'flat', fs: 'classic', cs: 'flat', edge: false, isLight: true, umvc3Style: 'newsprint',
+        bg1: 'linear-gradient(180deg, #fdfbf5 0%, #eee8d8 100%)',
+        bg2: 'linear-gradient(180deg, #fdfbf5 0%, #eee8d8 100%)',
+        p1: '#dc2626', p2: '#0284c7',
+        sc1: '#dc2626', sc2: '#0284c7',
+        sct: '#ffffff', sct2: '#ffffff',
+        cbg: '#111111',
+        cborder: '#dc2626', ct: '#fef08a', tx: '#0f172a',
+        sp1: '#dc2626', sp2: '#0284c7',
+        glow1: 'rgba(220,38,38,0.32)', glow2: 'rgba(2,132,199,0.32)',
+        hudKind: 'umvc3'
+      },
+      desc: 'Stark comic-page newsprint white panels with black ink ruling, cyan/magenta Ben-Day print margins & bold headline masthead — pops effortlessly over dark UMvC3 stages.'
+    },
+
+    /* =========================================================================
+       GUILTY GEAR -STRIVE- — 5 ARCHITECTURALLY UNIQUE BESPOKE PRESETS
+       Calibrated 1:1 to GGST wide top skyway (y=6..56, x=155..760 / 1160..1765)
+       & high center crest (y=6..48) — 0px overlap on portraits, Hearts & 98 timer!
+       ========================================================================= */
+    {
+      id: 'ggst-heavy-day',
+      name: '★ GGST Rock Iron & Rivets',
+      cat: 'ggst',
+      gameProfile: 'ggst',
+      gameTag: 'GGST',
+      is2v2: false,
+      layout: 'Metal Hazard',
+      colors: ['#dc2626', '#18181b', '#f59e0b'],
+      cfg: {
+        gameProfile: 'ggst',
+        ggstStyle: 'iron',
+        layout: 'ggst-hud',
+        scorePos: 'inner',
+        flagStyle: 'bezel',
+        centerStyle: 'hex',
+        outerBlade: 'on',
+        slant: 14,
+        font: 'Black Ops One',
+        italic: false
+      },
+      pv: {
+        lay: 'blade', sh: 'oct', fs: 'bezel', cs: 'hex', edge: true, ggstStyle: 'iron',
+        bg1: 'linear-gradient(180deg, #27272a 0%, #111115 100%)',
+        bg2: 'linear-gradient(180deg, #27272a 0%, #111115 100%)',
+        p1: '#dc2626', p2: '#2563eb',
+        sc1: 'linear-gradient(180deg, #ef4444, #991b1b)',
+        sc2: 'linear-gradient(180deg, #3b82f6, #1d4ed8)',
+        sct: '#ffffff', sct2: '#ffffff',
+        cbg: 'linear-gradient(180deg, #1c1917, #09090b)',
+        cborder: '#f59e0b', ct: '#fef08a', tx: '#f8fafc',
+        sp1: '#f87171', sp2: '#60a5fa',
+        glow1: 'rgba(220,38,38,0.45)', glow2: 'rgba(37,99,235,0.45)',
+        hudKind: 'ggst'
+      },
+      desc: 'Authentic Strive heavy-metal aesthetic: forged gunmetal steel wings with corner rivets, industrial hazard-stripe tips, Sol crimson vs. Ky cobalt bevels & bolted center crest.'
+    },
+    {
+      id: 'ggst-roman-cancel',
+      name: '★ GGST Roman Cancel Prism',
+      cat: 'ggst',
+      gameProfile: 'ggst',
+      gameTag: 'GGST',
+      is2v2: false,
+      layout: 'RC Rings',
+      colors: ['#ff1e56', '#0c0b1a', '#00d4ff'],
+      cfg: {
+        gameProfile: 'ggst',
+        ggstStyle: 'romancancel',
+        layout: 'ggst-hud',
+        scorePos: 'inner',
+        flagStyle: 'fade-blend',
+        centerStyle: 'pill',
+        outerBlade: 'off',
+        slant: 0,
+        font: 'Chakra Petch',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'round', fs: 'fade', cs: 'pill', edge: false, ggstStyle: 'romancancel',
+        bg1: 'linear-gradient(90deg, rgba(44,6,22,0.88), rgba(14,12,28,0.86))',
+        bg2: 'linear-gradient(270deg, rgba(6,30,52,0.88), rgba(14,12,28,0.86))',
+        p1: '#ff1e56', p2: '#00d4ff',
+        sc1: 'radial-gradient(circle, #ff3366, #9f1239)',
+        sc2: 'radial-gradient(circle, #22d3ee, #0369a1)',
+        sct: '#ffffff', sct2: '#041320',
+        cbg: 'linear-gradient(90deg, rgba(255,30,86,0.22), rgba(12,11,26,0.92), rgba(0,212,255,0.22))',
+        cborder: '#c084fc', ct: '#f5d0fe', tx: '#ffffff',
+        sp1: '#ff6b96', sp2: '#67e8f9',
+        glow1: 'rgba(255,30,86,0.55)', glow2: 'rgba(0,212,255,0.55)',
+        hudKind: 'ggst'
+      },
+      desc: 'Inspired by Strive\'s Red & Blue Roman Cancel shockwaves: obsidian glass wings paired with circular luminous RC-ring score discs & Positive Bonus violet-gold crest.'
+    },
+    {
+      id: 'ggst-awt-gold',
+      name: '★ GGST Arc World Tour Gold',
+      cat: 'ggst',
+      gameProfile: 'ggst',
+      gameTag: 'GGST',
+      is2v2: false,
+      layout: 'AWT Luxury',
+      colors: ['#eab308', '#09090d', '#f8fafc'],
+      cfg: {
+        gameProfile: 'ggst',
+        ggstStyle: 'awt',
+        layout: 'ggst-hud',
+        scorePos: 'inner',
+        flagStyle: 'classic',
+        centerStyle: 'trapezoid',
+        outerBlade: 'on',
+        slant: 16,
+        font: 'Oswald',
+        italic: false
+      },
+      pv: {
+        lay: 'blade', sh: 'oct', fs: 'classic', cs: 'trap', edge: true, ggstStyle: 'awt',
+        bg1: 'linear-gradient(180deg, #18181f 0%, #09090d 100%)',
+        bg2: 'linear-gradient(180deg, #18181f 0%, #09090d 100%)',
+        p1: '#eab308', p2: '#eab308',
+        sc1: 'linear-gradient(180deg, #fef08a 0%, #eab308 55%, #a16207 100%)',
+        sc2: 'linear-gradient(180deg, #fef08a 0%, #eab308 55%, #a16207 100%)',
+        sct: '#09090b', sct2: '#09090b',
+        cbg: 'linear-gradient(180deg, #1b170b, #090805)',
+        cborder: '#eab308', ct: '#fef08a', tx: '#ffffff',
+        sp1: '#fde047', sp2: '#fde047',
+        glow1: 'rgba(234,179,8,0.44)', glow2: 'rgba(234,179,8,0.44)',
+        hudKind: 'ggst'
+      },
+      desc: 'Arc World Tour Finals broadcast prestige: matte obsidian notched monolith wings framed in brushed champagne gold with gold-foil inverted score tablets.'
+    },
+    {
+      id: 'ggst-backyard-gear',
+      name: '★ GGST Backyard Clockwork Gear',
+      cat: 'ggst',
+      gameProfile: 'ggst',
+      gameTag: 'GGST',
+      is2v2: false,
+      layout: 'Gear Cogs',
+      colors: ['#d97706', '#161210', '#38bdf8'],
+      cfg: {
+        gameProfile: 'ggst',
+        ggstStyle: 'gear',
+        layout: 'ggst-hud',
+        scorePos: 'inner',
+        flagStyle: 'bezel',
+        centerStyle: 'hex',
+        outerBlade: 'off',
+        slant: 0,
+        font: 'Cinzel',
+        italic: false
+      },
+      pv: {
+        lay: 'blade', sh: 'oct', fs: 'bezel', cs: 'hex', edge: false, ggstStyle: 'gear',
+        bg1: 'linear-gradient(180deg, #291c12 0%, #120c08 100%)',
+        bg2: 'linear-gradient(180deg, #111c29 0%, #090e16 100%)',
+        p1: '#f59e0b', p2: '#38bdf8',
+        sc1: 'radial-gradient(circle, #f59e0b, #78350f)',
+        sc2: 'radial-gradient(circle, #38bdf8, #0c4a6e)',
+        sct: '#ffffff', sct2: '#ffffff',
+        cbg: 'linear-gradient(180deg, #271a0e, #0e0905)',
+        cborder: '#d97706', ct: '#fde68a', tx: '#fef3c7',
+        sp1: '#fbbf24', sp2: '#7dd3fc',
+        glow1: 'rgba(217,119,6,0.46)', glow2: 'rgba(56,189,248,0.44)',
+        hudKind: 'ggst'
+      },
+      desc: 'Guilty Gear alchemy & clockwork Gears: antique bronze plates with handcrafted SVG gear-cog score housings, Backyard runic filigree & engraved serif typography.'
+    },
+    {
+      id: 'ggst-slash-poster',
+      name: '★ GGST Punk Zine Tape',
+      cat: 'ggst',
+      gameProfile: 'ggst',
+      gameTag: 'GGST',
+      is2v2: false,
+      layout: 'Punk Poster',
+      colors: ['#dc2626', '#f4efe6', '#09090b'],
+      cfg: {
+        gameProfile: 'ggst',
+        ggstStyle: 'punk',
+        layout: 'ggst-hud',
+        scorePos: 'inner',
+        flagStyle: 'classic',
+        centerStyle: 'flat',
+        outerBlade: 'off',
+        slant: 0,
+        font: 'Anton',
+        italic: true
+      },
+      pv: {
+        lay: 'blade', sh: 'flat', fs: 'classic', cs: 'flat', edge: false, isLight: true, ggstStyle: 'punk',
+        bg1: 'linear-gradient(180deg, #f7f2e8 0%, #e4dac8 100%)',
+        bg2: 'linear-gradient(180deg, #f7f2e8 0%, #e4dac8 100%)',
+        p1: '#dc2626', p2: '#18181b',
+        sc1: '#09090b', sc2: '#dc2626',
+        sct: '#ffffff', sct2: '#ffffff',
+        cbg: '#dc2626',
+        cborder: '#09090b', ct: '#ffffff', tx: '#09090b',
+        sp1: '#dc2626', sp2: '#18181b',
+        glow1: 'rgba(220,38,38,0.35)', glow2: 'rgba(9,9,11,0.35)',
+        hudKind: 'ggst'
+      },
+      desc: 'Raw rock-album & SLASH! splash typography: distressed off-white punk zine tape wings, aggressive crimson slash bars, stark black stencil score blocks & ripped-edge banner.'
     }
   ];
 
@@ -1516,6 +2161,9 @@
     if (id.startsWith('ssbu-')) return GAME_PROFILES.ssbu;
     if (id.startsWith('avatar-')) return GAME_PROFILES.avatar;
     if (id.startsWith('mk1-')) return GAME_PROFILES.mk1;
+    if (id.startsWith('dbfz-')) return GAME_PROFILES.dbfz;
+    if (id.startsWith('umvc3-')) return GAME_PROFILES.umvc3;
+    if (id.startsWith('ggst-')) return GAME_PROFILES.ggst;
     return GAME_PROFILES.tekken8;
   }
 

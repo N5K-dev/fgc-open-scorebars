@@ -431,10 +431,15 @@
     return '';
   }
 
-  /** Shrink-to-Fit text auto-fitter: scales fontSize down cleanly inside layer bounding box */
+  /** Shrink-to-Fit text auto-fitter: scales fontSize down cleanly inside layer bounding box, with subtle scaleX fallback */
   function applyAutoFit(innerEl, spanEl, maxPx, minPx, enabled) {
     if (!innerEl || !spanEl) return;
     spanEl.style.fontSize = `${maxPx}px`;
+    spanEl.style.transform = '';
+    spanEl.style.transformOrigin = '';
+    spanEl.style.display = '';
+    spanEl.style.flexShrink = '';
+    spanEl.style.maxWidth = '100%';
     if (!enabled) return;
     const cs = getComputedStyle(innerEl);
     const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
@@ -452,6 +457,18 @@
       while (cur > minPx && spanEl.scrollWidth > availW) {
         cur -= 1;
         spanEl.style.fontSize = `${cur}px`;
+      }
+      // Last-resort subtle horizontal compression so long names+sponsors never clip with "..."
+      const postW = spanEl.scrollWidth;
+      if (postW > availW && postW > 0) {
+        const jc = innerEl.style.justifyContent;
+        const origin = jc === 'flex-end' ? 'right center' : jc === 'center' ? 'center center' : 'left center';
+        const sx = Math.max(0.72, (availW / postW) * 0.99);
+        spanEl.style.display = 'inline-block';
+        spanEl.style.flexShrink = '0';
+        spanEl.style.transformOrigin = origin;
+        spanEl.style.transform = `scaleX(${sx.toFixed(3)})`;
+        return;
       }
     }
     spanEl.style.maxWidth = '100%';

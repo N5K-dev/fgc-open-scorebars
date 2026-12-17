@@ -3693,7 +3693,7 @@ export function normalizeCompetitionFormat(rawType = '', hasLosers = false) {
 /* =========================================================================
    REAL POOL SUMMARIZER (Works for 4, 5, 6, 8, 12, 16+ players · RR / DE / SE)
    ========================================================================= */
-function summarizePoolFromSeedsAndSets({
+export function summarizePoolFromSeedsAndSets({
   poolId,
   poolName,
   displayIdentifier = '',

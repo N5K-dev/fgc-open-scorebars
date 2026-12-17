@@ -97,6 +97,28 @@
   body.preview-mode .res-champ-spotlight.res-selected .res-drag-badge {
     opacity: 1;
   }
+  body.preview-mode .res-card[data-missing-art="1"]::after,
+  body.preview-mode .res-champ-spotlight[data-missing-art="1"]::after,
+  body.preview-mode .res-winner-card[data-missing-art="1"]::after {
+    content: attr(data-missing-art-msg);
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    transform: translate(-50%, -50%);
+    z-index: 16;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid rgba(251, 191, 36, 0.82);
+    color: #fde68a;
+    font-family: system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+  }
 
   #res-scaler {
     width: 1920px;
@@ -1523,6 +1545,7 @@
 <script src="js/core/res-card-engine.js"></script>
 <script src="js/core/top8-engine.js"></script>
 <script src="js/core/custom-fonts.js"></script>
+<script src="js/core/text-autofit.js"></script>
 <script src="js/core/audio-engine.js"></script>
 <script>
 (() => {
@@ -1975,6 +1998,8 @@
       </article>`;
   }
 
+  const failedResUrls = new Set();
+
   function hydrateCardImages(res) {
     const avMode = res.avatarMode || 'badge';
     const syncMiniBoxVisibility = (card) => {
@@ -1989,15 +2014,38 @@
       const heroAv = card.querySelector('.res-hero-avatar');
       const badgeAv = card.querySelector('.res-av-badge');
       const hasAv = Boolean(heroAv?.dataset.heroAv);
+      const expectedImgs = charImgs.filter(im => Boolean(im.dataset.charSrc));
+      let failedCount = 0;
+      const syncMissingBadge = () => {
+        const anyLoaded = charImgs.some(im => im.classList.contains('loaded'));
+        const showWarn = !anyLoaded && expectedImgs.length > 0 && failedCount >= expectedImgs.length;
+        if (showWarn) {
+          card.dataset.missingArt = '1';
+          card.dataset.missingArtMsg = `⚠ Character art not in ${String(res.game || 'game').toUpperCase()}`;
+        } else {
+          delete card.dataset.missingArt;
+          delete card.dataset.missingArtMsg;
+        }
+      };
       const syncAv = () => {
         const hasChar = charImgs.some(im => im.classList.contains('loaded'));
         const showHero = hasAv && (avMode === 'avatar-only' || (avMode === 'fallback' && !hasChar));
         const showBadge = hasAv && !showHero && (avMode === 'badge' || avMode === 'fallback');
         heroAv?.classList.toggle('active', showHero);
         badgeAv?.classList.toggle('active', showBadge);
+        syncMissingBadge();
       };
       charImgs.forEach(img => {
-        if (img.dataset.charSrc) {
+        const srcUrl = img.dataset.charSrc || '';
+        if (srcUrl) {
+          if (failedResUrls.has(srcUrl)) {
+            failedCount++;
+            img.classList.remove('loaded');
+            img.style.display = 'none';
+            const cell = img.closest('.res-tbox-cell');
+            if (cell) cell.style.display = 'none';
+            return;
+          }
           img.onload = () => {
             img.classList.add('loaded');
             img.style.display = '';
@@ -2007,6 +2055,8 @@
             syncAv();
           };
           img.onerror = () => {
+            failedResUrls.add(srcUrl);
+            failedCount++;
             img.classList.remove('loaded');
             img.style.display = 'none';
             const cell = img.closest('.res-tbox-cell');
@@ -2014,7 +2064,7 @@
             syncMiniBoxVisibility(card);
             syncAv();
           };
-          img.src = img.dataset.charSrc;
+          img.src = srcUrl;
         } else if (img.classList.contains('res-tbox-img')) {
           const cell = img.closest('.res-tbox-cell');
           if (cell) cell.style.display = 'none';
@@ -2317,6 +2367,14 @@
       const ro = new ResizeObserver(() => applyCardFrames());
       ro.observe($('res-body'));
     }
+
+    window.FGC_TEXT_AUTOFIT?.scheduleFit('results', () => [
+      { selector: '#res-stage .res-title', minRatio: 0.62, minPxFloor: 18, minScaleX: 0.78 },
+      { selector: '#res-stage .res-name', minRatio: 0.54, minPxFloor: 14, minScaleX: 0.72 },
+      { selector: '#res-stage .res-t12-name', minRatio: 0.62, minPxFloor: 12, minScaleX: 0.74 },
+      { selector: '#res-stage .res-w1-name', minRatio: 0.52, minPxFloor: 24, minScaleX: 0.72 },
+      { selector: '#res-stage .res-char-name', minRatio: 0.70, minPxFloor: 11, minScaleX: 0.78 }
+    ]);
 
     const wasBooting = stage.classList.contains('is-booting');
     if (wasBooting) {
@@ -3041,8 +3099,17 @@
         ctx.fillText(String(pl.sponsor).toUpperCase(), fx, r.y + r.h - (isT12Card ? 49 : 77));
       }
       ctx.fillStyle = d.text || '#ffffff';
-      ctx.font = `900 ${isT12Card ? 21 : (i === 0 ? 44 : 28)}px ${cFont}`;
-      ctx.fillText(String(pl.name || `PLAYER ${i + 1}`).slice(0, 18), r.x + (isT12Card ? 12 : 16), r.y + r.h - (isT12Card ? 27 : 42));
+      const baseNamePx = isT12Card ? 21 : (i === 0 ? 44 : 28);
+      const maxNameW = Math.max(40, r.w - (isT12Card ? 24 : 32));
+      const fullNameStr = String(pl.name || `PLAYER ${i + 1}`);
+      let fitNamePx = baseNamePx;
+      const minNamePx = Math.max(12, Math.round(baseNamePx * 0.55));
+      ctx.font = `900 ${fitNamePx}px ${cFont}`;
+      while (fitNamePx > minNamePx && ctx.measureText(fullNameStr).width > maxNameW) {
+        fitNamePx -= 1;
+        ctx.font = `900 ${fitNamePx}px ${cFont}`;
+      }
+      ctx.fillText(fullNameStr, r.x + (isT12Card ? 12 : 16), r.y + r.h - (isT12Card ? 27 : 42), maxNameW);
       const plCharLabel = plHasTeam
         ? plTeam.map(c => c.character).filter(Boolean).join(' · ')
         : String(pl.character || '');

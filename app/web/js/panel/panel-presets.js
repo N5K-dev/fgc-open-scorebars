@@ -573,13 +573,13 @@
     const list = getPresetsByScope(scope);
     const countIds = { scorebar: 'theme-count', vs: 'vs-design-count', brackets: 'bk-design-count', results: 'res-design-count' };
     if ($(countIds[scope])) $(countIds[scope]).textContent = list.length;
-    const isEs = window.FGC_I18N?.getLang?.() === 'es';
+    const tr = (s) => (window.FGC_I18N?.t ? window.FGC_I18N.t(s) : s);
     const metaLabel = {
-      scorebar: isEs ? '🎛 Marcador' : '🎛 Scorebar',
-      vs: P.getState().vs?.viewMode === 'matchup-2x2' ? '🧩 Matchups 2×2' : '⚔️ VS 1v1',
-      brackets: '🌿 Brackets',
-      results: isEs ? '🏅 Top 8' : '🏅 Top 8'
-    }[scope] || 'Preset';
+      scorebar: tr('🎛 Scorebar'),
+      vs: P.getState().vs?.viewMode === 'matchup-2x2' ? tr('🧩 Matchups 2×2') : tr('⚔️ VS 1v1'),
+      brackets: tr('🌿 Brackets'),
+      results: tr('🏅 Top 8')
+    }[scope] || tr('Preset');
 
     const savedAuthor = getSavedAuthor();
     const quickHtml = `
@@ -728,8 +728,7 @@
     const resCnt = all.filter(p => getScope(p) === 'results').length;
     const packCnt = all.filter(p => getScope(p) === 'bundle').length;
 
-    const isEs = window.FGC_I18N?.getLang?.() === 'es';
-    const mpLbl = isEs ? '★ Mis Presets' : '★ My Presets';
+    const mpLbl = window.FGC_I18N?.t ? window.FGC_I18N.t('★ My Presets') : '★ My Presets';
     if ($('hdr-packs-count')) $('hdr-packs-count').textContent = all.length;
     if ($('btn-sb-my-presets-tab')) $('btn-sb-my-presets-tab').textContent = sbCnt ? `${mpLbl} (${sbCnt})` : mpLbl;
     if ($('btn-vs-my-presets-tab')) $('btn-vs-my-presets-tab').textContent = vsCnt ? `${mpLbl} (${vsCnt})` : mpLbl;
@@ -942,5 +941,6 @@
   };
 
   $('seg-lang')?.addEventListener('click', () => setTimeout(updateAllCounts, 25));
+  window.addEventListener('fgc-lang-change', () => setTimeout(refreshAllPresetViews, 20));
   refreshAllPresetViews();
 })();

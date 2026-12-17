@@ -88,13 +88,15 @@
 
   function getLang() {
     try {
-      if (window.FGC_I18N?.getLang) return window.FGC_I18N.getLang() === 'es' ? 'es' : 'en';
-      return localStorage.getItem('fgc_panel_lang') === 'es' ? 'es' : 'en';
+      if (window.FGC_I18N?.getLang) return String(window.FGC_I18N.getLang() || 'en').toLowerCase();
+      return String(localStorage.getItem('fgc_panel_lang') || 'en').toLowerCase();
     } catch { return 'en'; }
   }
 
   function getUi(lang) {
-    return UI_STRINGS[lang === 'es' ? 'es' : 'en'];
+    const ext = window.FGC_TUTORIAL_LOCALES?.[lang]?.ui;
+    if (ext) return { ...UI_STRINGS.en, ...ext };
+    return UI_STRINGS[lang] || UI_STRINGS.en;
   }
 
   function getModules() {
@@ -136,7 +138,7 @@
     return `
       <div class="tut-checklist-box">
         <div class="tut-checklist-head">
-          <strong>✅ ${lang === 'es' ? 'Lista de Comprobación Día de Torneo' : 'Tournament Day Readiness Checklist'}</strong>
+          <strong>✅ ${esc(ui.checklistTitle || (lang === 'es' ? 'Lista de Comprobación Día de Torneo' : 'Tournament Day Readiness Checklist'))}</strong>
           <span class="tut-check-badge" id="tut-check-progress">${done} / ${items.length} ${ui.checkReady}</span>
         </div>
         <div class="tut-checklist-items">
@@ -171,7 +173,8 @@
 
   function renderMediaGallery(media, lang) {
     if (!Array.isArray(media) || !media.length) return '';
-    const zoomHint = lang === 'es' ? '🔍 Clic para ampliar' : '🔍 Click to enlarge';
+    const ui = getUi(lang);
+    const zoomHint = ui.clickToEnlarge || (lang === 'es' ? '🔍 Clic para ampliar' : '🔍 Click to enlarge');
     return `
       <div class="tut-media-grid ${media.length === 1 ? 'is-single' : ''}">
         ${media.map(m => {
@@ -492,7 +495,7 @@
 
       const langBtn = e.target.closest('[data-tut-lang]');
       if (langBtn) {
-        const nextLang = langBtn.dataset.tutLang === 'es' ? 'es' : 'en';
+        const nextLang = String(langBtn.dataset.tutLang || 'en').toLowerCase();
         if (window.FGC_I18N?.setLang) window.FGC_I18N.setLang(nextLang);
         render();
         return;
@@ -595,8 +598,13 @@
       }
     });
 
-    // Keep Tutorial synced when panel's main EN/ES switch is clicked
+    // Keep Tutorial synced when panel's language changes (dropdown or legacy buttons)
     $('seg-lang')?.addEventListener('click', () => {
+      if (modal.classList.contains('open')) {
+        setTimeout(() => render(), 20);
+      }
+    });
+    window.addEventListener('fgc-lang-change', () => {
       if (modal.classList.contains('open')) {
         setTimeout(() => render(), 20);
       }

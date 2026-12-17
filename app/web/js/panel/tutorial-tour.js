@@ -798,9 +798,30 @@
 
   function getLang() {
     try {
-      if (window.FGC_I18N?.getLang) return window.FGC_I18N.getLang() === 'es' ? 'es' : 'en';
-      return localStorage.getItem('fgc_panel_lang') === 'es' ? 'es' : 'en';
+      if (window.FGC_I18N?.getLang) return String(window.FGC_I18N.getLang() || 'en').toLowerCase();
+      return String(localStorage.getItem('fgc_panel_lang') || 'en').toLowerCase();
     } catch { return 'en'; }
+  }
+
+  function getTourUi(lang) {
+    const ext = window.FGC_TOUR_LOCALES?.[lang]?.ui;
+    if (ext) {
+      const tmpl = ext.stepOfTemplate || 'Step {i} of {n}';
+      return {
+        ...UI.en,
+        ...ext,
+        stepOf: (i, n) => tmpl.replace('{i}', String(i)).replace('{n}', String(n))
+      };
+    }
+    return UI[lang] || UI.en;
+  }
+
+  function getTourStepLocale(wsId, idx, lang) {
+    return window.FGC_TOUR_LOCALES?.[lang]?.tours?.[wsId]?.steps?.[idx] || null;
+  }
+
+  function getTourNameLocale(wsId, lang) {
+    return window.FGC_TOUR_LOCALES?.[lang]?.tours?.[wsId]?.name || '';
   }
 
   function loc(val, lang) {
@@ -970,7 +991,12 @@
 
     const step = steps[stepIdx];
     const lang = getLang();
-    const ui = UI[lang];
+    const ui = getTourUi(lang);
+    const extStep = getTourStepLocale(activeWs, stepIdx, lang);
+    const tourTitle = getTourNameLocale(activeWs, lang) || loc(tour.name, lang);
+    const stepTitle = (extStep && extStep.title) || loc(step.title, lang);
+    const stepBody = (extStep && extStep.body) || loc(step.body, lang);
+    const stepTip = (extStep && extStep.tip !== undefined) ? extStep.tip : loc(step.tip, lang);
 
     // Activate matching workspace tab and submenu BEFORE locating target!
     clickSel(`button[data-ws="${activeWs}"]`);
@@ -982,20 +1008,24 @@
     if (pop) {
       const isFirst = stepIdx === 0;
       const isLast = stepIdx === steps.length - 1;
-      const tipText = loc(step.tip, lang);
+      const tipText = stepTip;
       pop.innerHTML = `
         <div class="tour-pop-head">
           <div class="tour-pop-meta">
-            <span class="tour-pop-badge">${tour.icon} ${esc(loc(tour.name, lang))}</span>
+            <span class="tour-pop-badge">${tour.icon} ${esc(tourTitle)}</span>
             <span class="tour-pop-count">${esc(ui.stepOf(stepIdx + 1, steps.length))}</span>
           </div>
           <button type="button" class="tour-pop-x" data-tour-act="close" title="${esc(ui.close)}">✕</button>
         </div>
-        <h3 class="tour-pop-title" id="tour-pop-title">${step.icon ? `<span>${step.icon}</span>` : ''}${esc(loc(step.title, lang))}</h3>
-        <p class="tour-pop-body">${esc(loc(step.body, lang))}</p>
+        <h3 class="tour-pop-title" id="tour-pop-title">${step.icon ? `<span>${step.icon}</span>` : ''}${esc(stepTitle)}</h3>
+        <p class="tour-pop-body">${esc(stepBody)}</p>
         ${tipText ? `<div class="tour-pop-tip">💡 ${esc(tipText)}</div>` : ''}
         <div class="tour-dots" role="tablist" aria-label="Tour Steps">
-          ${steps.map((s, idx) => `<button type="button" class="tour-dot ${idx === stepIdx ? 'active' : idx < stepIdx ? 'done' : ''}" data-tour-step="${idx}" title="${idx + 1}. ${esc(loc(s.title, lang))}"></button>`).join('')}
+          ${steps.map((s, idx) => {
+            const stExt = getTourStepLocale(activeWs, idx, lang);
+            const stLbl = (stExt && stExt.title) || loc(s.title, lang);
+            return `<button type="button" class="tour-dot ${idx === stepIdx ? 'active' : idx < stepIdx ? 'done' : ''}" data-tour-step="${idx}" title="${idx + 1}. ${esc(stLbl)}"></button>`;
+          }).join('')}
         </div>
         <div class="tour-pop-foot">
           <button type="button" class="tour-guide-btn" data-tour-guide="${esc(step.guide || `${activeWs}:`)}">${esc(ui.fullGuide)}</button>
@@ -1086,11 +1116,14 @@
     if (i >= 0 && i < len) { stepIdx = i; renderStep(); }
   }
 
-  // Re-render popover live if language EN/ES toggles while tour is active
+  // Re-render popover live if language changes while tour is active
   document.addEventListener('click', (e) => {
     if (running && e.target.closest('#seg-lang')) {
       setTimeout(() => { if (running) renderStep(); }, 25);
     }
+  });
+  window.addEventListener('fgc-lang-change', () => {
+    if (running) setTimeout(() => { if (running) renderStep(); }, 20);
   });
 
   function startTeamBattleTour(ws = 'vs') {

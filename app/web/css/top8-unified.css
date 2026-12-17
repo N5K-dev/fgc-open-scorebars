@@ -1086,6 +1086,7 @@
   max-height: none;
   object-fit: cover;
   object-position: 50% 0%;
+  transform-origin: 50% 24px;
   pointer-events: none;
   will-change: transform;
 }

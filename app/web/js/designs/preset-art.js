@@ -477,6 +477,160 @@
           <polygon points="171.8,2.7 5.4,2.7 30.7,27.3 197.1,27.3" fill="none" stroke="rgba(6, 12, 24, 0.62)" stroke-width="1.1" stroke-linejoin="miter"/>
         </svg>`,
       centerSvg: ''
+    }),
+
+    /* =========================================================================
+       DBFZ #3: SHENRON 4-STAR ORBS — Gilded Dragon-Scale Filigree & Star Auras
+       ========================================================================= */
+    'dbfz-dragon-balls': () => ({
+      stageSvg: '',
+      p1Svg: `
+        <svg viewBox="0 0 620 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <defs>
+            <linearGradient id="dbsh-g1" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.9"/>
+              <stop offset="60%" stop-color="#10b981" stop-opacity="0.65"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.95"/>
+            </linearGradient>
+          </defs>
+          <path d="M 16 3 L 556 3 M 10 37 L 556 37" stroke="url(#dbsh-g1)" stroke-width="1.3" opacity="0.8"/>
+          <polygon points="536,20 546,11 556,20 546,29" fill="none" stroke="#fde047" stroke-width="1.3" opacity="0.72"/>
+          <circle cx="546" cy="20" r="2.8" fill="#f59e0b" opacity="0.9"/>
+          <line x1="510" y1="20" x2="532" y2="20" stroke="#fbbf24" stroke-width="1" opacity="0.55"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 620 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <defs>
+            <linearGradient id="dbsh-g2" x1="1" y1="0" x2="0" y2="0">
+              <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.9"/>
+              <stop offset="60%" stop-color="#10b981" stop-opacity="0.65"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.95"/>
+            </linearGradient>
+          </defs>
+          <path d="M 604 3 L 64 3 M 610 37 L 64 37" stroke="url(#dbsh-g2)" stroke-width="1.3" opacity="0.8"/>
+          <polygon points="84,20 74,11 64,20 74,29" fill="none" stroke="#fde047" stroke-width="1.3" opacity="0.72"/>
+          <circle cx="74" cy="20" r="2.8" fill="#f59e0b" opacity="0.9"/>
+          <line x1="110" y1="20" x2="88" y2="20" stroke="#fbbf24" stroke-width="1" opacity="0.55"/>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
+       DBFZ #4: SAIYAN SCOUTER HUD — Targeting Reticles & Power-Level Telemetry
+       ========================================================================= */
+    'dbfz-scouter-hud': () => ({
+      stageSvg: '',
+      p1Svg: `
+        <svg viewBox="0 0 620 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <path d="M 3 12 L 3 3 L 16 3 M 3 28 L 3 37 L 16 37 M 617 12 L 617 3 L 604 3 M 617 28 L 617 37 L 604 37" fill="none" stroke="var(--art-p1, #4ade80)" stroke-width="2"/>
+          <line x1="26" y1="4" x2="540" y2="4" stroke="var(--art-p1, #4ade80)" stroke-width="1" stroke-dasharray="3 6" opacity="0.5"/>
+          <g transform="translate(522,20)" stroke="var(--art-p1, #4ade80)" fill="none">
+            <circle r="10" stroke-width="1.2" stroke-dasharray="4 2" opacity="0.78"/>
+            <circle r="4.5" stroke-width="1" opacity="0.9"/>
+            <line x1="-14" y1="0" x2="-6" y2="0" stroke-width="1" opacity="0.8"/>
+            <line x1="6" y1="0" x2="14" y2="0" stroke-width="1" opacity="0.8"/>
+            <line x1="0" y1="-14" x2="0" y2="-6" stroke-width="1" opacity="0.8"/>
+            <line x1="0" y1="6" x2="0" y2="14" stroke-width="1" opacity="0.8"/>
+          </g>
+          <path d="M 464 34 L 464 29 M 472 34 L 472 26 M 480 34 L 480 29 M 488 34 L 488 24 M 496 34 L 496 29" stroke="var(--art-p1, #4ade80)" stroke-width="1.3" opacity="0.6"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 620 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <path d="M 3 12 L 3 3 L 16 3 M 3 28 L 3 37 L 16 37 M 617 12 L 617 3 L 604 3 M 617 28 L 617 37 L 604 37" fill="none" stroke="var(--art-p2, #f87171)" stroke-width="2"/>
+          <line x1="80" y1="4" x2="594" y2="4" stroke="var(--art-p2, #f87171)" stroke-width="1" stroke-dasharray="3 6" opacity="0.5"/>
+          <g transform="translate(98,20)" stroke="var(--art-p2, #f87171)" fill="none">
+            <circle r="10" stroke-width="1.2" stroke-dasharray="4 2" opacity="0.78"/>
+            <circle r="4.5" stroke-width="1" opacity="0.9"/>
+            <line x1="-14" y1="0" x2="-6" y2="0" stroke-width="1" opacity="0.8"/>
+            <line x1="6" y1="0" x2="14" y2="0" stroke-width="1" opacity="0.8"/>
+            <line x1="0" y1="-14" x2="0" y2="-6" stroke-width="1" opacity="0.8"/>
+            <line x1="0" y1="6" x2="0" y2="14" stroke-width="1" opacity="0.8"/>
+          </g>
+          <path d="M 156 34 L 156 29 M 148 34 L 148 26 M 140 34 L 140 29 M 132 34 L 132 24 M 124 34 L 124 29" stroke="var(--art-p2, #f87171)" stroke-width="1.3" opacity="0.6"/>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
+       UMVC3 #2: X-FACTOR OVERDRIVE — Crimson & Cyan Plasma Diagonal Scars
+       ========================================================================= */
+    'umvc3-xfactor-crimson': () => ({
+      stageSvg: '',
+      p1Svg: `
+        <svg viewBox="0 0 580 46" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <line x1="20" y1="2" x2="554" y2="2" stroke="var(--art-p1, #ff1e42)" stroke-width="1.6" opacity="0.8"/>
+          <g opacity="0.78">
+            <polygon points="468,6 476,6 494,40 486,40" fill="var(--art-p1, #ff1e42)"/>
+            <polygon points="494,6 486,6 468,40 476,40" fill="var(--art-p1, #ff1e42)" opacity="0.55"/>
+            <polygon points="496,0 501,0 487,46 482,46" fill="#ffffff" opacity="0.38"/>
+          </g>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 580 46" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <line x1="26" y1="2" x2="560" y2="2" stroke="var(--art-p2, #00e5ff)" stroke-width="1.6" opacity="0.8"/>
+          <g opacity="0.78">
+            <polygon points="112,6 104,6 86,40 94,40" fill="var(--art-p2, #00e5ff)"/>
+            <polygon points="86,6 94,6 112,40 104,40" fill="var(--art-p2, #00e5ff)" opacity="0.55"/>
+            <polygon points="84,0 79,0 93,46 98,46" fill="#ffffff" opacity="0.38"/>
+          </g>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
+       GGST #2: ROMAN CANCEL PRISM — Luminous Concentric RC Shockwave Rings
+       ========================================================================= */
+    'ggst-roman-cancel': () => ({
+      stageSvg: '',
+      p1Svg: `
+        <svg viewBox="0 0 600 50" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <circle cx="569" cy="25" r="29" fill="none" stroke="var(--art-p1, #ff1e56)" stroke-width="1.5" stroke-dasharray="10 5 3 5" opacity="0.85"/>
+          <circle cx="569" cy="25" r="34" fill="none" stroke="#f5d0fe" stroke-width="0.9" stroke-dasharray="4 10" opacity="0.55"/>
+          <line x1="16" y1="3" x2="530" y2="3" stroke="var(--art-p1, #ff1e56)" stroke-width="1.4" opacity="0.7"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 600 50" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <circle cx="31" cy="25" r="29" fill="none" stroke="var(--art-p2, #00d4ff)" stroke-width="1.5" stroke-dasharray="10 5 3 5" opacity="0.85"/>
+          <circle cx="31" cy="25" r="34" fill="none" stroke="#bae6fd" stroke-width="0.9" stroke-dasharray="4 10" opacity="0.55"/>
+          <line x1="70" y1="3" x2="584" y2="3" stroke="var(--art-p2, #00d4ff)" stroke-width="1.4" opacity="0.7"/>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
+       GGST #4: BACKYARD CLOCKWORK GEAR — Mechanical Brass Gear Cogs & Runes
+       ========================================================================= */
+    'ggst-backyard-gear': () => ({
+      stageSvg: '',
+      p1Svg: `
+        <svg viewBox="0 0 600 50" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <g transform="translate(568,25)" stroke="#fbbf24" fill="none" opacity="0.88">
+            <circle r="27" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <circle r="31" stroke-width="2.2" stroke-dasharray="4 6"/>
+          </g>
+          <g transform="translate(518,31)" stroke="#f59e0b" fill="none" opacity="0.58">
+            <circle r="13" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle r="6" stroke-width="1.1"/>
+            <circle r="2" fill="#fbbf24" stroke="none"/>
+          </g>
+          <line x1="14" y1="4" x2="532" y2="4" stroke="#f59e0b" stroke-width="1" opacity="0.55"/>
+          <line x1="14" y1="46" x2="532" y2="46" stroke="#f59e0b" stroke-width="1" opacity="0.55"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 600 50" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          <g transform="translate(32,25)" stroke="#38bdf8" fill="none" opacity="0.88">
+            <circle r="27" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <circle r="31" stroke-width="2.2" stroke-dasharray="4 6"/>
+          </g>
+          <g transform="translate(82,31)" stroke="#38bdf8" fill="none" opacity="0.58">
+            <circle r="13" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle r="6" stroke-width="1.1"/>
+            <circle r="2" fill="#7dd3fc" stroke="none"/>
+          </g>
+          <line x1="68" y1="4" x2="586" y2="4" stroke="#38bdf8" stroke-width="1" opacity="0.55"/>
+          <line x1="68" y1="46" x2="586" y2="46" stroke="#38bdf8" stroke-width="1" opacity="0.55"/>
+        </svg>`,
+      centerSvg: ''
     })
   };
 

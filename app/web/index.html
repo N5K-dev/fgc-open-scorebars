@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FGC Open Scorebar — Multi-Game Broadcast Overlay (T8, SF6, 2XKO, Fatal Fury, Smash, Avatar, MK1)</title>
+  <title>FGC Open Scorebar — Multi-Game Broadcast Overlay (T8, SF6, 2XKO, Fatal Fury, Smash, Avatar, MK1, DBFZ, UMvC3, GGST)</title>
   <link rel="icon" type="image/svg+xml" href="assets/brand/fgc-open-scorebars-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -4763,6 +4763,38 @@
         <div class="guide-box" style="right:236px;top:3px;width:600px;height:32px;">MK1 SAFE WING P2 (x:1084-1684 · ORBS CLEAR!)</div>
         <div class="guide-box" style="left:872px;top:101px;width:176px;height:23px;">SAFE UNDER-TIMER CREST (y:101-124)</div>
       </div>
+      <div id="hud-guides-dbfz">
+        <div class="guide-box danger" style="left:0;top:0;width:185px;height:155px;">DBFZ P1 PORTRAIT</div>
+        <div class="guide-box danger" style="right:0;top:0;width:185px;height:155px;">DBFZ P2 PORTRAIT</div>
+        <div class="guide-box danger" style="left:185px;top:45px;width:685px;height:44px;">DBFZ P1 3× HEALTH BARS (y:45-89)</div>
+        <div class="guide-box danger" style="right:185px;top:45px;width:685px;height:44px;">DBFZ P2 3× HEALTH BARS (y:45-89)</div>
+        <div class="guide-box danger" style="left:870px;top:24px;width:180px;height:102px;">TUG BAR &amp; 299 TIMER (y:24-126)</div>
+        <div class="guide-box" style="left:182px;top:2px;width:624px;height:39px;">DBFZ SAFE WING P1 (x:182-806 · y:2-41)</div>
+        <div class="guide-box" style="right:182px;top:2px;width:624px;height:39px;">DBFZ SAFE WING P2 (x:1114-1738 · y:2-41)</div>
+        <div class="guide-box" style="left:812px;top:0;width:296px;height:23px;">DBFZ TOP RIBBON (y:0-23)</div>
+      </div>
+      <div id="hud-guides-umvc3">
+        <div class="guide-box danger" style="left:148px;top:52px;width:254px;height:144px;">UMVC3 P1 3-CHAR PORTRAITS</div>
+        <div class="guide-box danger" style="right:148px;top:52px;width:254px;height:144px;">UMVC3 P2 3-CHAR PORTRAITS</div>
+        <div class="guide-box danger" style="left:240px;top:58px;width:540px;height:120px;">UMVC3 P1 HEALTH BARS (y:58-178)</div>
+        <div class="guide-box danger" style="right:240px;top:58px;width:540px;height:120px;">UMVC3 P2 HEALTH BARS (y:58-178)</div>
+        <div class="guide-box danger" style="left:775px;top:46px;width:370px;height:164px;">X-FACTOR &amp; 99 TIMER (y:46-210)</div>
+        <div class="guide-box" style="left:236px;top:4px;width:580px;height:46px;">UMVC3 SAFE WING P1 (x:236-816 · y:4-50)</div>
+        <div class="guide-box" style="right:236px;top:4px;width:580px;height:46px;">UMVC3 SAFE WING P2 (x:1104-1684 · y:4-50)</div>
+        <div class="guide-box" style="left:823px;top:2px;width:274px;height:36px;">UMVC3 TOP CENTER (y:2-38)</div>
+      </div>
+      <div id="hud-guides-ggst">
+        <div class="guide-box danger" style="left:18px;top:52px;width:132px;height:130px;">GGST P1 PORTRAIT</div>
+        <div class="guide-box danger" style="right:18px;top:52px;width:132px;height:130px;">GGST P2 PORTRAIT</div>
+        <div class="guide-box danger" style="left:770px;top:64px;width:102px;height:34px;">P1 HEARTS</div>
+        <div class="guide-box danger" style="right:770px;top:64px;width:102px;height:34px;">P2 HEARTS</div>
+        <div class="guide-box danger" style="left:156px;top:102px;width:716px;height:84px;">GGST P1 HEALTH + BURST (y:102-186)</div>
+        <div class="guide-box danger" style="right:156px;top:102px;width:716px;height:84px;">GGST P2 HEALTH + BURST (y:102-186)</div>
+        <div class="guide-box danger" style="left:865px;top:58px;width:190px;height:132px;">GGST 98 TIMER (y:58-190)</div>
+        <div class="guide-box" style="left:156px;top:6px;width:602px;height:50px;">GGST SAFE WING P1 (x:156-758 · y:6-56)</div>
+        <div class="guide-box" style="right:156px;top:6px;width:602px;height:50px;">GGST SAFE WING P2 (x:1162-1764 · y:6-56)</div>
+        <div class="guide-box" style="left:788px;top:6px;width:344px;height:42px;">GGST TOP CREST (y:6-48)</div>
+      </div>
     </div>
 
     <!-- TEAM BATTLE COLLECTIVE BANNER (Only active when scorebarMode === 'team-battle' & scorebarVisible !== false) -->
@@ -5295,8 +5327,8 @@
       /* Preview Query Parameters (?preview=t8|sf6|2xko|ffcotw|ssbu|checker|green&guides=1) */
       const params = new URLSearchParams(window.location.search);
       function applyPreviewMode(mode, guides) {
-        document.body.classList.remove('bg-t8', 'bg-sf6', 'bg-2xko', 'bg-ffcotw', 'bg-ssbu', 'bg-avatar', 'bg-mk1', 'bg-checker', 'bg-green');
-        if (['t8', 'sf6', '2xko', 'ffcotw', 'ssbu', 'avatar', 'mk1', 'checker', 'green'].includes(mode)) {
+        document.body.classList.remove('bg-t8', 'bg-sf6', 'bg-2xko', 'bg-ffcotw', 'bg-ssbu', 'bg-avatar', 'bg-mk1', 'bg-dbfz', 'bg-umvc3', 'bg-ggst', 'bg-checker', 'bg-green');
+        if (['t8', 'sf6', '2xko', 'ffcotw', 'ssbu', 'avatar', 'mk1', 'dbfz', 'umvc3', 'ggst', 'checker', 'green'].includes(mode)) {
           document.body.classList.add(`bg-${mode}`);
         }
         document.body.classList.toggle('show-guides', Boolean(guides));
@@ -6894,11 +6926,11 @@
         if (isSmash) {
           const sms = gameTheme?.cfg?.smashStyle || 'major';
           autoShape = sms === 'pill' ? 'pill' : sms === 'slant' ? 'blade' : sms === 'glass' ? 'glass' : 'flat';
-        } else if (st.fillMode === 'glass' || ['t8-glass-minimal', 'mk1-hourglass-glass', '2xko-ionia-spirit', 'ffcotw-spg-glass'].includes(activeThemeId)) {
+        } else if (st.fillMode === 'glass' || ['t8-glass-minimal', 'mk1-hourglass-glass', '2xko-ionia-spirit', 'ffcotw-spg-glass', 'ggst-roman-cancel', 'dbfz-scouter-hud'].includes(activeThemeId)) {
           autoShape = 'glass';
-        } else if (['mk1-evo-broadcast', 'ffcotw-neogeo-mvs', 'ffcotw-howard-gold', 'ffcotw-street-graffiti'].includes(activeThemeId)) {
+        } else if (['mk1-evo-broadcast', 'ffcotw-neogeo-mvs', 'ffcotw-howard-gold', 'ffcotw-street-graffiti', 'umvc3-comic-clash', 'umvc3-daily-bugle', 'ggst-slash-poster', 'dbfz-halftone-clash'].includes(activeThemeId)) {
           autoShape = 'flat';
-        } else if (['2xko', 'ffcotw', 'avatar', 'mk1'].includes(activeGameProfile) || activeLayout === 'blade' || activeLayout === 'sf6-drive') {
+        } else if (['2xko', 'ffcotw', 'avatar', 'mk1', 'dbfz', 'umvc3', 'ggst'].includes(activeGameProfile) || activeLayout === 'blade' || activeLayout === 'sf6-drive') {
           autoShape = 'blade';
         } else if (['t8-sakura-dojo', 't8-prism-holo', 't8-kazama-sanctuary'].includes(activeThemeId) || st.shape === 'rounded') {
           autoShape = 'pill';
@@ -7200,7 +7232,10 @@
         // 6.5. TEAM BATTLE COLLECTIVE SCORE BANNER (Auto-harmonized with Active Scorebar Palette!)
         renderTeamBattleBanner(state, { brandBg, brandAcc, brandText, brandFont, isLightTheme });
 
-        // 7. Initial OBS Scene Intro & Live Replay Trigger (introNonce)
+        // 7. Universal Auto-Fit for Player Names & Sponsors across ALL 92+ native presets & Smash
+        scheduleScorebarNameFit();
+
+        // 8. Initial OBS Scene Intro & Live Replay Trigger (introNonce)
         const incomingNonce = Number(state.introNonce || 0);
         if (!initialIntroDone && !opts.fromCache) {
           initialIntroDone = true;
@@ -7214,6 +7249,150 @@
           lastSeenIntroNonce = incomingNonce;
         }
       }
+
+      /* =========================================================================
+         UNIVERSAL AUTO-FIT FOR PLAYER NAMES & SPONSORS (92+ Native & Smash)
+         Preserves exact preset typography for short/normal names; smoothly scales
+         down font-size (and subtle scaleX only as last resort) when overflowing.
+         ========================================================================= */
+      let _nameFitRaf = 0;
+      function fitNameCluster({ containerEl, nameEl, sponsorEl = null, handleEl = null, isRight = false, minRatio = 0.56, minPxFloor = 12 }) {
+        if (!containerEl || !nameEl) return;
+        // 1. Reset any previous inline auto-fit overrides so we measure active preset's exact CSS
+        nameEl.style.removeProperty('font-size');
+        nameEl.style.removeProperty('letter-spacing');
+        nameEl.style.removeProperty('max-width');
+        nameEl.style.removeProperty('text-overflow');
+        nameEl.style.removeProperty('flex-shrink');
+        if (sponsorEl) {
+          sponsorEl.style.removeProperty('font-size');
+          sponsorEl.style.removeProperty('letter-spacing');
+        }
+        containerEl.style.removeProperty('transform');
+        containerEl.style.removeProperty('transform-origin');
+        containerEl.style.removeProperty('overflow');
+        containerEl.style.removeProperty('gap');
+        if (handleEl) handleEl.style.removeProperty('max-width');
+
+        const availW = containerEl.clientWidth;
+        if (availW <= 16) return;
+
+        const hasSponsor = Boolean(sponsorEl && sponsorEl.textContent.trim() && getComputedStyle(sponsorEl).display !== 'none');
+        const measureW = () => {
+          const gap = hasSponsor ? (parseFloat(getComputedStyle(containerEl).gap) || 8) : 0;
+          const nW = Math.max(nameEl.scrollWidth, Math.ceil(nameEl.getBoundingClientRect().width));
+          const sW = hasSponsor ? Math.max(sponsorEl.scrollWidth, Math.ceil(sponsorEl.getBoundingClientRect().width)) : 0;
+          return (hasSponsor ? sW + gap : 0) + nW;
+        };
+
+        // Allow intrinsic width measurement without flex-shrink or ellipsis truncation
+        nameEl.style.setProperty('flex-shrink', '0', 'important');
+        nameEl.style.setProperty('max-width', 'none', 'important');
+        nameEl.style.setProperty('text-overflow', 'clip', 'important');
+
+        let contentW = measureW();
+        if (contentW <= availW + 1) {
+          nameEl.style.removeProperty('flex-shrink');
+          nameEl.style.removeProperty('max-width');
+          nameEl.style.removeProperty('text-overflow');
+          return;
+        }
+
+        // Give name block extra breathing room by gently capping wide @handle if present
+        let effAvailW = availW;
+        if (handleEl && !handleEl.classList.contains('hidden-el')) {
+          handleEl.style.setProperty('max-width', '90px', 'important');
+          effAvailW = containerEl.clientWidth || availW;
+          if (contentW <= effAvailW + 1) {
+            nameEl.style.removeProperty('flex-shrink');
+            nameEl.style.removeProperty('max-width');
+            nameEl.style.removeProperty('text-overflow');
+            return;
+          }
+        }
+
+        const safeW = Math.max(16, effAvailW - 6);
+        const baseNamePx = parseFloat(getComputedStyle(nameEl).fontSize) || 28;
+        const baseSpPx = hasSponsor ? (parseFloat(getComputedStyle(sponsorEl).fontSize) || Math.round(baseNamePx * 0.76)) : 0;
+        const minNamePx = Math.max(minPxFloor, Math.round(baseNamePx * minRatio));
+        const minSpPx = hasSponsor ? Math.max(10, Math.round(baseSpPx * (minRatio + 0.04))) : 0;
+
+        const ratio = Math.max(minRatio, safeW / Math.max(1, contentW));
+        let curNamePx = Math.max(minNamePx, Math.floor(baseNamePx * ratio * 0.97));
+        const applySizes = (nPx) => {
+          nameEl.style.setProperty('font-size', `${nPx}px`, 'important');
+          if (hasSponsor) {
+            const spPx = Math.max(minSpPx, Math.round(baseSpPx * (nPx / baseNamePx)));
+            sponsorEl.style.setProperty('font-size', `${spPx}px`, 'important');
+          }
+        };
+        applySizes(curNamePx);
+
+        contentW = measureW();
+        while (curNamePx > minNamePx && contentW > safeW) {
+          curNamePx -= 1;
+          applySizes(curNamePx);
+          contentW = measureW();
+        }
+
+        if (contentW > safeW) {
+          nameEl.style.setProperty('letter-spacing', '0.01em', 'important');
+          if (hasSponsor) {
+            sponsorEl.style.setProperty('letter-spacing', '0.02em', 'important');
+            containerEl.style.setProperty('gap', '5px', 'important');
+          }
+          contentW = measureW();
+        }
+
+        // Subtle scaleX fallback only for extreme 22+ char names so "..." never cuts them off
+        if (contentW > safeW && contentW > 0) {
+          const sx = Math.max(0.74, (safeW / contentW) * 0.99);
+          containerEl.style.setProperty('overflow', 'visible', 'important');
+          containerEl.style.setProperty('transform-origin', isRight ? 'right center' : 'left center', 'important');
+          containerEl.style.setProperty('transform', `scaleX(${sx.toFixed(3)})`, 'important');
+          return;
+        }
+
+        nameEl.style.removeProperty('flex-shrink');
+        nameEl.style.removeProperty('max-width');
+        // Keep clip when auto-fitted so 0.5px italic glyph overhang never triggers "..."
+        if (curNamePx >= baseNamePx) {
+          nameEl.style.removeProperty('text-overflow');
+        }
+      }
+
+      function fitAllScorebarNames() {
+        if (stage?.dataset.customOverlay === '1') return;
+        const isSmash = stage?.dataset.smash === '1';
+        if (!isSmash) {
+          const p1Block = els.p1Name?.closest('.name-block');
+          const p2Block = els.p2Name?.closest('.name-block');
+          fitNameCluster({ containerEl: p1Block, nameEl: els.p1Name, sponsorEl: els.p1Sponsor, handleEl: els.p1Handle, isRight: false });
+          fitNameCluster({ containerEl: p2Block, nameEl: els.p2Name, sponsorEl: els.p2Sponsor, handleEl: els.p2Handle, isRight: true });
+        } else {
+          const smP1Line = els.smP1Name?.closest('.sm-name-line');
+          const smP2Line = els.smP2Name?.closest('.sm-name-line');
+          fitNameCluster({ containerEl: smP1Line, nameEl: els.smP1Name, sponsorEl: els.smP1Sponsor, isRight: false });
+          fitNameCluster({ containerEl: smP2Line, nameEl: els.smP2Name, sponsorEl: els.smP2Sponsor, isRight: true });
+          const smP1Dbl = els.smP1Partner?.closest('.sm-doubles-row');
+          const smP2Dbl = els.smP2Partner?.closest('.sm-doubles-row');
+          if (smP1Dbl) fitNameCluster({ containerEl: smP1Dbl, nameEl: els.smP1Partner, isRight: false, minRatio: 0.65, minPxFloor: 10 });
+          if (smP2Dbl) fitNameCluster({ containerEl: smP2Dbl, nameEl: els.smP2Partner, isRight: true, minRatio: 0.65, minPxFloor: 10 });
+        }
+      }
+
+      function scheduleScorebarNameFit() {
+        if (_nameFitRaf) cancelAnimationFrame(_nameFitRaf);
+        _nameFitRaf = requestAnimationFrame(() => {
+          _nameFitRaf = 0;
+          fitAllScorebarNames();
+        });
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => scheduleScorebarNameFit()).catch(() => {});
+      }
+      window.addEventListener('resize', scheduleScorebarNameFit);
 
       /* =========================================================================
          TRIPLE-LAYER REAL-TIME SYNC:

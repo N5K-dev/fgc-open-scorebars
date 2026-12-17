@@ -8,7 +8,11 @@
 (() => {
   'use strict';
 
-  const L = (lang, en, es) => (lang === 'es' ? es : en);
+  const L = (lang, en, es) => {
+    if (lang === 'en') return en;
+    if (lang === 'es') return es;
+    return window.FGC_I18N?.t ? window.FGC_I18N.t(en, lang) : en;
+  };
 
   function obsBrowserProps(lang) {
     const t = (en, es) => L(lang, en, es);

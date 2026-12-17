@@ -13,7 +13,10 @@ body.bg-2xko,
 body.bg-ffcotw,
 body.bg-ssbu,
 body.bg-avatar,
-body.bg-mk1 {
+body.bg-mk1,
+body.bg-dbfz,
+body.bg-umvc3,
+body.bg-ggst {
   background: #05070d;
 }
 
@@ -37,11 +40,26 @@ body.bg-mk1 #stage {
   background: #000 url('/assets/previews/mk1-gameplay-ref.jpg') 0 0 / 1920px 1080px no-repeat;
 }
 
+body.bg-dbfz #stage {
+  background: #000 url('/assets/previews/dbfz-gameplay-ref.jpg') 0 0 / 1920px 1080px no-repeat;
+}
+
+body.bg-umvc3 #stage {
+  background: #000 url('/assets/previews/umvc3-gameplay-ref.jpg') 0 0 / 1920px 1080px no-repeat;
+}
+
+body.bg-ggst #stage {
+  background: #000 url('/assets/previews/ggst-gameplay-ref.jpg') 0 0 / 1920px 1080px no-repeat;
+}
+
 #hud-guides-2xko,
 #hud-guides-ffcotw,
 #hud-guides-ssbu,
 #hud-guides-avatar,
-#hud-guides-mk1 {
+#hud-guides-mk1,
+#hud-guides-dbfz,
+#hud-guides-umvc3,
+#hud-guides-ggst {
   display: none;
 }
 
@@ -49,7 +67,10 @@ body.bg-2xko #hud-guides-t8,
 body.bg-ffcotw #hud-guides-t8,
 body.bg-ssbu #hud-guides-t8,
 body.bg-avatar #hud-guides-t8,
-body.bg-mk1 #hud-guides-t8 {
+body.bg-mk1 #hud-guides-t8,
+body.bg-dbfz #hud-guides-t8,
+body.bg-umvc3 #hud-guides-t8,
+body.bg-ggst #hud-guides-t8 {
   display: none;
 }
 
@@ -70,6 +91,18 @@ body.bg-avatar #hud-guides-avatar {
 }
 
 body.bg-mk1 #hud-guides-mk1 {
+  display: block;
+}
+
+body.bg-dbfz #hud-guides-dbfz {
+  display: block;
+}
+
+body.bg-umvc3 #hud-guides-umvc3 {
+  display: block;
+}
+
+body.bg-ggst #hud-guides-ggst {
   display: block;
 }
 
@@ -4907,4 +4940,1099 @@ body.sb-resizing * {
   background: color-mix(in srgb, var(--c-center-acc, #e8f40c) 22%, rgba(8, 12, 20, 0.72));
   border-color: var(--c-center-acc, #e8f40c);
   color: #ffffff;
+}
+
+/* ============================================================================
+   10. DRAGON BALL FIGHTERZ — 5 ARCHITECTURALLY UNIQUE BESPOKE SCOREBARS
+   Calibrated 1:1 to DBFZ parallel top safe-strip (y=2..41, x=182..806 / 1114..1738)
+   & above-gauge center crest (y=0..23) — 0px overlap on portraits, 3x HP & 299!
+   ============================================================================ */
+#scorebar-root[data-game="dbfz"] {
+  --bar-h: 39px;
+  --blade-slant: 22px;
+  --safe-outer-pad: 26px;
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing {
+  top: 2px !important;
+  width: calc(624px + var(--wing-spread)) !important;
+  height: 39px !important;
+  overflow: visible !important;
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p1 {
+  left: calc(182px - var(--wing-spread)) !important;
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p2 {
+  right: calc(182px - var(--wing-spread)) !important;
+}
+
+#scorebar-root[data-game="dbfz"] .wing-plate {
+  height: 39px !important;
+  background: var(--gp-bg-p1);
+  border-bottom: 2.5px solid var(--gp-p1, #38bdf8);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p2 .wing-plate {
+  background: var(--gp-bg-p2);
+  border-bottom-color: var(--gp-p2, #facc15);
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 100%, 22px 100%);
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p1 .player-info {
+  padding: 0 12px 0 26px !important;
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p2 .player-info {
+  padding: 0 26px 0 12px !important;
+}
+
+#scorebar-root[data-game="dbfz"] .player-name {
+  font-family: var(--gp-font, 'Chakra Petch', sans-serif);
+  font-size: calc(23px * var(--font-scale)) !important;
+  font-weight: 800;
+  color: var(--gp-tx, #ffffff);
+  line-height: 1;
+}
+
+#scorebar-root[data-game="dbfz"] .sponsor-tag {
+  font-size: calc(20px * var(--font-scale)) !important;
+  font-weight: 800;
+  color: var(--gp-sp1, #fde047);
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p2 .sponsor-tag {
+  color: var(--gp-sp2, #7dd3fc);
+}
+
+#scorebar-root[data-game="dbfz"] .flag-wrap {
+  height: 20px !important;
+  width: 30px !important;
+}
+
+#scorebar-root[data-game="dbfz"] .score-box {
+  width: 68px !important;
+  min-width: 68px !important;
+  height: 39px !important;
+  font-size: 27px !important;
+  font-weight: 900;
+  background: var(--gp-sc1);
+  color: var(--gp-sct, #ffffff);
+  flex-shrink: 0;
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p1 .score-box {
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 100%, 20px 100%);
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p2 .score-box {
+  background: var(--gp-sc2);
+  color: var(--gp-sct2, #ffffff);
+  clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
+}
+
+#scorebar-root[data-game="dbfz"] .sb-center {
+  position: absolute !important;
+  top: 0 !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  min-width: 210px !important;
+  max-width: 295px !important;
+  padding: 0 24px !important;
+  background: var(--gp-cbg, #0b1c48) !important;
+  border-bottom: 2px solid var(--gp-cborder, #38bdf8) !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 12px 100%) !important;
+}
+
+#scorebar-root[data-game="dbfz"] .round-text {
+  font-family: var(--gp-font, 'Chakra Petch', sans-serif);
+  font-size: 12.5px !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gp-ct, #ffffff) !important;
+}
+
+#scorebar-root[data-game="dbfz"] .format-pill {
+  font-size: 10px !important;
+  padding: 1px 6px !important;
+  background: var(--gp-cborder, #38bdf8) !important;
+  color: #050a14 !important;
+  font-weight: 900;
+}
+
+#scorebar-root[data-game="dbfz"] .mp-tag {
+  top: 0 !important;
+  height: 13px !important;
+  font-size: 8px !important;
+  padding: 0 10px !important;
+  z-index: 20 !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 6px 100%) !important;
+}
+
+#scorebar-root[data-game="dbfz"] .sb-wing.p1 .mp-tag { left: auto !important; right: 86px !important; }
+#scorebar-root[data-game="dbfz"] .sb-wing.p2 .mp-tag { right: auto !important; left: 86px !important; }
+
+/* --- DBFZ #1: Ki Aura Blade (Ref 1 Evolution — Cobalt Electric Ki Steel & Chrome Bevel!) --- */
+#scorebar-root[data-theme="dbfz-ki-blade"] .wing-plate {
+  background:
+    repeating-linear-gradient(122deg, rgba(56, 189, 248, 0.14) 0 3px, transparent 3px 16px),
+    radial-gradient(ellipse at 25% 50%, rgba(56, 189, 248, 0.35), transparent 65%),
+    linear-gradient(90deg, #051b4d 0%, #0d47a1 48%, #071940 100%) !important;
+  border-top: 2px solid rgba(226, 242, 255, 0.88) !important;
+  border-bottom: 2.5px solid #38bdf8 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 18px rgba(14, 165, 233, 0.38) !important;
+}
+#scorebar-root[data-theme="dbfz-ki-blade"] .sb-wing.p2 .wing-plate {
+  background:
+    repeating-linear-gradient(58deg, rgba(56, 189, 248, 0.14) 0 3px, transparent 3px 16px),
+    radial-gradient(ellipse at 75% 50%, rgba(56, 189, 248, 0.35), transparent 65%),
+    linear-gradient(270deg, #051b4d 0%, #0d47a1 48%, #071940 100%) !important;
+  border-bottom-color: #facc15 !important;
+}
+#scorebar-root[data-theme="dbfz-ki-blade"] .player-name {
+  font-style: italic !important;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 10px rgba(56, 189, 248, 0.38);
+}
+#scorebar-root[data-theme="dbfz-ki-blade"] .sb-wing.p1 .score-box {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%) !important;
+  color: #041222 !important;
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.65);
+}
+#scorebar-root[data-theme="dbfz-ki-blade"] .sb-wing.p2 .score-box {
+  background: linear-gradient(135deg, #fde047 0%, #d97706 100%) !important;
+  color: #1c1002 !important;
+  box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.65);
+}
+
+/* --- DBFZ #2: Z-Fighter Halftone (Ref 2 Evolution — Goku Orange vs. Vegeta Cyan Manga Dots!) --- */
+#scorebar-root[data-theme="dbfz-halftone-clash"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 24px 100%) !important;
+  background-image:
+    radial-gradient(rgba(124, 45, 18, 0.42) 1.55px, transparent 1.55px),
+    linear-gradient(180deg, #fb923c 0%, #ea580c 100%) !important;
+  background-size: 6px 6px, 100% 100% !important;
+  border-top: 2.5px solid #ffffff !important;
+  border-bottom: 2.5px solid #ffffff !important;
+  filter: drop-shadow(0 0 1.5px #09090b) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+}
+#scorebar-root[data-theme="dbfz-halftone-clash"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 24px) 100%, 14px 100%, 0 50%) !important;
+  background-image:
+    radial-gradient(rgba(12, 74, 110, 0.44) 1.55px, transparent 1.55px),
+    linear-gradient(180deg, #38bdf8 0%, #0284c7 100%) !important;
+  background-size: 6px 6px, 100% 100% !important;
+  border-top: 2.5px solid #ffffff !important;
+  border-bottom: 2.5px solid #ffffff !important;
+  filter: drop-shadow(0 0 1.5px #09090b) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+}
+#scorebar-root[data-theme="dbfz-halftone-clash"] .player-name {
+  text-shadow: 2px 2px 0 #09090b, -1px -1px 0 #09090b, 1px -1px 0 #09090b, -1px 1px 0 #09090b !important;
+}
+#scorebar-root[data-theme="dbfz-halftone-clash"] .sb-wing.p1 .score-box {
+  width: 72px !important;
+  min-width: 72px !important;
+  background: linear-gradient(180deg, #7c2d12, #431407) !important;
+  color: #ffffff !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 16px 100%) !important;
+  box-shadow: inset 2px 0 0 #ffffff;
+}
+#scorebar-root[data-theme="dbfz-halftone-clash"] .sb-wing.p2 .score-box {
+  width: 72px !important;
+  min-width: 72px !important;
+  background: linear-gradient(180deg, #1e3a8a, #0c193d) !important;
+  color: #ffffff !important;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 16px) 100%, 14px 100%, 0 50%) !important;
+  box-shadow: inset -2px 0 0 #ffffff;
+}
+#scorebar-root[data-theme="dbfz-halftone-clash"] .sb-center {
+  background: #0b0f19 !important;
+  border: 2px solid #ffffff !important;
+  border-top: none !important;
+}
+
+/* --- DBFZ #3: Shenron 4-Star Orbs (Emerald Dragon Scales + 3D Crystal Dragon Ball Score Orbs!) --- */
+#scorebar-root[data-theme="dbfz-dragon-balls"] .wing-plate {
+  clip-path: polygon(16px 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%) !important;
+  background:
+    repeating-linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0 6px, transparent 6px 14px),
+    linear-gradient(180deg, #0b2e21 0%, #051510 100%) !important;
+  border-top: 1.5px solid #fbbf24 !important;
+  border-bottom: 2.5px solid #f59e0b !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.78), 0 0 14px rgba(245, 158, 11, 0.25) !important;
+  overflow: visible !important;
+}
+#scorebar-root[data-theme="dbfz-dragon-balls"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(20px 0, calc(100% - 16px) 0, 100% 100%, 20px 100%, 0 50%) !important;
+}
+#scorebar-root[data-theme="dbfz-dragon-balls"] .score-box {
+  width: 35px !important;
+  min-width: 35px !important;
+  height: 35px !important;
+  margin: 0 14px 0 6px !important;
+  align-self: center !important;
+  border-radius: 50% !important;
+  clip-path: none !important;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92) 0 10%, transparent 24%),
+    radial-gradient(circle at 46% 44%, #fde047 0%, #f59e0b 48%, #c2410c 84%, #7c2d12 100%) !important;
+  color: #3b0803 !important;
+  border: 2px solid #fef08a !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.85), inset 0 -4px 8px rgba(124, 45, 18, 0.7) !important;
+  font-size: 22px !important;
+  text-shadow: 0 1px 0 rgba(254, 240, 138, 0.85) !important;
+}
+#scorebar-root[data-theme="dbfz-dragon-balls"] .sb-wing.p2 .score-box {
+  margin: 0 6px 0 14px !important;
+}
+#scorebar-root[data-theme="dbfz-dragon-balls"] .sb-center {
+  background: linear-gradient(180deg, #271a06, #0d0802) !important;
+  border-bottom: 2px solid #fbbf24 !important;
+  border-radius: 0 0 12px 12px !important;
+  clip-path: none !important;
+}
+
+/* --- DBFZ #4: Saiyan Scouter HUD (Translucent Emerald vs. Crimson Visor Telemetry + Scanlines!) --- */
+#scorebar-root[data-theme="dbfz-scouter-hud"] .wing-plate {
+  clip-path: none !important;
+  border-radius: 3px !important;
+  background:
+    repeating-linear-gradient(180deg, rgba(74, 222, 128, 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(6, 44, 20, 0.84) 0%, rgba(4, 24, 12, 0.76) 100%) !important;
+  border: 1.5px solid rgba(74, 222, 128, 0.72) !important;
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 16px rgba(34, 197, 94, 0.22), 0 0 14px rgba(34, 197, 94, 0.25) !important;
+}
+#scorebar-root[data-theme="dbfz-scouter-hud"] .sb-wing.p2 .wing-plate {
+  background:
+    repeating-linear-gradient(180deg, rgba(248, 113, 113, 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(270deg, rgba(56, 8, 14, 0.84) 0%, rgba(28, 4, 8, 0.76) 100%) !important;
+  border-color: rgba(248, 113, 113, 0.76) !important;
+  box-shadow: inset 0 0 16px rgba(239, 68, 68, 0.22), 0 0 14px rgba(239, 68, 68, 0.25) !important;
+}
+#scorebar-root[data-theme="dbfz-scouter-hud"] .player-name {
+  font-family: 'Orbitron', 'Chakra Petch', sans-serif !important;
+  font-size: calc(18px * var(--font-scale)) !important;
+  letter-spacing: 0.08em;
+  color: #dcfce7 !important;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.7);
+}
+#scorebar-root[data-theme="dbfz-scouter-hud"] .sb-wing.p2 .player-name {
+  color: #fee2e2 !important;
+  text-shadow: 0 0 10px rgba(248, 113, 113, 0.7);
+}
+#scorebar-root[data-theme="dbfz-scouter-hud"] .score-box {
+  clip-path: none !important;
+  width: 56px !important;
+  min-width: 56px !important;
+  height: 31px !important;
+  margin: 4px 5px !important;
+  border-radius: 2px !important;
+  background: rgba(2, 18, 8, 0.92) !important;
+  border: 1.5px solid #4ade80 !important;
+  color: #4ade80 !important;
+  font-family: 'Orbitron', monospace !important;
+  font-size: 22px !important;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.9) !important;
+}
+#scorebar-root[data-theme="dbfz-scouter-hud"] .sb-wing.p2 .score-box {
+  background: rgba(24, 3, 6, 0.92) !important;
+  border-color: #f87171 !important;
+  color: #f87171 !important;
+  text-shadow: 0 0 10px rgba(248, 113, 113, 0.9) !important;
+}
+#scorebar-root[data-theme="dbfz-scouter-hud"] .sb-center {
+  clip-path: none !important;
+  background: rgba(6, 18, 12, 0.90) !important;
+  border: 1.5px solid #4ade80 !important;
+  border-top: none !important;
+  border-radius: 0 0 4px 4px;
+}
+
+/* --- DBFZ #5: Ultra Instinct Silver (Pearlescent Silver-White + Prismatic Cyan/Violet Aura!) --- */
+#scorebar-root[data-theme="dbfz-ultra-instinct"] .wing-plate {
+  background: linear-gradient(180deg, rgba(252, 253, 255, 0.96) 0%, rgba(216, 226, 240, 0.93) 100%) !important;
+  border-top: 1.5px solid #ffffff !important;
+  border-bottom: 3px solid transparent !important;
+  border-image: linear-gradient(90deg, #38bdf8, #e0f2fe, #a855f7) 1 !important;
+  box-shadow: 0 0 22px rgba(125, 211, 252, 0.52), 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"]:not(.custom-colors) .player-name {
+  color: #090e1a !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"]:not(.custom-colors) .sponsor-tag {
+  color: #0284c7 !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"]:not(.custom-colors) .sb-wing.p2 .sponsor-tag {
+  color: #7e22ce !important;
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"]:not(.custom-colors) .seed-chip,
+#scorebar-root[data-theme="dbfz-ultra-instinct"]:not(.custom-colors) .char-pill,
+#scorebar-root[data-theme="dbfz-ultra-instinct"]:not(.custom-colors) .handle-pill {
+  background: rgba(15, 23, 42, 0.1) !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+  color: #0f172a !important;
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"] .sb-wing.p1 .score-box {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%) !important;
+  color: #e0f2fe !important;
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.45);
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"] .sb-wing.p2 .score-box {
+  background: linear-gradient(135deg, #0f172a 0%, #4c1d95 100%) !important;
+  color: #f3e8ff !important;
+  box-shadow: inset 0 0 12px rgba(192, 132, 252, 0.45);
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"] .sb-center {
+  background: linear-gradient(180deg, #0f172a, #020617) !important;
+  border-bottom: 2px solid #7dd3fc !important;
+  box-shadow: 0 0 16px rgba(125, 211, 252, 0.45);
+}
+
+/* Custom Colors & Glass/Transparent support for ALL DBFZ themes */
+#scorebar-root[data-game="dbfz"].custom-colors .wing-plate {
+  background: var(--c-bg-fill) !important;
+  background-image: none !important;
+  border-image: none !important;
+}
+#scorebar-root[data-game="dbfz"].custom-colors .sb-wing.p1 .wing-plate { border-bottom-color: var(--c-p1-1) !important; }
+#scorebar-root[data-game="dbfz"].custom-colors .sb-wing.p2 .wing-plate { border-bottom-color: var(--c-p2-1) !important; }
+#scorebar-root[data-game="dbfz"].custom-colors .sb-wing.p1 .score-box { background: var(--c-p1-score-bg) !important; color: var(--c-p1-score-text) !important; }
+#scorebar-root[data-game="dbfz"].custom-colors .sb-wing.p2 .score-box { background: var(--c-p2-score-bg) !important; color: var(--c-p2-score-text) !important; }
+#scorebar-root[data-game="dbfz"].custom-colors .sb-center { background: var(--c-center-fill) !important; border-bottom-color: var(--c-center-acc) !important; }
+#scorebar-root[data-game="dbfz"].custom-colors .round-text { color: var(--c-center-acc) !important; }
+#scorebar-root[data-game="dbfz"].custom-colors .player-name { color: var(--c-text) !important; }
+#scorebar-root[data-game="dbfz"].custom-colors .sponsor-tag { color: var(--c-sponsor) !important; }
+
+/* ============================================================================
+   11. ULTIMATE MARVEL VS. CAPCOM 3 — 5 ARCHITECTURALLY UNIQUE BESPOKE SCOREBARS
+   Calibrated 1:1 to UMvC3 top skyway (y=4..50, x=236..816 / 1104..1684)
+   & high center plaque (y=2..40) — 0px overlap on X 99 X emblem & 6 portraits!
+   ============================================================================ */
+#scorebar-root[data-game="umvc3"] {
+  --bar-h: 46px;
+  --blade-slant: 18px;
+  --safe-outer-pad: 22px;
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing {
+  top: 4px !important;
+  width: calc(580px + var(--wing-spread)) !important;
+  height: 46px !important;
+  overflow: visible !important;
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p1 {
+  left: calc(236px - var(--wing-spread)) !important;
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p2 {
+  right: calc(236px - var(--wing-spread)) !important;
+}
+
+#scorebar-root[data-game="umvc3"] .wing-plate {
+  height: 46px !important;
+  background: var(--gp-bg-p1);
+  border-bottom: 3px solid var(--gp-p1, #facc15);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.72);
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p2 .wing-plate {
+  background: var(--gp-bg-p2);
+  border-bottom-color: var(--gp-p2, #00e5ff);
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p1 .player-info {
+  padding: 0 12px 0 22px !important;
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p2 .player-info {
+  padding: 0 22px 0 12px !important;
+}
+
+#scorebar-root[data-game="umvc3"] .player-name {
+  font-family: var(--gp-font, 'Anton', sans-serif);
+  font-size: calc(25px * var(--font-scale)) !important;
+  font-weight: 800;
+  color: var(--gp-tx, #ffffff);
+  line-height: 1;
+}
+
+#scorebar-root[data-game="umvc3"] .sponsor-tag {
+  font-size: calc(21px * var(--font-scale)) !important;
+  font-weight: 800;
+  color: var(--gp-sp1, #fef08a);
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p2 .sponsor-tag {
+  color: var(--gp-sp2, #67e8f9);
+}
+
+#scorebar-root[data-game="umvc3"] .flag-wrap {
+  height: 22px !important;
+  width: 33px !important;
+}
+
+#scorebar-root[data-game="umvc3"] .score-box {
+  width: 64px !important;
+  min-width: 64px !important;
+  height: 46px !important;
+  font-size: 31px !important;
+  font-weight: 900;
+  background: var(--gp-sc1);
+  color: var(--gp-sct, #09090b);
+  flex-shrink: 0;
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p2 .score-box {
+  background: var(--gp-sc2);
+  color: var(--gp-sct2, #09090b);
+}
+
+#scorebar-root[data-game="umvc3"] .sb-center {
+  position: absolute !important;
+  top: 2px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  min-width: 220px !important;
+  max-width: 274px !important;
+  padding: 0 22px !important;
+  background: var(--gp-cbg, #0d0c14) !important;
+  border-bottom: 2.5px solid var(--gp-cborder, #facc15) !important;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%) !important;
+}
+
+#scorebar-root[data-game="umvc3"] .round-text {
+  font-family: var(--gp-font, 'Anton', sans-serif);
+  font-size: 15px !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gp-ct, #ffffff) !important;
+}
+
+#scorebar-root[data-game="umvc3"] .format-pill {
+  font-size: 11px !important;
+  padding: 1px 6px !important;
+  background: var(--gp-cborder, #facc15) !important;
+  color: #09090b !important;
+  font-weight: 900;
+}
+
+#scorebar-root[data-game="umvc3"] .mp-tag {
+  top: -1px !important;
+  height: 14px !important;
+  font-size: 8.5px !important;
+  padding: 0 10px !important;
+  z-index: 20 !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 6px 100%) !important;
+}
+
+#scorebar-root[data-game="umvc3"] .sb-wing.p1 .mp-tag { left: auto !important; right: 78px !important; }
+#scorebar-root[data-game="umvc3"] .sb-wing.p2 .mp-tag { right: auto !important; left: 78px !important; }
+
+/* --- UMVC3 #1: Comic Issue #3 (Hand-Inked Panels + Hard Comic Shadows + Yellow Caption Scores!) --- */
+#scorebar-root[data-theme="umvc3-comic-clash"] .sb-wing.p1 .wing-plate {
+  clip-path: none !important;
+  border-radius: 3px !important;
+  border: 3.5px solid #050507 !important;
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.26) 1.5px, transparent 1.5px),
+    linear-gradient(100deg, #be123c 0%, #e11d48 68%, #9f1239 100%) !important;
+  background-size: 6px 6px, 100% 100% !important;
+  box-shadow: 5px 5px 0 #050507, inset 0 3px 0 rgba(255, 255, 255, 0.25) !important;
+  transform: skewX(-6deg);
+}
+#scorebar-root[data-theme="umvc3-comic-clash"] .sb-wing.p2 .wing-plate {
+  clip-path: none !important;
+  border-radius: 3px !important;
+  border: 3.5px solid #050507 !important;
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.26) 1.5px, transparent 1.5px),
+    linear-gradient(260deg, #1d4ed8 0%, #2563eb 68%, #1e3a8a 100%) !important;
+  background-size: 6px 6px, 100% 100% !important;
+  box-shadow: -5px 5px 0 #050507, inset 0 3px 0 rgba(255, 255, 255, 0.25) !important;
+  transform: skewX(6deg);
+}
+#scorebar-root[data-theme="umvc3-comic-clash"] .player-name {
+  letter-spacing: 0.04em;
+  text-shadow: 3px 3px 0 #050507, -1px -1px 0 #050507 !important;
+}
+#scorebar-root[data-theme="umvc3-comic-clash"] .score-box {
+  background: #facc15 !important;
+  color: #050507 !important;
+  width: 58px !important;
+  min-width: 58px !important;
+  height: 36px !important;
+  margin: 2px 5px !important;
+  border: 3px solid #050507 !important;
+  box-shadow: 3px 3px 0 #050507 !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="umvc3-comic-clash"] .sb-center {
+  clip-path: none !important;
+  background: #facc15 !important;
+  border: 3.5px solid #050507 !important;
+  border-radius: 2px !important;
+  transform: translateX(-50%) rotate(-1.2deg) !important;
+  box-shadow: 4px 4px 0 #050507 !important;
+}
+#scorebar-root[data-theme="umvc3-comic-clash"]:not(.custom-colors) .round-text {
+  color: #050507 !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="umvc3-comic-clash"]:not(.custom-colors) .format-pill {
+  background: #050507 !important;
+  color: #facc15 !important;
+}
+
+/* --- UMVC3 #2: X-Factor Overdrive (Carbon Blades + Glowing Crimson/Cyan X-Factor Plasma!) --- */
+#scorebar-root[data-theme="umvc3-xfactor-crimson"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(16px 0, calc(100% - 18px) 0, 100% 100%, 0 100%) !important;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 6px),
+    linear-gradient(90deg, #24050e 0%, #0e0c16 65%, #160912 100%) !important;
+  border-bottom: 3px solid #ff1e42 !important;
+  box-shadow: 0 0 20px rgba(255, 30, 66, 0.45), 0 6px 18px rgba(0, 0, 0, 0.85) !important;
+}
+#scorebar-root[data-theme="umvc3-xfactor-crimson"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(18px 0, calc(100% - 16px) 0, 100% 100%, 0 100%) !important;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 6px),
+    linear-gradient(270deg, #041d2e 0%, #0e0c16 65%, #061420 100%) !important;
+  border-bottom: 3px solid #00e5ff !important;
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.42), 0 6px 18px rgba(0, 0, 0, 0.85) !important;
+}
+#scorebar-root[data-theme="umvc3-xfactor-crimson"] .sb-wing.p1 .score-box {
+  background: linear-gradient(135deg, #ff2e54 0%, #991b1b 100%) !important;
+  color: #ffffff !important;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%) !important;
+  width: 72px !important;
+  box-shadow: 0 0 16px rgba(255, 30, 66, 0.65);
+}
+#scorebar-root[data-theme="umvc3-xfactor-crimson"] .sb-wing.p2 .score-box {
+  background: linear-gradient(135deg, #22d3ee 0%, #0369a1 100%) !important;
+  color: #03121e !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 14px 100%) !important;
+  width: 72px !important;
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.65);
+}
+#scorebar-root[data-theme="umvc3-xfactor-crimson"] .sb-center {
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%) !important;
+  background: linear-gradient(180deg, #210710, #09060d) !important;
+  border: none !important;
+  filter: drop-shadow(0 0 2px #ff2e54) drop-shadow(0 0 10px rgba(255, 30, 66, 0.55));
+}
+
+/* --- UMVC3 #3: Major Circuit Neon (TNS / EVO / CEO Stealth Chamfered Gunmetal + Detached Score Cubes!) --- */
+#scorebar-root[data-theme="umvc3-tns-neon"] .wing-plate {
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px) !important;
+  background: linear-gradient(180deg, rgba(24, 30, 48, 0.94) 0%, rgba(10, 14, 24, 0.96) 100%) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+  border-bottom: 3px solid #facc15 !important;
+  padding-right: 4px;
+}
+#scorebar-root[data-theme="umvc3-tns-neon"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)) !important;
+  border-bottom-color: #06b6d4 !important;
+  padding-left: 4px;
+  padding-right: 0;
+}
+#scorebar-root[data-theme="umvc3-tns-neon"] .score-box {
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 36px !important;
+  margin: 4px 6px !important;
+  border-radius: 6px !important;
+  clip-path: none !important;
+  font-size: 27px !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+}
+#scorebar-root[data-theme="umvc3-tns-neon"] .sb-center {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%) !important;
+  background: linear-gradient(180deg, #161d2f, #090d18) !important;
+  border-bottom: 2.5px solid #facc15 !important;
+}
+
+/* --- UMVC3 #4: Hyper Combo Chrome (Brushed Titanium Steel + Gold/Indigo Lightning Endcaps!) --- */
+#scorebar-root[data-theme="umvc3-arcade-hyper"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 18px 100%, 0 50%) !important;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.07) 0 4px, transparent 4px 18px),
+    linear-gradient(180deg, #3a2f1d 0%, #191820 50%, #0b0b12 100%) !important;
+  border-top: 2px solid #fde047 !important;
+  border-bottom: 2.5px solid #f59e0b !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(0, 0, 0, 0.85) !important;
+}
+#scorebar-root[data-theme="umvc3-arcade-hyper"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(20px 0, 100% 0, calc(100% - 18px) 100%, 20px 100%, 0 50%) !important;
+  background:
+    repeating-linear-gradient(65deg, rgba(255, 255, 255, 0.07) 0 4px, transparent 4px 18px),
+    linear-gradient(180deg, #21224a 0%, #141628 50%, #080914 100%) !important;
+  border-top: 2px solid #c7d2fe !important;
+  border-bottom: 2.5px solid #6366f1 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(0, 0, 0, 0.85) !important;
+}
+#scorebar-root[data-theme="umvc3-arcade-hyper"] .sb-wing.p1 .score-box {
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 52%, #b45309 100%) !important;
+  color: #1c1002 !important;
+  border-left: 2px solid #ffffff;
+}
+#scorebar-root[data-theme="umvc3-arcade-hyper"] .sb-wing.p2 .score-box {
+  background: linear-gradient(180deg, #e0e7ff 0%, #6366f1 52%, #312e81 100%) !important;
+  color: #ffffff !important;
+  border-right: 2px solid #ffffff;
+}
+#scorebar-root[data-theme="umvc3-arcade-hyper"] .sb-center {
+  background: linear-gradient(180deg, #33353e 0%, #121319 52%, #09090d 100%) !important;
+  border-top: 1.5px solid #f8fafc !important;
+  border-bottom: 2.5px solid #fbbf24 !important;
+}
+
+/* --- UMVC3 #5: Newsprint Pop Light (Stark White Comic-Page Panels + Ben-Day Print Margins!) --- */
+#scorebar-root[data-theme="umvc3-daily-bugle"] .wing-plate {
+  clip-path: none !important;
+  border-radius: 2px !important;
+  border: 3px solid #09090b !important;
+  background:
+    linear-gradient(90deg, rgba(220, 38, 38, 0.14) 0 18px, transparent 18px),
+    linear-gradient(180deg, #fdfbf5 0%, #ece6d6 100%) !important;
+  box-shadow: 4px 4px 0 #09090b !important;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"] .sb-wing.p2 .wing-plate {
+  background:
+    linear-gradient(270deg, rgba(2, 132, 199, 0.14) 0 18px, transparent 18px),
+    linear-gradient(180deg, #fdfbf5 0%, #ece6d6 100%) !important;
+  box-shadow: -4px 4px 0 #09090b !important;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"]:not(.custom-colors) .player-name {
+  color: #09090b !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"]:not(.custom-colors) .sponsor-tag {
+  color: #dc2626 !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"]:not(.custom-colors) .sb-wing.p2 .sponsor-tag {
+  color: #0284c7 !important;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"]:not(.custom-colors) .seed-chip,
+#scorebar-root[data-theme="umvc3-daily-bugle"]:not(.custom-colors) .char-pill,
+#scorebar-root[data-theme="umvc3-daily-bugle"]:not(.custom-colors) .handle-pill {
+  background: rgba(9, 9, 11, 0.08) !important;
+  border-color: rgba(9, 9, 11, 0.32) !important;
+  color: #09090b !important;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"] .sb-wing.p1 .score-box {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border-left: 3px solid #09090b;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"] .sb-wing.p2 .score-box {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border-right: 3px solid #09090b;
+}
+#scorebar-root[data-theme="umvc3-daily-bugle"] .sb-center {
+  clip-path: none !important;
+  background: #09090b !important;
+  border: 2.5px solid #fdfbf5 !important;
+  box-shadow: 0 4px 0 #dc2626 !important;
+}
+
+/* Custom Colors support for ALL UMvC3 themes */
+#scorebar-root[data-game="umvc3"].custom-colors .wing-plate {
+  background: var(--c-bg-fill) !important;
+  background-image: none !important;
+}
+#scorebar-root[data-game="umvc3"].custom-colors .sb-wing.p1 .wing-plate { border-bottom-color: var(--c-p1-1) !important; }
+#scorebar-root[data-game="umvc3"].custom-colors .sb-wing.p2 .wing-plate { border-bottom-color: var(--c-p2-1) !important; }
+#scorebar-root[data-game="umvc3"].custom-colors .sb-wing.p1 .score-box { background: var(--c-p1-score-bg) !important; color: var(--c-p1-score-text) !important; }
+#scorebar-root[data-game="umvc3"].custom-colors .sb-wing.p2 .score-box { background: var(--c-p2-score-bg) !important; color: var(--c-p2-score-text) !important; }
+#scorebar-root[data-game="umvc3"].custom-colors .sb-center { background: var(--c-center-fill) !important; border-bottom-color: var(--c-center-acc) !important; }
+#scorebar-root[data-game="umvc3"].custom-colors .round-text { color: var(--c-center-acc) !important; }
+#scorebar-root[data-game="umvc3"].custom-colors .player-name { color: var(--c-text) !important; }
+#scorebar-root[data-game="umvc3"].custom-colors .sponsor-tag { color: var(--c-sponsor) !important; }
+
+/* ============================================================================
+   12. GUILTY GEAR -STRIVE- — 5 ARCHITECTURALLY UNIQUE BESPOKE SCOREBARS
+   Calibrated 1:1 to GGST wide top skyway (y=6..56, x=156..758 / 1162..1764)
+   & elevated center plaque (y=6..50) — 0px overlap on Portraits, Hearts & 98!
+   ============================================================================ */
+#scorebar-root[data-game="ggst"] {
+  --bar-h: 50px;
+  --blade-slant: 16px;
+  --safe-outer-pad: 22px;
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing {
+  top: 6px !important;
+  width: calc(602px + var(--wing-spread)) !important;
+  height: 50px !important;
+  overflow: visible !important;
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p1 {
+  left: calc(156px - var(--wing-spread)) !important;
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p2 {
+  right: calc(156px - var(--wing-spread)) !important;
+}
+
+#scorebar-root[data-game="ggst"] .wing-plate {
+  height: 50px !important;
+  background: var(--gp-bg-p1);
+  border-bottom: 3px solid var(--gp-p1, #dc2626);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78);
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p2 .wing-plate {
+  background: var(--gp-bg-p2);
+  border-bottom-color: var(--gp-p2, #2563eb);
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p1 .player-info {
+  padding: 0 14px 0 24px !important;
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p2 .player-info {
+  padding: 0 24px 0 14px !important;
+}
+
+#scorebar-root[data-game="ggst"] .player-name {
+  font-family: var(--gp-font, 'Oswald', sans-serif);
+  font-size: calc(27px * var(--font-scale)) !important;
+  font-weight: 800;
+  color: var(--gp-tx, #ffffff);
+  line-height: 1;
+}
+
+#scorebar-root[data-game="ggst"] .sponsor-tag {
+  font-size: calc(22px * var(--font-scale)) !important;
+  font-weight: 800;
+  color: var(--gp-sp1, #f87171);
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p2 .sponsor-tag {
+  color: var(--gp-sp2, #60a5fa);
+}
+
+#scorebar-root[data-game="ggst"] .flag-wrap {
+  height: 24px !important;
+  width: 36px !important;
+}
+
+#scorebar-root[data-game="ggst"] .score-box {
+  width: 68px !important;
+  min-width: 68px !important;
+  height: 50px !important;
+  font-size: 33px !important;
+  font-weight: 900;
+  background: var(--gp-sc1);
+  color: var(--gp-sct, #ffffff);
+  flex-shrink: 0;
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p2 .score-box {
+  background: var(--gp-sc2);
+  color: var(--gp-sct2, #ffffff);
+}
+
+#scorebar-root[data-game="ggst"] .sb-center {
+  position: absolute !important;
+  top: 6px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  min-width: 276px !important;
+  max-width: 344px !important;
+  padding: 0 28px !important;
+  background: var(--gp-cbg, #18181b) !important;
+  border-bottom: 2.5px solid var(--gp-cborder, #f59e0b) !important;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%) !important;
+}
+
+#scorebar-root[data-game="ggst"] .round-text {
+  font-family: var(--gp-font, 'Oswald', sans-serif);
+  font-size: 16px !important;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--gp-ct, #fef08a) !important;
+}
+
+#scorebar-root[data-game="ggst"] .format-pill {
+  font-size: 11px !important;
+  padding: 2px 7px !important;
+  background: var(--gp-cborder, #f59e0b) !important;
+  color: #09090b !important;
+  font-weight: 900;
+}
+
+#scorebar-root[data-game="ggst"] .mp-tag {
+  top: calc(100% + 2px) !important;
+  height: 17px !important;
+  font-size: 9px !important;
+  padding: 0 12px !important;
+  z-index: 20 !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%) !important;
+}
+
+#scorebar-root[data-game="ggst"] .sb-wing.p1 .mp-tag { left: 42px !important; right: auto !important; }
+#scorebar-root[data-game="ggst"] .sb-wing.p2 .mp-tag { right: 42px !important; left: auto !important; }
+
+/* --- GGST #1: Rock Iron & Rivets (Forged Steel + Hazard Stripes + Corner Rivets!) --- */
+#scorebar-root[data-theme="ggst-heavy-day"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)) !important;
+  background:
+    radial-gradient(circle at 12px 10px, #d4d4d8 1.8px, #3f3f46 2.8px, transparent 3.4px),
+    radial-gradient(circle at 12px 40px, #d4d4d8 1.8px, #3f3f46 2.8px, transparent 3.4px),
+    repeating-linear-gradient(135deg, #f59e0b 0 7px, #111115 7px 14px) 0 0 / 24px 100% no-repeat,
+    linear-gradient(180deg, #2e2e35 0%, #141418 55%, #0a0a0e 100%) !important;
+  border-top: 2px solid #71717a !important;
+  border-bottom: 3.5px solid #dc2626 !important;
+  padding-left: 24px;
+}
+#scorebar-root[data-theme="ggst-heavy-day"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px) !important;
+  background:
+    radial-gradient(circle at calc(100% - 12px) 10px, #d4d4d8 1.8px, #3f3f46 2.8px, transparent 3.4px),
+    radial-gradient(circle at calc(100% - 12px) 40px, #d4d4d8 1.8px, #3f3f46 2.8px, transparent 3.4px),
+    repeating-linear-gradient(45deg, #f59e0b 0 7px, #111115 7px 14px) 100% 0 / 24px 100% no-repeat,
+    linear-gradient(180deg, #2e2e35 0%, #141418 55%, #0a0a0e 100%) !important;
+  border-top: 2px solid #71717a !important;
+  border-bottom: 3.5px solid #2563eb !important;
+  padding-right: 24px;
+}
+#scorebar-root[data-theme="ggst-heavy-day"] .player-name {
+  font-family: 'Black Ops One', 'Oswald', sans-serif !important;
+  letter-spacing: 0.04em;
+}
+#scorebar-root[data-theme="ggst-heavy-day"] .sb-center {
+  background: linear-gradient(180deg, #26221e, #0d0c0e) !important;
+  border: none !important;
+  filter: drop-shadow(0 0 2px #f59e0b) drop-shadow(0 5px 10px rgba(0, 0, 0, 0.85));
+}
+
+/* --- GGST #2: Roman Cancel Prism (Midnight Glass + Circular Red/Blue RC-Ring Score Discs!) --- */
+#scorebar-root[data-theme="ggst-roman-cancel"] .wing-plate {
+  clip-path: none !important;
+  border-radius: 26px !important;
+  background: linear-gradient(90deg, rgba(48, 6, 24, 0.88) 0%, rgba(14, 12, 30, 0.86) 100%) !important;
+  border: 1.5px solid rgba(255, 30, 86, 0.72) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 22px rgba(255, 30, 86, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  overflow: visible !important;
+}
+#scorebar-root[data-theme="ggst-roman-cancel"] .sb-wing.p2 .wing-plate {
+  background: linear-gradient(270deg, rgba(6, 32, 54, 0.88) 0%, rgba(14, 12, 30, 0.86) 100%) !important;
+  border-color: rgba(0, 212, 255, 0.72) !important;
+  box-shadow: 0 0 22px rgba(0, 212, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+#scorebar-root[data-theme="ggst-roman-cancel"] .score-box {
+  width: 52px !important;
+  min-width: 52px !important;
+  height: 52px !important;
+  margin: -1px 4px 0 !important;
+  border-radius: 50% !important;
+  clip-path: none !important;
+  background: radial-gradient(circle at 35% 30%, #ff5c8a 0%, #ff1e56 50%, #881337 100%) !important;
+  color: #ffffff !important;
+  border: 2.5px solid #fda4af !important;
+  box-shadow: 0 0 18px rgba(255, 30, 86, 0.85), inset 0 0 10px rgba(255, 255, 255, 0.35) !important;
+  font-size: 28px !important;
+}
+#scorebar-root[data-theme="ggst-roman-cancel"] .sb-wing.p2 .score-box {
+  background: radial-gradient(circle at 35% 30%, #67e8f9 0%, #00d4ff 50%, #075985 100%) !important;
+  color: #041320 !important;
+  border-color: #bae6fd !important;
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.85), inset 0 0 10px rgba(255, 255, 255, 0.35) !important;
+}
+#scorebar-root[data-theme="ggst-roman-cancel"] .sb-center {
+  clip-path: none !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, rgba(255, 30, 86, 0.25), rgba(14, 12, 30, 0.94) 45%, rgba(0, 212, 255, 0.25)) !important;
+  border: 1.5px solid #c084fc !important;
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.45) !important;
+}
+
+/* --- GGST #3: Arc World Tour Gold (Obsidian Matte Monolith + Brushed Champagne Gold Foil!) --- */
+#scorebar-root[data-theme="ggst-awt-gold"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 16px 100%) !important;
+  background: linear-gradient(180deg, #1b1b24 0%, #09090e 100%) !important;
+  border-top: 1.5px solid rgba(254, 240, 138, 0.55) !important;
+  border-bottom: 3px solid #eab308 !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.88), 0 0 12px rgba(234, 179, 8, 0.22) !important;
+}
+#scorebar-root[data-theme="ggst-awt-gold"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 16px 100%) !important;
+  background: linear-gradient(180deg, #1b1b24 0%, #09090e 100%) !important;
+  border-top: 1.5px solid rgba(254, 240, 138, 0.55) !important;
+  border-bottom: 3px solid #eab308 !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.88), 0 0 12px rgba(234, 179, 8, 0.22) !important;
+}
+#scorebar-root[data-theme="ggst-awt-gold"] .score-box {
+  background: linear-gradient(180deg, #fef08a 0%, #eab308 55%, #a16207 100%) !important;
+  color: #09090b !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+#scorebar-root[data-theme="ggst-awt-gold"] .sb-center {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 18px 100%) !important;
+  background: linear-gradient(180deg, #211b0b, #0a0905) !important;
+  border-top: 1.5px solid #fef08a !important;
+  border-bottom: 2.5px solid #eab308 !important;
+}
+
+/* --- GGST #4: Backyard Clockwork Gear (Antique Bronze Plates + Mechanical SVG Gear Score Discs!) --- */
+#scorebar-root[data-theme="ggst-backyard-gear"] .wing-plate {
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px) !important;
+  background: linear-gradient(180deg, #2d1e12 0%, #140d08 100%) !important;
+  border: 2px solid #b45309 !important;
+  border-top-color: #fbbf24 !important;
+  box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.16), 0 6px 20px rgba(0, 0, 0, 0.85) !important;
+  overflow: visible !important;
+}
+#scorebar-root[data-theme="ggst-backyard-gear"] .sb-wing.p2 .wing-plate {
+  background: linear-gradient(180deg, #101e2e 0%, #080f18 100%) !important;
+  border-color: #0369a1 !important;
+  border-top-color: #38bdf8 !important;
+  box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.16), 0 6px 20px rgba(0, 0, 0, 0.85) !important;
+}
+#scorebar-root[data-theme="ggst-backyard-gear"] .player-name {
+  font-family: 'Cinzel', 'Oswald', serif !important;
+  font-size: calc(23px * var(--font-scale)) !important;
+  letter-spacing: 0.05em;
+}
+#scorebar-root[data-theme="ggst-backyard-gear"] .score-box {
+  width: 50px !important;
+  min-width: 50px !important;
+  height: 50px !important;
+  margin: 0 6px !important;
+  border-radius: 50% !important;
+  clip-path: none !important;
+  background: radial-gradient(circle at 35% 30%, #fbbf24 0%, #b45309 62%, #451a03 100%) !important;
+  color: #fffbeb !important;
+  border: 2.5px dashed #fef08a !important;
+  font-family: 'Cinzel', serif !important;
+  font-size: 26px !important;
+}
+#scorebar-root[data-theme="ggst-backyard-gear"] .sb-wing.p2 .score-box {
+  background: radial-gradient(circle at 35% 30%, #38bdf8 0%, #0369a1 62%, #082f49 100%) !important;
+  border-color: #bae6fd !important;
+}
+#scorebar-root[data-theme="ggst-backyard-gear"] .sb-center {
+  background: linear-gradient(180deg, #2b1d0f, #0f0a06) !important;
+  border: none !important;
+  filter: drop-shadow(0 0 2px #d97706) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+}
+
+/* --- GGST #5: Punk Zine Tape (Raw Off-White Torn-Tape Rock Poster + Crimson/Ink Stencil Blocks!) --- */
+#scorebar-root[data-theme="ggst-slash-poster"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(0 4px, 100% 0, calc(100% - 8px) 100%, 4px calc(100% - 3px)) !important;
+  background:
+    repeating-linear-gradient(-45deg, rgba(220, 38, 38, 0.07) 0 3px, transparent 3px 12px),
+    linear-gradient(180deg, #f7f2e8 0%, #e4d9c6 100%) !important;
+  border-left: 8px solid #dc2626 !important;
+  border-bottom: 4px solid #09090b !important;
+  box-shadow: 5px 5px 0 #09090b !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(0 0, 100% 4px, calc(100% - 4px) calc(100% - 3px), 8px 100%) !important;
+  background:
+    repeating-linear-gradient(45deg, rgba(9, 9, 11, 0.07) 0 3px, transparent 3px 12px),
+    linear-gradient(180deg, #f7f2e8 0%, #e4d9c6 100%) !important;
+  border-right: 8px solid #09090b !important;
+  border-bottom: 4px solid #dc2626 !important;
+  box-shadow: -5px 5px 0 #09090b !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .player-name {
+  color: #09090b !important;
+  text-shadow: none !important;
+  letter-spacing: 0.03em;
+}
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .sponsor-tag {
+  color: #dc2626 !important;
+  text-shadow: none !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .sb-wing.p2 .sponsor-tag {
+  color: #18181b !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .seed-chip,
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .char-pill,
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .handle-pill {
+  background: rgba(9, 9, 11, 0.1) !important;
+  border-color: rgba(9, 9, 11, 0.34) !important;
+  color: #09090b !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"] .sb-wing.p1 .score-box {
+  background: #09090b !important;
+  color: #ffffff !important;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%) !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"] .sb-wing.p2 .score-box {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 100%, 0 100%) !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"] .sb-center {
+  clip-path: polygon(4px 0, 100% 3px, calc(100% - 6px) 100%, 0 calc(100% - 3px)) !important;
+  background: #dc2626 !important;
+  border-bottom: 4px solid #09090b !important;
+  transform: translateX(-50%) rotate(-1deg) !important;
+  box-shadow: 4px 4px 0 #09090b !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .round-text {
+  color: #ffffff !important;
+}
+#scorebar-root[data-theme="ggst-slash-poster"]:not(.custom-colors) .format-pill {
+  background: #09090b !important;
+  color: #f7f2e8 !important;
+}
+
+/* Custom Colors support for ALL GGST themes */
+#scorebar-root[data-game="ggst"].custom-colors .wing-plate {
+  background: var(--c-bg-fill) !important;
+  background-image: none !important;
+}
+#scorebar-root[data-game="ggst"].custom-colors .sb-wing.p1 .wing-plate { border-bottom-color: var(--c-p1-1) !important; }
+#scorebar-root[data-game="ggst"].custom-colors .sb-wing.p2 .wing-plate { border-bottom-color: var(--c-p2-1) !important; }
+#scorebar-root[data-game="ggst"].custom-colors .sb-wing.p1 .score-box { background: var(--c-p1-score-bg) !important; color: var(--c-p1-score-text) !important; }
+#scorebar-root[data-game="ggst"].custom-colors .sb-wing.p2 .score-box { background: var(--c-p2-score-bg) !important; color: var(--c-p2-score-text) !important; }
+#scorebar-root[data-game="ggst"].custom-colors .sb-center { background: var(--c-center-fill) !important; border-bottom-color: var(--c-center-acc) !important; }
+#scorebar-root[data-game="ggst"].custom-colors .round-text { color: var(--c-center-acc) !important; }
+#scorebar-root[data-game="ggst"].custom-colors .player-name { color: var(--c-text) !important; }
+#scorebar-root[data-game="ggst"].custom-colors .sponsor-tag { color: var(--c-sponsor) !important; }
+
+/* High-contrast [W]/[L] bracket badges for Light/Daylight presets (DBFZ UI, UMvC3 Newsprint, GGST Punk Zine) */
+#scorebar-root[data-theme="dbfz-ultra-instinct"] .bracket-badge.is-w,
+#scorebar-root[data-theme="umvc3-daily-bugle"] .bracket-badge.is-w,
+#scorebar-root[data-theme="ggst-slash-poster"] .bracket-badge.is-w {
+  background: #b45309 !important;
+  color: #ffffff !important;
+  border-color: #78350f !important;
+}
+#scorebar-root[data-theme="dbfz-ultra-instinct"] .bracket-badge.is-l,
+#scorebar-root[data-theme="umvc3-daily-bugle"] .bracket-badge.is-l,
+#scorebar-root[data-theme="ggst-slash-poster"] .bracket-badge.is-l {
+  background: #be123c !important;
+  color: #ffffff !important;
+  border-color: #881337 !important;
 }

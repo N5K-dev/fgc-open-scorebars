@@ -348,7 +348,7 @@
       const halfCls = side === 'p1' ? 'left' : 'right';
       const label = `${slotShort} · ${side.toUpperCase()} (${player.name || 'TBD'})${player.character ? ' · ' + player.character : ''}`;
       const tf = `translate(${x}px, ${y}px) scale(${sc.toFixed(3)}) scaleX(${flip ? -1 : 1})`;
-      return `<div class="mu-pair-half ${halfCls} mu-char-hit ${isSel ? 'is-selected' : ''}" data-mu-key="${esc(key)}" data-mu-slot="${esc(slotId)}" data-mu-side="${side}" data-mu-label="${esc(label)}">${artUrl ? `<img src="${esc(artUrl)}" alt="" crossorigin="anonymous" style="transform:${tf};transform-origin:50% 130px;" />` : ''}</div>`;
+      return `<div class="mu-pair-half ${halfCls} mu-char-hit ${isSel ? 'is-selected' : ''}" data-mu-key="${esc(key)}" data-mu-slot="${esc(slotId)}" data-mu-side="${side}" data-mu-label="${esc(label)}">${artUrl ? `<img src="${esc(artUrl)}" alt="" crossorigin="anonymous" onerror="this.style.display='none'" style="transform:${tf};transform-origin:50% 24px;" />` : ''}</div>`;
     };
 
     const renderPairCard = (slotId) => {

@@ -2339,6 +2339,7 @@
   <script src="js/designs/brackets-designs.js"></script>
   <script src="js/core/brackets-engine.js"></script>
   <script src="js/core/custom-fonts.js"></script>
+  <script src="js/core/text-autofit.js"></script>
   <script src="js/core/audio-engine.js"></script>
   <script>
     (() => {
@@ -2674,7 +2675,8 @@
         root.style.setProperty('--bks-radius', `${effRad}px`);
         root.style.setProperty('--bks-ticker-bg', d.tickerBg);
         root.style.setProperty('--bks-ticker-text', d.tickerText);
-        root.style.setProperty('--bks-font-scale', (Number(bk.fontScale ?? 100) / 100).toFixed(2));
+        // Base 100% maps to 1.30x visual scale so Top 8/16/32, Pools, Standings & Roster are crisp out of the box (slider up to 180%)
+        root.style.setProperty('--bks-font-scale', ((Number(bk.fontScale ?? 100) / 100) * 1.30).toFixed(3));
 
         const dispStack = window.FGC_CUSTOM_FONTS?.resolveFontStack(effFontDisplay, FONT_STACKS) || FONT_STACKS[effFontDisplay] || FONT_STACKS['Russo One'];
         const bodyStack = window.FGC_CUSTOM_FONTS?.resolveFontStack(effFontBody, FONT_STACKS) || FONT_STACKS[effFontBody] || FONT_STACKS['Barlow Condensed'];
@@ -2772,6 +2774,14 @@
           requestAnimationFrame(() => setupEntrantsAutoScroll(bk));
         }
         rescale();
+
+        window.FGC_TEXT_AUTOFIT?.scheduleFit('brackets', () => [
+          { selector: '#bks-stage .bks-title', minRatio: 0.62, minPxFloor: 18, minScaleX: 0.78 },
+          { selector: '#bks-stage .bks-name', minRatio: 0.64, minPxFloor: 9.5, minScaleX: 0.76 },
+          { selector: '#bks-stage .bks-pr-name', minRatio: 0.66, minPxFloor: 10, minScaleX: 0.76 },
+          { selector: '#bks-stage .bks-t16-name', minRatio: 0.66, minPxFloor: 11, minScaleX: 0.76 },
+          { selector: '#bks-stage .bks-rc-name', minRatio: 0.66, minPxFloor: 11, minScaleX: 0.76 }
+        ]);
 
         const wasBooting = stage.classList.contains('is-booting');
         if (wasBooting) {

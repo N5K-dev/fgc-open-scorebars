@@ -13,7 +13,43 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const SEEN_VER_KEY = 'fgc_seen_whats_new_ver';
-  const isEs = () => (window.FGC_I18N?.getLang?.() || 'en') === 'es';
+  const getLang = () => (window.FGC_I18N?.getLang?.() || 'en');
+  const tr = (s) => (window.FGC_I18N?.t ? window.FGC_I18N.t(s) : s);
+
+  const WN_STRINGS = {
+    en: {
+      pillNew: (v) => `✨ What's New ${v}`,
+      pillNewTitle: (v) => `See what's new in ${v}`,
+      pillCurTitle: (v) => `Version ${v} — click to see what's new or check for updates`,
+      hdrNew: (v) => `🚀 What's New in ${v}`,
+      hdrCur: () => `✨ What's New in This Version`,
+      more: (v) => `Read full ${v} release notes on GitHub ↗`,
+      empty: 'Check the full changelog and screenshots on GitHub.'
+    },
+    es: {
+      pillNew: (v) => `✨ Novedades ${v}`,
+      pillNewTitle: (v) => `Ver resumen de novedades de ${v}`,
+      pillCurTitle: (v) => `Versión ${v} — clic para ver novedades o buscar actualizaciones`,
+      hdrNew: (v) => `🚀 Novedades en ${v}`,
+      hdrCur: () => `✨ Novedades de tu versión`,
+      more: (v) => `Ver todos los detalles de ${v} en GitHub ↗`,
+      empty: 'Consulta la lista completa de cambios y capturas en GitHub.'
+    },
+    ja: {
+      pillNew: (v) => `✨ 新機能 ${v}`,
+      pillNewTitle: (v) => `${v} の更新内容を見る`,
+      pillCurTitle: (v) => `バージョン ${v} — クリックして更新内容やアップデートを確認`,
+      hdrNew: (v) => `🚀 ${v} の新機能`,
+      hdrCur: () => `✨ このバージョンの新機能`,
+      more: (v) => `GitHub で ${v} のリリースノート全文を見る ↗`,
+      empty: '変更履歴とスクリーンショットの詳細は GitHub で確認できます。'
+    }
+  };
+
+  function getWnCopy() {
+    const l = getLang();
+    return WN_STRINGS[l] || WN_STRINGS.en;
+  }
 
   let latestInfo = null;
   let rendering = false;
@@ -35,20 +71,17 @@
       pill.classList.remove('has-whats-new');
       return;
     }
+    const copy = getWnCopy();
     const curVer = String(info.currentVersion || '').trim();
-    const curTag = curVer ? `v${curVer}` : 'v3.1.0';
+    const curTag = curVer ? `v${curVer}` : 'v3.1.5';
     const unseen = Boolean(curVer && getSeenVersion() !== curVer);
     pill.classList.toggle('has-whats-new', unseen);
     if (unseen) {
-      pill.textContent = isEs() ? `✨ Novedades ${curTag}` : `✨ What's New ${curTag}`;
-      pill.title = isEs()
-        ? `Ver resumen de novedades de ${curTag}`
-        : `See what's new in ${curTag}`;
+      pill.textContent = copy.pillNew(curTag);
+      pill.title = copy.pillNewTitle(curTag);
     } else if (pill.classList.contains('is-latest') || info.status === 'up-to-date' || info.status === 'ahead') {
       pill.textContent = `✓ ${curTag}`;
-      pill.title = isEs()
-        ? `Versión ${curTag} — clic para ver novedades o buscar actualizaciones`
-        : `Version ${curTag} — click to see what's new or check for updates`;
+      pill.title = copy.pillCurTitle(curTag);
     }
   }
 
@@ -63,20 +96,20 @@
       const ghLnk = $('lnk-upd-github');
       if (!wrap || !box) return;
 
-      const es = isEs();
-      const lang = es ? 'es' : 'en';
+      const lang = getLang();
+      const copy = getWnCopy();
       const isNewAvailable = info.status === 'update-available' && Boolean(info.latestVersion);
-      const displayVer = isNewAvailable ? `v${info.latestVersion}` : `v${info.currentVersion || '3.1.0'}`;
+      const displayVer = isNewAvailable ? `v${info.latestVersion}` : `v${info.currentVersion || '3.1.5'}`;
       const targetUrl = isNewAvailable
         ? (info.releaseUrl || `https://github.com/N5K-dev/fgc-open-scorebars/releases/tag/${displayVer}`)
         : (info.currentReleaseUrl || `https://github.com/N5K-dev/fgc-open-scorebars/releases/tag/${displayVer}`);
 
       if (ghLnk && targetUrl) {
         ghLnk.href = targetUrl;
-        ghLnk.textContent = es ? `GitHub ${displayVer} ↗` : `GitHub ${displayVer} ↗`;
+        ghLnk.textContent = `GitHub ${displayVer} ↗`;
       }
 
-      // Resolve concise highlights (new GitHub release vs installed version bilingual summary)
+      // Resolve concise highlights (new GitHub release vs installed version multi-locale summary)
       let subtitle = '';
       let bullets = [];
 
@@ -87,9 +120,10 @@
           : (info.notes ? [info.notes.slice(0, 320)] : []);
       } else {
         const curH = info.currentHighlights;
-        if (curH && Array.isArray(curH.items?.[lang]) && curH.items[lang].length) {
-          subtitle = curH.title?.[lang] || '';
-          bullets = curH.items[lang];
+        const langItems = curH?.items?.[lang] || curH?.items?.en;
+        if (curH && Array.isArray(langItems) && langItems.length) {
+          subtitle = curH.title?.[lang] || curH.title?.en || '';
+          bullets = langItems;
         } else if (Array.isArray(info.latestHighlights) && info.latestHighlights.length) {
           subtitle = info.releaseTitle || '';
           bullets = info.latestHighlights;
@@ -97,24 +131,18 @@
       }
 
       if (titleLbl) {
-        titleLbl.textContent = isNewAvailable
-          ? (es ? `🚀 Novedades en ${displayVer}` : `🚀 What's New in ${displayVer}`)
-          : (es ? `✨ Novedades de tu versión` : `✨ What's New in This Version`);
+        titleLbl.textContent = isNewAvailable ? copy.hdrNew(displayVer) : copy.hdrCur();
       }
       if (verTag) {
         verTag.textContent = displayVer;
         verTag.style.color = isNewAvailable ? '#fef08a' : '#86efac';
       }
 
-      const moreLbl = es
-        ? `Ver todos los detalles de ${displayVer} en GitHub ↗`
-        : `Read full ${displayVer} release notes on GitHub ↗`;
+      const moreLbl = copy.more(displayVer);
 
       const listHtml = bullets.length
         ? `<ul class="wn-list">${bullets.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`
-        : `<div style="color:var(--muted);font-size:11.5px;">${esc(es
-            ? 'Consulta la lista completa de cambios y capturas en GitHub.'
-            : 'Check the full changelog and screenshots on GitHub.')}</div>`;
+        : `<div style="color:var(--muted);font-size:11.5px;">${esc(copy.empty)}</div>`;
 
       box.innerHTML = `
         ${subtitle ? `<div class="wn-sub">${esc(subtitle)}</div>` : ''}
@@ -157,6 +185,11 @@
     setTimeout(() => {
       if (latestInfo) renderWhatsNew(latestInfo);
     }, 30);
+  });
+  window.addEventListener('fgc-lang-change', () => {
+    setTimeout(() => {
+      if (latestInfo) renderWhatsNew(latestInfo);
+    }, 20);
   });
 
   // Keep What's New visible whenever #update-modal opens OR if panel-app.js resets #upd-notes-wrap after an async re-check!

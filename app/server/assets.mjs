@@ -911,7 +911,11 @@ export function createAssetManager(dataDir) {
    */
   async function ensureCharacterRender(gameId, packId, charQuery, skinIdx = 0) {
     const g = safeSeg(gameId || 'tekken8');
-    const p = safeSeg(packId || 'full');
+    const rawP = safeSeg(packId || 'full');
+    const catEntry = FEATURED_GAMES.find(x => x.id === g);
+    const p = (catEntry && Array.isArray(catEntry.packs) && catEntry.packs.length && !catEntry.packs.includes(rawP))
+      ? (catEntry.defaultPack || catEntry.packs[0] || 'full')
+      : rawP;
 
     // 0. Custom Pack direct local resolution (100% offline)
     if (isCustomPackId(g)) {
@@ -1090,7 +1094,8 @@ export function createAssetManager(dataDir) {
 
   const ALLOWED_REMOTE_IMAGE_HOSTS = [
     'images.start.gg', 'www.start.gg', 'start.gg', 'images.smash.gg',
-    'challonge.com', 'assets.challonge.com', 's3.amazonaws.com', 'secure.gravatar.com'
+    'challonge.com', 'assets.challonge.com', 's3.amazonaws.com', 'secure.gravatar.com',
+    'parry.gg', 'parrygg.b-cdn.net'
   ];
 
   function isAllowedRemoteImageUrl(rawUrl) {
@@ -1243,7 +1248,7 @@ export function createAssetManager(dataDir) {
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct.startsWith('image/')) return null;
     let buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 12 || buf.length > 6 * 1024 * 1024) return null;
+    if (buf.length < 12 || buf.length > 10 * 1024 * 1024) return null;
 
     const ext =
       ct.includes('png') ? '.png' :
