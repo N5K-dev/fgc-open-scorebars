@@ -4115,7 +4115,7 @@
   }
   .tsb-msg {
     font-size: 11px;
-    max-width: 320px;
+    max-width: 240px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -5158,19 +5158,31 @@
     backdrop-filter: blur(12px);
   }
   .hdr-row-top {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    row-gap: 6px;
+    column-gap: 12px;
     padding: 7px 16px;
-    flex-wrap: wrap;
+  }
+  .hdr-row-top .top-workspace-nav {
+    justify-self: end;
+    flex-wrap: nowrap;
+  }
+  .hdr-row-top .top-workspace-nav button {
+    white-space: nowrap;
   }
   .hdr-sys-group {
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    min-height: 29px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .hdr-sys-group::-webkit-scrollbar { display: none; }
   .hdr-help-tray .btn-guide-hdr,
   .hdr-help-tray .btn-support-hdr {
     background: transparent;
@@ -9856,9 +9868,13 @@ button.is-arming {
     position: static;
   }
   .hdr-row-top {
+    grid-template-columns: 1fr;
     padding: 8px 10px;
     gap: 6px;
     max-width: 100%;
+  }
+  .hdr-row-top .top-workspace-nav {
+    justify-self: stretch;
   }
   .brand small { display: none; }
   .brand-logo { width: 28px; height: 28px; }

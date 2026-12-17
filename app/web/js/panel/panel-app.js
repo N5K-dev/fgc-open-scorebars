@@ -15078,6 +15078,10 @@
     const prefix = lang === 'es' ? '🌐 Idioma:' : (lang === 'ja' ? '🌐 言語:' : '🌐 Language:');
     if (ev?.detail?.prev && ev.detail.prev !== lang) toast(`${prefix} ${label}`);
     if (lastUpdateInfo) renderUpdateUI(lastUpdateInfo);
+    renderTournamentSyncBar();
+    renderTournamentWorkflowStrip();
+    renderResultsSyncPill();
+    if ($('bk-ctx-bar')) renderBracketsContextBar(getBracketsState());
   });
   window.FGC_I18N?.init();
 

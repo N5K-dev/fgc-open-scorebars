@@ -3691,6 +3691,40 @@
     }));
   }
 
+  const reverseCache = new Map();
+  let reverseDictBuiltCount = 0;
+
+  function ensureReverseDict() {
+    const localeCount = Object.keys(LOCALES).length;
+    if (reverseDictBuiltCount === localeCount) return;
+    reverseDictBuiltCount = localeCount;
+    for (const [code, def] of Object.entries(LOCALES)) {
+      if (code === 'en' || !def?.dict) continue;
+      for (const [enKey, trVal] of Object.entries(def.dict)) {
+        if (typeof trVal === 'string' && trVal && trVal !== enKey && !reverseCache.has(trVal)) {
+          reverseCache.set(trVal, enKey);
+        }
+      }
+    }
+  }
+
+  function resolveMasterEnglish(raw) {
+    if (typeof raw !== 'string' || !raw) return raw;
+    const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!m || !m[2]) return raw;
+    const [, lead, core, trail] = m;
+    const norm = core.replace(/\s+/g, ' ').trim();
+    if (!norm) return raw;
+    ensureReverseDict();
+    if (reverseCache.has(norm)) return lead + reverseCache.get(norm) + trail;
+    // Also handle icon-prefixed JS strings like "❌ 同期エラー" -> "❌ Sync Error"
+    const iconM = norm.match(/^([^\p{L}\p{N}\s]+\s+)(.+)$/u);
+    if (iconM && reverseCache.has(iconM[2])) {
+      return lead + iconM[1] + reverseCache.get(iconM[2]) + trail;
+    }
+    return raw;
+  }
+
   function translateText(raw, lang = currentLang) {
     const code = normLocaleCode(lang);
     const def = LOCALES[code];
@@ -3703,14 +3737,18 @@
 
     const dict = def.dict;
     if (dict && Object.prototype.hasOwnProperty.call(dict, norm)) {
-      return lead + dict[norm] + trail;
+      const out = dict[norm];
+      if (out && out !== norm) reverseCache.set(out, norm);
+      return lead + out + trail;
     }
     const patterns = def.patterns;
     if (Array.isArray(patterns)) {
       for (let i = 0; i < patterns.length; i++) {
         const [rx, rep] = patterns[i];
         if (rx.test(norm)) {
-          return lead + norm.replace(rx, rep) + trail;
+          const out = norm.replace(rx, rep);
+          if (out && out !== norm) reverseCache.set(out, norm);
+          return lead + out + trail;
         }
       }
     }
@@ -3736,8 +3774,8 @@
 
     if (lang !== 'en') {
       if (!origText.has(node) || (lastTransText.has(node) && val !== lastTransText.get(node))) {
-        // Fresh text node or programmatically updated by JS with new English text
-        origText.set(node, val);
+        // Fresh text node or programmatically updated by JS: always recover true English master if JS wrote tr(...)!
+        origText.set(node, resolveMasterEnglish(val));
       }
       const src = origText.get(node);
       const translated = translateText(src, lang);
@@ -3748,13 +3786,20 @@
         // Target locale fell back to English master: restore English instead of keeping stale prior locale!
         node.nodeValue = src;
         lastTransText.delete(node);
+      } else if (val !== src) {
+        // Node held a stale translation from a prior locale (e.g. JA -> ES fallback)
+        node.nodeValue = src;
+        lastTransText.delete(node);
       }
     } else if (origText.has(node)) {
       const src = origText.get(node);
-      if (lastTransText.has(node) && node.nodeValue === lastTransText.get(node)) {
+      if ((lastTransText.has(node) && node.nodeValue === lastTransText.get(node)) || node.nodeValue !== src) {
         node.nodeValue = src;
       }
       lastTransText.delete(node);
+    } else {
+      const master = resolveMasterEnglish(val);
+      if (master !== val) node.nodeValue = master;
     }
   }
 
@@ -3774,21 +3819,24 @@
         if (!mapOrig) { mapOrig = {}; origAttrs.set(el, mapOrig); }
         if (!mapLast) { mapLast = {}; lastTransAttrs.set(el, mapLast); }
         if (!(attr in mapOrig) || (attr in mapLast && cur !== mapLast[attr])) {
-          mapOrig[attr] = cur;
+          mapOrig[attr] = resolveMasterEnglish(cur);
         }
         const translated = translateText(mapOrig[attr], lang);
         if (translated !== mapOrig[attr]) {
           mapLast[attr] = translated;
           if (cur !== translated) el.setAttribute(attr, translated);
-        } else if (attr in mapLast && cur === mapLast[attr]) {
+        } else if ((attr in mapLast && cur === mapLast[attr]) || cur !== mapOrig[attr]) {
           el.setAttribute(attr, mapOrig[attr]);
           delete mapLast[attr];
         }
       } else if (mapOrig && (attr in mapOrig)) {
-        if (mapLast && cur === mapLast[attr]) {
+        if ((mapLast && cur === mapLast[attr]) || cur !== mapOrig[attr]) {
           el.setAttribute(attr, mapOrig[attr]);
         }
         if (mapLast) delete mapLast[attr];
+      } else {
+        const master = resolveMasterEnglish(cur);
+        if (master !== cur) el.setAttribute(attr, master);
       }
     }
   }
