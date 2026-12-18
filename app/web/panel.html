@@ -359,7 +359,7 @@
           </select>
         </div>
         <div>
-          <label for="p1-char" id="p1-char-label">Tekken 8 Character</label>
+          <label for="p1-char" id="p1-char-label">Character</label>
           <select id="p1-char"></select>
         </div>
       </div>
@@ -581,7 +581,7 @@
           </select>
         </div>
         <div>
-          <label for="p2-char" id="p2-char-label">Tekken 8 Character</label>
+          <label for="p2-char" id="p2-char-label">Character</label>
           <select id="p2-char"></select>
         </div>
       </div>
@@ -675,11 +675,32 @@
     </div>
   </section>
 
+  <!-- QUICK CHARACTER GAME / PACK BAR (1-click sync for Scorebars P1/P2 + VS Splash) -->
+  <section class="card sb-pack-strip" id="sb-quick-pack-bar" style="padding:8px 12px;">
+    <div class="vs-pc-render-row" style="align-items:flex-end;">
+      <div class="vs-pc-mini-field" style="flex:1.35;min-width:175px;">
+        <label for="sb-quick-game">🎮 Active Game / Pack <button type="button" id="btn-sb-quick-allgames" class="mini-tool-btn" style="margin-left:4px;padding:1px 6px;font-size:9.5px;" title="Refresh full community catalog from GitHub">🔄 189+ Games</button></label>
+        <select id="sb-quick-game"></select>
+      </div>
+      <div class="vs-pc-mini-field" id="sb-quick-pack-wrap" style="flex:1.1;min-width:155px;">
+        <label for="sb-quick-pack">🎨 Render Art Type / Pack</label>
+        <select id="sb-quick-pack"></select>
+      </div>
+      <div class="vs-pc-mini-field" id="sb-quick-custompack-badge" style="display:none;flex:1.1;min-width:155px;align-self:end;">
+        <span class="vs-pc-cp-note">✨ Using Local Custom Pack</span>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:5px;">
+        <button type="button" id="btn-sb-open-packs" class="mini-tool-btn" style="height:31px;" title="Open full Packs &amp; Custom Pack Manager">📦 Packs &amp; Downloads</button>
+      </div>
+    </div>
+  </section>
+
   <!-- EXTRA CONTROLS TABS (Scorebar-specific controls) -->
   <section class="card">
     <div class="tab-nav" id="bottom-tabs">
       <button id="tab-btn-designs" data-tab="designs" style="display:none;">🎨 Designs</button>
       <button class="active-chip" data-tab="tweaks">✨ Style Studio</button>
+      <button data-tab="packs" id="tab-btn-sb-packs">📦 Character Packs</button>
       <button data-tab="casters">🎙 Casters &amp; Event</button>
       <button data-tab="tb-scoreboard" id="tab-btn-tb-scoreboard">🛡️ Team Battle Scoreboard</button>
       <button data-tab="audio">🔊 Audio &amp; SFX</button>
@@ -1531,6 +1552,68 @@
           <input type="file" id="file-import-preset" accept=".json,application/json" style="display:none;" />
         </div>
         <div class="presets-grid" id="presets-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB 1.5: MULTI-GAME CHARACTER PACKS & ROSTER MANAGER (SYNCED WITH SCOREBARS P1/P2 + VS SPLASH) -->
+    <div class="tab-pane" id="tab-packs">
+      <div class="asset-mgr-box" style="margin-top:0;">
+        <div class="asset-mgr-head">
+          <div>
+            <strong style="font-size:12px;color:#c4b5fd;">📦 Multi-Game Character Splash Manager &amp; Custom Packs (Offline)</strong>
+            <div style="font-size:11px;color:var(--muted);">Auto-download official rosters on demand, upload custom PNGs, bulk-import entire folders, or build reusable Custom Packs for any game/mod.</div>
+          </div>
+          <span class="designs-count-pill" id="sb-cache-status">Loading catalog...</span>
+        </div>
+
+        <div class="asset-mgr-controls">
+          <div>
+            <label for="sb-game-select">Active Game / Custom Pack <button type="button" id="btn-sb-load-all-games" class="mini-tool-btn" style="margin-left:6px;" title="Refresh live community catalog (189+ games) from GitHub">🔄 Refresh Catalog</button></label>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="text" id="sb-game-filter" placeholder="🔍 Filter game (KOF, Skullgirls, 3rd Strike...)" style="width:155px;flex-shrink:0;padding:5px 8px;font-size:11.5px;height:33px;" />
+              <select id="sb-game-select" style="flex:1;min-width:0;"></select>
+            </div>
+          </div>
+          <div id="sb-pack-select-wrap">
+            <label for="sb-pack-select">Render Art Pack</label>
+            <select id="sb-pack-select"></select>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;">
+            <button type="button" id="btn-sb-dl-pack" class="primary" style="height:33px;">⬇ Download Full Pack</button>
+            <button type="button" id="btn-sb-upload-custom-char" style="height:33px;" title="Upload a custom PNG/WebP/JPG/SVG for an existing or brand-new character">⬆ Custom PNG</button>
+            <button type="button" id="btn-sb-open-bulk-import" class="primary" style="height:33px;background:linear-gradient(135deg,#7c3aed,#4f46e5);border-color:#8b5cf6;" title="Bulk-import a whole folder or multiple character images into a Custom Pack or active game">📁 Import Folder</button>
+            <button type="button" id="btn-sb-clear-pack" style="height:33px;" title="Clear local disk cache for this official pack">🗑</button>
+          </div>
+        </div>
+
+        <!-- LOCAL CUSTOM PACKS STRIP -->
+        <div class="cp-section" id="sb-custom-packs-section">
+          <div class="cp-section-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:11.5px;color:#e9d5ff;">✨ My Custom Packs</strong>
+              <span class="designs-count-pill" id="sb-custom-packs-count">0 packs</span>
+              <span style="font-size:10.5px;color:var(--muted);">Reusable in VS Splash 1v1, Matchups 2×2, Results &amp; Scorebar (100% offline).</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="btn-sb-new-custom-pack" class="mini-tool-btn">➕ New Custom Pack</button>
+            </div>
+          </div>
+          <div class="cp-cards-grid" id="sb-custom-packs-list"></div>
+        </div>
+
+        <div class="asset-progress" id="sb-dl-progress">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+            <span id="sb-dl-text">Downloading...</span>
+            <b id="sb-dl-pct" style="color:#fff;">0%</b>
+          </div>
+          <div class="asset-progress-track"><div class="asset-progress-fill" id="sb-dl-fill"></div></div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <input type="text" id="sb-roster-search" placeholder="🔍 Filter game roster &amp; quick-assign to P1 / P2..." style="max-width:340px;padding:5px 9px;font-size:12px;" />
+          <span id="sb-pack-source-note" style="font-size:10px;color:var(--muted);">Source: community <code>StreamHelperAssets</code> · cached locally in <code>data/assets/</code></span>
+        </div>
+        <div class="roster-strip" id="sb-roster-strip"></div>
       </div>
     </div>
 

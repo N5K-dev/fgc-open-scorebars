@@ -3234,10 +3234,13 @@
   }
   .asset-mgr-controls {
     display: grid;
-    grid-template-columns: 1.3fr 1fr auto;
+    grid-template-columns: minmax(280px, 1.6fr) minmax(180px, 1fr);
     gap: 8px;
     align-items: end;
     margin-bottom: 10px;
+  }
+  .asset-mgr-controls > :nth-child(3) {
+    grid-column: 1 / -1;
   }
   @media (max-width: 820px) { .asset-mgr-controls { grid-template-columns: 1fr; } }
   .asset-progress {

@@ -1568,8 +1568,13 @@
   async function ensureScorebarGameRoster(profile) {
     if (!profile) return;
     const assetGame = profile.assetGameId || 'tekken8';
+    const shouldPopulateFromProfile = () => {
+      if (activeRoster?.characters?.length && activeRoster.game) return false;
+      if (isHttp && state.vs?.game && state.vs.game !== assetGame) return false;
+      return true;
+    };
     // Immediately populate fallback lists so selects are never empty even offline
-    if (profile.fallbackChars?.length) {
+    if (profile.fallbackChars?.length && shouldPopulateFromProfile()) {
       populateCharSelects(profile.fallbackChars, profile.name);
     }
     if (profile.variantOptions?.length) {
@@ -1582,7 +1587,7 @@
     if (!isHttp) return;
     if (gameMetaCache.has(assetGame)) {
       const m = gameMetaCache.get(assetGame);
-      if (m.characters?.length) populateCharSelects(m.characters, profile.name);
+      if (m.characters?.length && shouldPopulateFromProfile()) populateCharSelects(m.characters, profile.name);
       if (m.variants?.length && profile.supportsVariant && profile.id === 'mk1') {
         const vNames = m.variants.map(v => v.name).sort((a, b) => a.localeCompare(b));
         populateSelectOptions($('p1-variant'), vNames, `— ${profile.variantLabel || 'Kameo'} —`);
@@ -1600,7 +1605,7 @@
       gameMetaCache.set(assetGame, meta);
       const curProf = resolveGameProfile(state.theme);
       if (curProf.assetGameId === assetGame) {
-        if (meta.characters?.length) populateCharSelects(meta.characters, profile.name);
+        if (meta.characters?.length && shouldPopulateFromProfile()) populateCharSelects(meta.characters, profile.name);
         if (meta.variants?.length && profile.supportsVariant && profile.id === 'mk1') {
           const vNames = meta.variants.map(v => v.name).sort((a, b) => a.localeCompare(b));
           populateSelectOptions($('p1-variant'), vNames, `— ${profile.variantLabel || 'Kameo'} —`);
@@ -1648,15 +1653,7 @@
       ? 'Point Champion'
       : isSmashDoubles
         ? 'Fighter 1'
-        : isSmash
-          ? 'SSBU Fighter'
-          : isCotw
-            ? 'Fatal Fury Fighter'
-            : isAvatar
-              ? 'Avatar Fighter'
-              : isMk1
-                ? 'MK1 Fighter'
-                : `${profile.name} Character`;
+        : 'Character';
     if ($('p1-char-label')) $('p1-char-label').textContent = charLabelText;
     if ($('p2-char-label')) $('p2-char-label').textContent = charLabelText;
 
@@ -8041,30 +8038,44 @@
     $('btn-vs-allX-mirror')?.classList.toggle('active-chip', Boolean(vsAllXMirror));
 
     const isCustomActive = isCustomPackGameId(vs.game);
+    const packSourceHtml = isCustomActive
+      ? tr('Source: <b>Local Custom Pack</b> · stored offline in <code>data/assets/_custom_packs/</code>')
+      : tr('Source: community <code>StreamHelperAssets</code> · cached locally in <code>data/assets/</code>');
     if ($('vs-pack-select-wrap')) $('vs-pack-select-wrap').style.display = isCustomActive ? 'none' : '';
     if ($('vs-pc-pack-wrap')) $('vs-pc-pack-wrap').style.display = isCustomActive ? 'none' : '';
     if ($('vs-pc-custompack-badge')) $('vs-pc-custompack-badge').style.display = isCustomActive ? '' : 'none';
     if ($('btn-dl-pack')) $('btn-dl-pack').style.display = isCustomActive ? 'none' : '';
     if ($('btn-clear-pack')) $('btn-clear-pack').style.display = isCustomActive ? 'none' : '';
-    if ($('vs-pack-source-note')) {
-      $('vs-pack-source-note').innerHTML = isCustomActive
-        ? tr('Source: <b>Local Custom Pack</b> · stored offline in <code>data/assets/_custom_packs/</code>')
-        : tr('Source: community <code>StreamHelperAssets</code> · cached locally in <code>data/assets/</code>');
+    if ($('vs-pack-source-note')) $('vs-pack-source-note').innerHTML = packSourceHtml;
+    if ($('sb-pack-select-wrap')) $('sb-pack-select-wrap').style.display = isCustomActive ? 'none' : '';
+    if ($('sb-quick-pack-wrap')) $('sb-quick-pack-wrap').style.display = isCustomActive ? 'none' : '';
+    if ($('sb-quick-custompack-badge')) $('sb-quick-custompack-badge').style.display = isCustomActive ? '' : 'none';
+    if ($('btn-sb-dl-pack')) $('btn-sb-dl-pack').style.display = isCustomActive ? 'none' : '';
+    if ($('btn-sb-clear-pack')) $('btn-sb-clear-pack').style.display = isCustomActive ? 'none' : '';
+    if ($('sb-pack-source-note')) $('sb-pack-source-note').innerHTML = packSourceHtml;
+    for (const listId of ['vs-custom-packs-list', 'sb-custom-packs-list']) {
+      $(listId)?.querySelectorAll('.cp-card[data-cp-id]').forEach(card => {
+        card.classList.toggle('is-active', card.dataset.cpId === vs.game);
+      });
     }
-    $('vs-custom-packs-list')?.querySelectorAll('.cp-card[data-cp-id]').forEach(card => {
-      card.classList.toggle('is-active', card.dataset.cpId === vs.game);
-    });
 
     if ($('vs-game-select')?.options.length && vs.game) {
       $('vs-game-select').value = vs.game;
       if ($('vs-pc-game')?.options.length) $('vs-pc-game').value = vs.game;
+      if ($('sb-quick-game')?.options.length) $('sb-quick-game').value = vs.game;
+      if ($('sb-game-select')?.options.length && Array.from($('sb-game-select').options).some(o => o.value === vs.game && !o.disabled)) {
+        $('sb-game-select').value = vs.game;
+      }
       const wantPack = isCustomActive ? 'custom' : (vs.pack || 'full');
       const wantKey = `${vs.game}/${wantPack}`;
       if ((activeRoster.game !== vs.game || activeRoster.pack !== wantPack) && rosterLoadingKey !== wantKey && !failedRosterKeys.has(wantKey)) {
         syncPackSelectForGame(vs.game, wantPack);
         loadActiveRoster(vs.game, wantPack);
-      } else if ($('vs-pc-pack')?.options.length && $('vs-pack-select')?.value) {
-        $('vs-pc-pack').value = $('vs-pack-select').value;
+      } else if ($('vs-pack-select')?.value) {
+        const curPackVal = $('vs-pack-select').value;
+        if ($('vs-pc-pack')?.options.length) $('vs-pc-pack').value = curPackVal;
+        if ($('sb-quick-pack')?.options.length) $('sb-quick-pack').value = curPackVal;
+        if ($('sb-pack-select')?.options.length) $('sb-pack-select').value = curPackVal;
       }
     }
     if (activeRoster.characters?.length || isCustomActive) renderRosterStrip();
@@ -8389,6 +8400,8 @@
   let resRosterSearch = '';
   let resQuickAssignSlot = 0;
   let lastResRosterSig = '';
+  let sbRosterSearch = '';
+  let lastSbRosterSig = '';
 
   function renderCustomPacksList() {
     const packs = gamesCatalog.customPacks || [];
@@ -8422,8 +8435,11 @@
       }).join('');
     };
     const countLabel = `${packs.length} ${packs.length === 1 ? tr('pack') : tr('packs')}`;
+    const vsPacksHtml = buildPacksHtml(state.vs?.game || '');
     if ($('vs-custom-packs-count')) $('vs-custom-packs-count').textContent = countLabel;
-    if ($('vs-custom-packs-list')) $('vs-custom-packs-list').innerHTML = buildPacksHtml(state.vs?.game || '');
+    if ($('vs-custom-packs-list')) $('vs-custom-packs-list').innerHTML = vsPacksHtml;
+    if ($('sb-custom-packs-count')) $('sb-custom-packs-count').textContent = countLabel;
+    if ($('sb-custom-packs-list')) $('sb-custom-packs-list').innerHTML = vsPacksHtml;
     if ($('res-custom-packs-count')) $('res-custom-packs-count').textContent = countLabel;
     if ($('res-custom-packs-list')) $('res-custom-packs-list').innerHTML = buildPacksHtml(state.results?.game || '');
   }
@@ -8440,10 +8456,12 @@
     sel.innerHTML = packOptsHtml;
     const chosen = packs.some(p => p.id === preferredPack) ? preferredPack : (g?.defaultPack || packs[0].id);
     sel.value = chosen;
-    const pcPackSel = $('vs-pc-pack');
-    if (pcPackSel) {
-      pcPackSel.innerHTML = packOptsHtml;
-      pcPackSel.value = chosen;
+    for (const id of ['vs-pc-pack', 'sb-pack-select', 'sb-quick-pack']) {
+      const sEl = $(id);
+      if (sEl) {
+        sEl.innerHTML = packOptsHtml;
+        sEl.value = chosen;
+      }
     }
     return chosen;
   }
@@ -8459,34 +8477,37 @@
       const allList = includeAll ? (data.all || []) : [...(data.customPacks || []), ...(data.featured || [])];
       const fullOptsHtml = buildGameOptionsHtml(gamesCatalog, includeAll, { includeCustom: true });
       const vsFilter = $('vs-game-filter')?.value || '';
+      const sbFilter = $('sb-game-filter')?.value || '';
       const resFilter = $('res-game-filter')?.value || '';
       const sel = $('vs-game-select');
       const activeGame = state.vs?.game || 'tekken8';
       sel.innerHTML = vsFilter ? buildGameOptionsHtml(gamesCatalog, includeAll, { includeCustom: true, filter: vsFilter, selectedId: activeGame }) : fullOptsHtml;
       if (allList.some(g => g.id === activeGame)) sel.value = activeGame;
-      const pcGameSel = $('vs-pc-game');
-      if (pcGameSel) {
-        pcGameSel.innerHTML = fullOptsHtml;
-        if (allList.some(g => g.id === activeGame)) pcGameSel.value = activeGame;
+      const sbGameSel = $('sb-game-select');
+      if (sbGameSel) {
+        sbGameSel.innerHTML = sbFilter ? buildGameOptionsHtml(gamesCatalog, includeAll, { includeCustom: true, filter: sbFilter, selectedId: activeGame }) : fullOptsHtml;
+        if (allList.some(g => g.id === activeGame)) sbGameSel.value = activeGame;
       }
-      const muGameSel = $('vs-mu-game');
-      if (muGameSel) {
-        muGameSel.innerHTML = fullOptsHtml;
-        if (allList.some(g => g.id === activeGame)) muGameSel.value = activeGame;
+      for (const id of ['vs-pc-game', 'vs-mu-game', 'sb-quick-game']) {
+        const gEl = $(id);
+        if (gEl) {
+          gEl.innerHTML = fullOptsHtml;
+          if (allList.some(g => g.id === activeGame)) gEl.value = activeGame;
+        }
       }
       const chosenPack = syncPackSelectForGame(sel.value, state.vs?.pack || (isCustomPackGameId(sel.value) ? 'custom' : 'full'));
       const totalCnt = Number(data.totalCatalogGames || allList.length || 0);
-      if ($('btn-load-all-games')) {
-        $('btn-load-all-games').textContent = `🔄 ${totalCnt} Games`;
-        $('btn-load-all-games').disabled = false;
+      for (const id of ['btn-load-all-games', 'btn-sb-load-all-games', 'btn-res-load-all-games']) {
+        if ($(id)) {
+          $(id).textContent = `🔄 ${totalCnt} Games`;
+          $(id).disabled = false;
+        }
       }
-      if ($('btn-vs-pc-allgames')) {
-        $('btn-vs-pc-allgames').textContent = `🔄 ${totalCnt}`;
-        $('btn-vs-pc-allgames').disabled = false;
-      }
-      if ($('btn-res-load-all-games')) {
-        $('btn-res-load-all-games').textContent = `🔄 ${totalCnt} Games`;
-        $('btn-res-load-all-games').disabled = false;
+      for (const id of ['btn-vs-pc-allgames', 'btn-sb-quick-allgames']) {
+        if ($(id)) {
+          $(id).textContent = `🔄 ${totalCnt}`;
+          $(id).disabled = false;
+        }
       }
       // Also populate Tournament Results game/pack selectors (including Custom Packs!)
       const resSel = $('res-game-select');
@@ -8524,16 +8545,17 @@
       populateCharSelects(activeRoster.characters, activeRoster.gameName);
       $('p1-char').value = state.p1?.character || '';
       $('p2-char').value = state.p2?.character || '';
+      if ($('p1-char2')) $('p1-char2').value = state.p1?.secondaryChar || '';
+      if ($('p2-char2')) $('p2-char2').value = state.p2?.secondaryChar || '';
+      if ($('p1-partner-char')) $('p1-partner-char').value = state.p1?.partnerChar || '';
+      if ($('p2-partner-char')) $('p2-partner-char').value = state.p2?.partnerChar || '';
       syncVsPlayersAndCharsUI({ ...DEFAULT_VS, ...(state.vs || {}) });
       renderMatchupFramingUI({ ...DEFAULT_VS, ...(state.vs || {}) });
-      if ($('vs-cache-status')) {
-        if (activeRoster.isCustomPack) {
-          $('vs-cache-status').textContent = `✨ ${activeRoster.total} ${tr('custom renders (offline)')}`;
-        } else {
-          const customNote = activeRoster.customCount ? ` · ${activeRoster.customCount} custom` : '';
-          $('vs-cache-status').textContent = `${activeRoster.cachedCount} / ${activeRoster.total} cached offline${customNote}`;
-        }
-      }
+      const cacheStatusTxt = activeRoster.isCustomPack
+        ? `✨ ${activeRoster.total} ${tr('custom renders (offline)')}`
+        : `${activeRoster.cachedCount} / ${activeRoster.total} cached offline${activeRoster.customCount ? ` · ${activeRoster.customCount} custom` : ''}`;
+      if ($('vs-cache-status')) $('vs-cache-status').textContent = cacheStatusTxt;
+      if ($('sb-cache-status')) $('sb-cache-status').textContent = cacheStatusTxt;
       renderRosterStrip(true);
     } catch {
       failedRosterKeys.add(key);
@@ -8547,17 +8569,10 @@
     return { p1: active.p1?.character || '', p2: active.p2?.character || '' };
   }
 
-  function renderRosterStrip(force = false) {
-    const q = normText(rosterSearch.trim());
-    const cur = getActiveVsChars();
-    const curP1 = normText(cur.p1);
-    const curP2 = normText(cur.p2);
-    const sig = `${activeRoster.game}|${activeRoster.pack}|${activeRoster.cachedCount}|${activeRoster.customCount || 0}|${activeRoster.total}|${q}|${curP1}|${curP2}`;
-    if (!force && sig === lastRosterSig) return;
-    lastRosterSig = sig;
+  function buildRosterStripHtml(q, curP1, curP2) {
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const chars = (activeRoster.characters || []).filter(c => !q || normText(`${c.name} ${c.shortName} ${c.codename}`).includes(q));
-    $('vs-roster-strip').innerHTML = chars.map(c => {
+    return chars.map(c => {
       const cn = normText(c.name);
       const isP1 = Boolean(curP1 && cn === curP1);
       const isP2 = Boolean(curP2 && cn === curP2);
@@ -8592,6 +8607,31 @@
     }).join('') || `<div style="grid-column:1/-1;color:var(--muted);font-size:11px;padding:8px;">${activeRoster.isCustomPack ? esc(tr('This Custom Pack has no characters yet — click "📁 Import Folder" or "⬆ Custom PNG" above.')) : esc(tr('No characters matched.'))}</div>`;
   }
 
+  function renderSbRosterStrip(force = false) {
+    const strip = $('sb-roster-strip');
+    if (!strip) return;
+    const q = normText(sbRosterSearch.trim());
+    const curP1 = normText(state.p1?.character || '');
+    const curP2 = normText(state.p2?.character || '');
+    const sig = `${activeRoster.game}|${activeRoster.pack}|${activeRoster.cachedCount}|${activeRoster.customCount || 0}|${activeRoster.total}|${q}|${curP1}|${curP2}`;
+    if (!force && sig === lastSbRosterSig) return;
+    lastSbRosterSig = sig;
+    strip.innerHTML = buildRosterStripHtml(q, curP1, curP2);
+  }
+
+  function renderRosterStrip(force = false) {
+    const q = normText(rosterSearch.trim());
+    const cur = getActiveVsChars();
+    const curP1 = normText(cur.p1);
+    const curP2 = normText(cur.p2);
+    const sig = `${activeRoster.game}|${activeRoster.pack}|${activeRoster.cachedCount}|${activeRoster.customCount || 0}|${activeRoster.total}|${q}|${curP1}|${curP2}`;
+    if (force || sig !== lastRosterSig) {
+      lastRosterSig = sig;
+      if ($('vs-roster-strip')) $('vs-roster-strip').innerHTML = buildRosterStripHtml(q, curP1, curP2);
+    }
+    renderSbRosterStrip(force);
+  }
+
   function pollDownloadStatus() {
     clearInterval(dlPollTimer);
     dlPollTimer = setInterval(async () => {
@@ -8603,17 +8643,16 @@
         const dlMsg = st.running
           ? `Downloading ${st.game}/${st.pack}: ${st.currentChar} (${st.done}/${st.total})`
           : `✅ Pack cached offline (${st.done - st.failed}/${st.total} renders ready)`;
-        if ($('vs-dl-progress')) $('vs-dl-progress').classList.add('active');
-        if ($('vs-dl-fill')) $('vs-dl-fill').style.width = `${pct}%`;
-        if ($('vs-dl-pct')) $('vs-dl-pct').textContent = `${pct}%`;
-        if ($('vs-dl-text')) $('vs-dl-text').textContent = dlMsg;
-        if ($('res-dl-progress')) $('res-dl-progress').classList.add('active');
-        if ($('res-dl-fill')) $('res-dl-fill').style.width = `${pct}%`;
-        if ($('res-dl-pct')) $('res-dl-pct').textContent = `${pct}%`;
-        if ($('res-dl-text')) $('res-dl-text').textContent = dlMsg;
+        for (const pfx of ['vs', 'sb', 'res']) {
+          if ($(pfx + '-dl-progress')) $(pfx + '-dl-progress').classList.add('active');
+          if ($(pfx + '-dl-fill')) $(pfx + '-dl-fill').style.width = `${pct}%`;
+          if ($(pfx + '-dl-pct')) $(pfx + '-dl-pct').textContent = `${pct}%`;
+          if ($(pfx + '-dl-text')) $(pfx + '-dl-text').textContent = dlMsg;
+        }
         if (!st.running) {
           clearInterval(dlPollTimer);
           if ($('btn-dl-pack')) $('btn-dl-pack').disabled = false;
+          if ($('btn-sb-dl-pack')) $('btn-sb-dl-pack').disabled = false;
           if ($('btn-res-dl-pack')) $('btn-res-dl-pack').disabled = false;
           await loadActiveRoster(state.vs?.game || 'tekken8', state.vs?.pack || 'full');
           const rg = state.results?.game || 'tekken8';
@@ -9288,6 +9327,8 @@
     $('vs-mu-game')?.addEventListener('change', async (e) => {
       const g = e.target.value;
       if ($('vs-game-select')) $('vs-game-select').value = g;
+      if ($('sb-game-select')) $('sb-game-select').value = g;
+      if ($('sb-quick-game')) $('sb-quick-game').value = g;
       const p = syncPackSelectForGame(g, 'full');
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
@@ -9623,6 +9664,8 @@
       const g = e.target.value;
       if ($('vs-game-select')) $('vs-game-select').value = g;
       if ($('vs-mu-game')) $('vs-mu-game').value = g;
+      if ($('sb-game-select')) $('sb-game-select').value = g;
+      if ($('sb-quick-game')) $('sb-quick-game').value = g;
       const p = syncPackSelectForGame(g, 'full');
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
@@ -9632,6 +9675,8 @@
       const g = $('vs-pc-game')?.value || $('vs-game-select')?.value || state.vs?.game || 'tekken8';
       const p = e.target.value;
       if ($('vs-pack-select')) $('vs-pack-select').value = p;
+      if ($('sb-pack-select')) $('sb-pack-select').value = p;
+      if ($('sb-quick-pack')) $('sb-quick-pack').value = p;
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
       await loadActiveRoster(g, p);
@@ -9959,10 +10004,12 @@
         sel.dispatchEvent(new Event('change', { bubbles: true }));
       }
     });
-    $('vs-game-select').addEventListener('change', async (e) => {
-      const g = e.target.value;
-      if ($('vs-pc-game')) $('vs-pc-game').value = g;
-      if ($('vs-mu-game')) $('vs-mu-game').value = g;
+    const handleSharedGameChange = async (g) => {
+      if (!g) return;
+      for (const id of ['vs-game-select', 'vs-pc-game', 'vs-mu-game', 'sb-game-select', 'sb-quick-game']) {
+        const el = $(id);
+        if (el && Array.from(el.options).some(o => o.value === g && !o.disabled)) el.value = g;
+      }
       const p = syncPackSelectForGame(g, 'full');
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
@@ -9984,24 +10031,26 @@
             if (p1Bad) patch.p1 = { character: pool[0]?.name || '' };
             if (p2Bad) patch.p2 = { character: (pool[1] || pool[0])?.name || '' };
             commitState(patch, true);
-            toast(`🎮 Updated VS fighters for ${activeRoster.gameName || g}`);
+            toast(`🎮 ${tr('Active Pack')} → ${activeRoster.gameName || g}`);
           }
         }
       }
-    });
-    $('vs-pack-select').addEventListener('change', async (e) => {
-      const g = $('vs-game-select').value || state.vs?.game || 'tekken8';
-      const p = e.target.value;
-      if ($('vs-pc-pack')) $('vs-pc-pack').value = p;
+    };
+    const handleSharedPackChange = async (p) => {
+      const g = $('vs-game-select')?.value || $('sb-game-select')?.value || state.vs?.game || 'tekken8';
+      for (const id of ['vs-pack-select', 'vs-pc-pack', 'sb-pack-select', 'sb-quick-pack']) {
+        if ($(id)) $(id).value = p;
+      }
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
       await loadActiveRoster(g, p);
-    });
-    $('btn-dl-pack').addEventListener('click', async () => {
+    };
+    const triggerSharedDownloadPack = async () => {
       if (!isHttp) return toast('Start the local server first');
-      const game = $('vs-game-select').value || 'tekken8';
-      const pack = $('vs-pack-select').value || 'full';
-      $('btn-dl-pack').disabled = true;
+      const game = $('vs-game-select')?.value || $('sb-game-select')?.value || state.vs?.game || 'tekken8';
+      const pack = $('vs-pack-select')?.value || $('sb-pack-select')?.value || state.vs?.pack || 'full';
+      if ($('btn-dl-pack')) $('btn-dl-pack').disabled = true;
+      if ($('btn-sb-dl-pack')) $('btn-sb-dl-pack').disabled = true;
       try {
         const res = await fetch('/api/assets/download-pack', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -10011,14 +10060,14 @@
         toast(`⬇ Downloading ${game}/${pack} pack for offline use...`);
         pollDownloadStatus();
       } catch (err) {
-        $('btn-dl-pack').disabled = false;
+        if ($('btn-dl-pack')) $('btn-dl-pack').disabled = false;
+        if ($('btn-sb-dl-pack')) $('btn-sb-dl-pack').disabled = false;
         toast(`⚠️ ${err.message}`);
       }
-    });
-    $('btn-clear-pack').addEventListener('click', async () => {
-      const btn = $('btn-clear-pack');
-      const game = $('vs-game-select').value || 'tekken8';
-      const pack = $('vs-pack-select').value || 'full';
+    };
+    const triggerSharedClearPack = async (btn) => {
+      const game = $('vs-game-select')?.value || $('sb-game-select')?.value || state.vs?.game || 'tekken8';
+      const pack = $('vs-pack-select')?.value || $('sb-pack-select')?.value || state.vs?.pack || 'full';
       if (isCustomPackGameId(game)) return toast(tr('Use 🗑 inside My Custom Packs to delete a Custom Pack'));
       if (btn.dataset.armed !== '1') {
         btn.dataset.armed = '1';
@@ -10043,7 +10092,43 @@
       });
       await loadActiveRoster(game, pack);
       toast(`🗑 ${tr('Cleared cache for')} ${game}/${pack}`);
+    };
+
+    $('vs-game-select').addEventListener('change', (e) => handleSharedGameChange(e.target.value));
+    $('vs-pack-select').addEventListener('change', (e) => handleSharedPackChange(e.target.value));
+    $('btn-dl-pack').addEventListener('click', triggerSharedDownloadPack);
+    $('btn-clear-pack').addEventListener('click', () => triggerSharedClearPack($('btn-clear-pack')));
+
+    // Scorebars Quick Game/Pack bar + Scorebars Character Packs tab
+    $('btn-sb-quick-allgames')?.addEventListener('click', () => loadGamesCatalog(true, true));
+    $('btn-sb-load-all-games')?.addEventListener('click', () => loadGamesCatalog(true, true));
+    $('btn-sb-open-packs')?.addEventListener('click', () => {
+      const tabBtn = $('bottom-tabs')?.querySelector('[data-tab="packs"]');
+      if (tabBtn) tabBtn.click();
+      $('tab-packs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
+    $('sb-game-filter')?.addEventListener('input', (e) => {
+      const sel = $('sb-game-select');
+      if (!sel) return;
+      const cur = state.vs?.game || 'tekken8';
+      sel.innerHTML = buildGameOptionsHtml(gamesCatalog, true, { includeCustom: true, filter: e.target.value, selectedId: cur });
+      if (Array.from(sel.options).some(o => o.value === cur && !o.disabled)) sel.value = cur;
+    });
+    $('sb-game-filter')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const sel = $('sb-game-select');
+      const first = sel && Array.from(sel.options).find(o => o.value && !o.disabled);
+      if (first) {
+        sel.value = first.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    $('sb-quick-game')?.addEventListener('change', (e) => handleSharedGameChange(e.target.value));
+    $('sb-game-select')?.addEventListener('change', (e) => handleSharedGameChange(e.target.value));
+    $('sb-quick-pack')?.addEventListener('change', (e) => handleSharedPackChange(e.target.value));
+    $('sb-pack-select')?.addEventListener('change', (e) => handleSharedPackChange(e.target.value));
+    $('btn-sb-dl-pack')?.addEventListener('click', triggerSharedDownloadPack);
+    $('btn-sb-clear-pack')?.addEventListener('click', () => triggerSharedClearPack($('btn-sb-clear-pack')));
 
     // Helper: bump vs.assetVersion so live OBS overlays (vs.html + results.html) refresh custom PNGs immediately
     const bumpAssetVersion = () => {
@@ -10276,6 +10361,7 @@
     };
 
     $('btn-upload-custom-char')?.addEventListener('click', () => openCharUploadModal({}));
+    $('btn-sb-upload-custom-char')?.addEventListener('click', () => openCharUploadModal({}));
     $('btn-char-upload-close')?.addEventListener('click', () => $('char-upload-modal')?.classList.remove('open'));
     $('btn-cu-cancel')?.addEventListener('click', () => $('char-upload-modal')?.classList.remove('open'));
     $('char-upload-modal')?.addEventListener('click', (e) => {
@@ -10346,6 +10432,7 @@
     };
 
     $('btn-new-custom-pack')?.addEventListener('click', () => openCustomPackModal(null));
+    $('btn-sb-new-custom-pack')?.addEventListener('click', () => openCustomPackModal(null));
     $('btn-cp-modal-close')?.addEventListener('click', () => $('custom-pack-modal')?.classList.remove('open'));
     $('btn-cp-modal-cancel')?.addEventListener('click', () => $('custom-pack-modal')?.classList.remove('open'));
     $('custom-pack-modal')?.addEventListener('click', (e) => {
@@ -10379,12 +10466,13 @@
       }
     });
 
-    $('vs-custom-packs-list')?.addEventListener('click', async (e) => {
+    const handleSharedCustomPacksClick = async (e) => {
       const useBtn = e.target.closest('[data-cp-use]');
       if (useBtn) {
         const pid = useBtn.dataset.cpUse;
-        if ($('vs-game-select')) $('vs-game-select').value = pid;
-        if ($('vs-mu-game')) $('vs-mu-game').value = pid;
+        for (const id of ['vs-game-select', 'vs-pc-game', 'vs-mu-game', 'sb-game-select', 'sb-quick-game']) {
+          if ($(id)) $(id).value = pid;
+        }
         commitState({ vs: { game: pid, pack: 'custom' } }, true);
         await loadActiveRoster(pid, 'custom');
         renderCustomPacksList();
@@ -10437,7 +10525,9 @@
           toast(`⚠️ ${err.message}`);
         }
       }
-    });
+    };
+    $('vs-custom-packs-list')?.addEventListener('click', handleSharedCustomPacksClick);
+    $('sb-custom-packs-list')?.addEventListener('click', handleSharedCustomPacksClick);
 
     // -------------------------------------------------------------------------
     // 4. BULK FOLDER / MULTI-FILE CHARACTER IMPORTER MODAL
@@ -10578,6 +10668,7 @@
     };
 
     $('btn-open-bulk-import')?.addEventListener('click', () => openBulkImportModal({}));
+    $('btn-sb-open-bulk-import')?.addEventListener('click', () => openBulkImportModal({}));
     $('btn-bulk-close')?.addEventListener('click', closeBulkImportModal);
     $('btn-bulk-cancel')?.addEventListener('click', closeBulkImportModal);
     $('bulk-import-modal')?.addEventListener('click', (e) => {
@@ -10694,8 +10785,9 @@
         const finalPack = resolvedPackId ? 'custom' : ($('vs-pack-select')?.value || 'full');
         await loadGamesCatalog(Boolean(gamesCatalog.loadedAll));
         if (activateAfter && finalGame) {
-          if ($('vs-game-select')) $('vs-game-select').value = finalGame;
-          if ($('vs-mu-game')) $('vs-mu-game').value = finalGame;
+          for (const id of ['vs-game-select', 'vs-pc-game', 'vs-mu-game', 'sb-game-select', 'sb-quick-game']) {
+            if ($(id)) $(id).value = finalGame;
+          }
           commitState({ vs: { game: finalGame, pack: finalPack } }, true);
           await loadActiveRoster(finalGame, finalPack);
         } else {
@@ -10753,6 +10845,59 @@
       assignCharacterToSide(side, ch);
       toast(`${side.toUpperCase()} Character → ${ch}`);
       // If render wasn't cached yet, refresh cached badge count once auto-download completes
+      const entry = (activeRoster.characters || []).find(c => c.name === ch);
+      if (isHttp && entry && !entry.cached && !isCustomPackGameId(activeRoster.game)) {
+        clearTimeout(rosterRefreshTimer);
+        rosterRefreshTimer = setTimeout(() => {
+          loadActiveRoster(state.vs?.game || 'tekken8', state.vs?.pack || 'full');
+        }, 2400);
+      }
+    });
+    $('sb-roster-search')?.addEventListener('input', (e) => {
+      sbRosterSearch = e.target.value;
+      renderSbRosterStrip(true);
+    });
+    $('sb-roster-strip')?.addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('[data-char-del]');
+      if (delBtn) {
+        if (delBtn.dataset.armed !== '1') {
+          delBtn.dataset.armed = '1';
+          delBtn.textContent = '?';
+          delBtn.classList.add('is-arming');
+          setTimeout(() => { delBtn.dataset.armed = '0'; delBtn.textContent = '✕'; delBtn.classList.remove('is-arming'); }, 3000);
+          return;
+        }
+        const chName = delBtn.dataset.charDel;
+        const g = activeRoster.game || state.vs?.game || 'tekken8';
+        try {
+          const endpoint = isCustomPackGameId(g) ? '/api/assets/custom-packs/delete-char' : '/api/assets/custom-char/delete';
+          const resp = await fetch(endpoint, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(isCustomPackGameId(g) ? { packId: g, name: chName } : { game: g, name: chName })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || 'Delete failed');
+          await loadGamesCatalog(Boolean(gamesCatalog.loadedAll));
+          await loadActiveRoster(g, isCustomPackGameId(g) ? 'custom' : (state.vs?.pack || 'full'));
+          bumpAssetVersion();
+          pushPreviewConfig();
+          toast(`🗑 ${tr('Custom render removed')}: ${chName}`);
+        } catch (err) {
+          toast(`⚠️ ${err.message}`);
+        }
+        return;
+      }
+      const b1 = e.target.closest('[data-char-p1]');
+      const b2 = e.target.closest('[data-char-p2]');
+      const side = b1 ? 'p1' : (b2 ? 'p2' : '');
+      if (!side) return;
+      const ch = b1 ? b1.dataset.charP1 : b2.dataset.charP2;
+      vsArtUiPref[side] = 'character';
+      const customKey = side === 'p1' ? 'p1CustomImage' : 'p2CustomImage';
+      const patch = { [side]: { character: ch } };
+      if (state.vs?.[customKey]) patch.vs = { [customKey]: '' };
+      commitState(patch, true);
+      toast(`${side.toUpperCase()} ${tr('Character')} → ${ch}`);
       const entry = (activeRoster.characters || []).find(c => c.name === ch);
       if (isHttp && entry && !entry.cached && !isCustomPackGameId(activeRoster.game)) {
         clearTimeout(rosterRefreshTimer);
