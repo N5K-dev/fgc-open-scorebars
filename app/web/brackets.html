@@ -477,6 +477,12 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       flex-shrink: 0;
+      opacity: 1;
+      transition: opacity var(--bks-carousel-fade-ms, 190ms) ease-in-out;
+    }
+
+    .bks-mode-pill.is-carousel-fading {
+      opacity: 0;
     }
 
     #bks-stage[data-light="1"] .bks-mode-pill {
@@ -490,6 +496,12 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
+      opacity: 1;
+      transition: opacity var(--bks-carousel-fade-ms, 190ms) ease-in-out;
+    }
+
+    .bks-content.is-carousel-fading {
+      opacity: 0;
     }
 
     /* TREE / BRACKET ENGINE */
@@ -2335,9 +2347,11 @@
   </div>
 
   <script src="js/core/flags.js"></script>
+  <script src="js/core/game-labels.js"></script>
   <script src="js/core/top8-engine.js"></script>
   <script src="js/designs/brackets-designs.js"></script>
   <script src="js/core/brackets-engine.js"></script>
+  <script src="js/core/brackets-carousel.js"></script>
   <script src="js/core/custom-fonts.js"></script>
   <script src="js/core/text-autofit.js"></script>
   <script src="js/core/audio-engine.js"></script>
@@ -2381,7 +2395,20 @@
       const qs = new URLSearchParams(location.search);
       const isPreview = qs.has('preview');
       const isExport = qs.has('export');
-      const forcedMode = (qs.get('mode') || '').toLowerCase();
+      const rawForcedMode = (qs.get('mode') || '').toLowerCase();
+      const MODE_ALIASES = {
+        bracket: 'top8-de',
+        brackets: 'top8-de',
+        pools: 'pools-groups',
+        standings: 'top16-table',
+        roster: 'entrants'
+      };
+      const forcedMode = MODE_ALIASES[rawForcedMode] || rawForcedMode;
+      const VALID_MODES = ['top8-de', 'pools-groups', 'pool-tree', 'top16-table', 'entrants'];
+      const hasValidForcedMode = VALID_MODES.includes(forcedMode);
+      const carouselParam = (qs.get('carousel') || '').toLowerCase();
+      const carouselBlockedByUrl = carouselParam === '0' || carouselParam === 'false'
+        || (hasValidForcedMode && carouselParam !== '1' && carouselParam !== 'true');
       const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
       const $ = (id) => document.getElementById(id);
 
@@ -2389,6 +2416,9 @@
       let lastIntroNonce = 0;
       let selectedSlot = '';
       let selectedPoolId = '';
+      let carouselFadeTimer = null;
+      let carouselFadeInTimer = null;
+      let carouselScrollPaused = false;
 
       if (isPreview) document.body.classList.add('preview-mode');
 
@@ -2445,7 +2475,12 @@
         rosterFadeTimer = null;
       }
 
-      function setupEntrantsAutoScroll(bk) {
+      function stopStandingsAutoScroll() {
+        cancelAnimationFrame(scrollAnimRaf);
+        scrollAnimRaf = 0;
+      }
+
+      function setupEntrantsAutoScroll(bk, carouselOpts = null) {
         stopRosterAutoScroll();
         const vp = document.getElementById('bks-roster-viewport');
         const track = document.getElementById('bks-roster-track');
@@ -2453,6 +2488,7 @@
         const wrap = document.querySelector('.bks-roster-wrap');
         if (!vp || !track) {
           window.__FGC_ROSTER_SCROLL__ = null;
+          carouselOpts?.onScrollMeasured?.({ active: false, maxY: 0 });
           return;
         }
 
@@ -2462,7 +2498,11 @@
         const isPaused = Boolean(bk.rosterScrollPaused);
         const speedPx = Math.max(12, Math.min(200, Number(bk.rosterScrollSpeed ?? 42)));
         const startPauseMs = Math.max(0, Math.min(15000, Number(bk.rosterScrollPauseStart ?? 3.0) * 1000));
-        const endPauseMs = Math.max(0, Math.min(15000, Number(bk.rosterScrollPauseEnd ?? 3.5) * 1000));
+        const rawEndPauseMs = Math.max(0, Math.min(15000, Number(bk.rosterScrollPauseEnd ?? 3.5) * 1000));
+        const waitForCarouselEnd = Boolean(carouselOpts?.waitForScroll);
+        const endPauseMs = waitForCarouselEnd
+          ? Math.max(2000, Math.min(4000, rawEndPauseMs || 2500))
+          : rawEndPauseMs;
 
         // Reset transform before exact layout measurement so maxY always includes the very last participant!
         track.classList.remove('is-fading');
@@ -2475,22 +2515,37 @@
         vp.classList.toggle('is-scrolling', wantsScroll);
         vp.classList.toggle('is-static-overflow', !wantsScroll && maxY > 4);
 
-        let curY = 0;
+        const prevSnap = carouselOpts?.preserveScroll || null;
+        let curY = (prevSnap && wantsScroll) ? Math.max(0, Math.min(maxY, Number(prevSnap.currentY || 0))) : 0;
+        let phase = (prevSnap && wantsScroll && prevSnap.phase && prevSnap.phase !== 'resetting')
+          ? prevSnap.phase
+          : 'start-pause';
+        let phaseElapsedMs = (prevSnap && wantsScroll) ? Math.max(0, Number(prevSnap.phaseElapsedMs || 0)) : 0;
+        let scrollStartY = curY;
+        let lastFrameNow = performance.now();
+        let cycleNotified = false;
+
+        if (curY > 0) {
+          track.style.transform = `translate3d(0, ${(-curY).toFixed(2)}px, 0)`;
+        }
+
         const telemetry = {
-          active: wantsScroll,
+          active: wantsScroll && !isPaused,
           mode: wantsScroll ? 'auto-scroll' : 'static',
-          paused: isPaused,
+          paused: isPaused || carouselScrollPaused,
           maxY,
-          currentY: 0,
-          phase: wantsScroll ? (isPaused ? 'paused' : 'start-pause') : 'static',
+          currentY: curY,
+          phase: wantsScroll ? (isPaused ? 'paused' : phase) : 'static',
+          phaseElapsedMs,
           totalRendered,
           cols,
           speedPx,
-          cyclesCompleted: 0,
-          reachedBottom: maxY <= 4,
+          cyclesCompleted: prevSnap ? Number(prevSnap.cyclesCompleted || 0) : 0,
+          reachedBottom: maxY <= 4 || Boolean(prevSnap?.reachedBottom),
           seekTo(targetY) {
             const clamped = Math.max(0, Math.min(maxY, Number(targetY || 0)));
             curY = clamped;
+            scrollStartY = clamped;
             track.style.transform = `translate3d(0, ${(-curY).toFixed(2)}px, 0)`;
             telemetry.currentY = curY;
             if (curY >= maxY - 1) telemetry.reachedBottom = true;
@@ -2498,6 +2553,14 @@
           }
         };
         window.__FGC_ROSTER_SCROLL__ = telemetry;
+
+        carouselOpts?.onScrollMeasured?.({
+          active: wantsScroll && !isPaused,
+          maxY,
+          speedPx,
+          startPauseMs,
+          endPauseMs
+        });
 
         if (!wantsScroll) {
           if (progEl) progEl.textContent = maxY > 4 ? `STATIC · ${totalRendered} ENTRANTS` : `ALL ${totalRendered} VISIBLE`;
@@ -2508,28 +2571,37 @@
           return;
         }
 
-        let phase = 'start-pause'; // 'start-pause' | 'scrolling' | 'end-pause' | 'resetting'
-        let phaseStartAt = performance.now();
-        let scrollStartY = 0;
-        if (progEl) progEl.textContent = `AUTO-SCROLL · 0%`;
+        if (progEl) progEl.textContent = `AUTO-SCROLL · ${maxY > 0 ? Math.min(100, Math.round((curY / maxY) * 100)) : 0}%`;
 
         const tick = (now) => {
           if (!document.body.contains(track)) {
             stopRosterAutoScroll();
             return;
           }
-          const elapsedMs = Math.max(0, now - phaseStartAt);
+          const dtMs = Math.max(0, Math.min(120, now - lastFrameNow));
+          lastFrameNow = now;
+
+          if (carouselScrollPaused) {
+            telemetry.paused = true;
+            rosterScrollRaf = requestAnimationFrame(tick);
+            return;
+          }
+          telemetry.paused = false;
 
           if (phase === 'start-pause') {
-            if (elapsedMs >= startPauseMs) {
+            phaseElapsedMs += dtMs;
+            telemetry.phaseElapsedMs = phaseElapsedMs;
+            if (phaseElapsedMs >= startPauseMs) {
               phase = 'scrolling';
               telemetry.phase = phase;
-              phaseStartAt = now;
+              phaseElapsedMs = 0;
+              telemetry.phaseElapsedMs = 0;
               scrollStartY = curY;
             }
           } else if (phase === 'scrolling') {
-            // Frame-rate-independent wall-clock progression guarantees exact speed & 100% arrival at maxY!
-            const targetY = scrollStartY + (elapsedMs / 1000) * speedPx;
+            phaseElapsedMs += dtMs;
+            telemetry.phaseElapsedMs = phaseElapsedMs;
+            const targetY = scrollStartY + (phaseElapsedMs / 1000) * speedPx;
             if (targetY >= maxY) {
               curY = maxY;
               track.style.transform = `translate3d(0, ${(-curY).toFixed(2)}px, 0)`;
@@ -2537,7 +2609,8 @@
               telemetry.reachedBottom = true;
               phase = 'end-pause';
               telemetry.phase = phase;
-              phaseStartAt = now;
+              phaseElapsedMs = 0;
+              telemetry.phaseElapsedMs = 0;
               if (progEl) progEl.textContent = `AUTO-SCROLL · 100%`;
             } else {
               curY = targetY;
@@ -2546,7 +2619,17 @@
               if (progEl) progEl.textContent = `AUTO-SCROLL · ${Math.min(99, Math.round((curY / maxY) * 100))}%`;
             }
           } else if (phase === 'end-pause') {
-            if (elapsedMs >= endPauseMs) {
+            phaseElapsedMs += dtMs;
+            telemetry.phaseElapsedMs = phaseElapsedMs;
+            if (phaseElapsedMs >= endPauseMs) {
+              if (waitForCarouselEnd && typeof carouselOpts?.onScrollCycleComplete === 'function') {
+                if (!cycleNotified) {
+                  cycleNotified = true;
+                  telemetry.cyclesCompleted++;
+                  carouselOpts.onScrollCycleComplete();
+                }
+                return;
+              }
               phase = 'resetting';
               telemetry.phase = phase;
               track.classList.add('is-fading');
@@ -2554,14 +2637,16 @@
                 if (!document.body.contains(track)) return;
                 curY = 0;
                 scrollStartY = 0;
+                phaseElapsedMs = 0;
                 telemetry.currentY = 0;
+                telemetry.phaseElapsedMs = 0;
                 telemetry.cyclesCompleted++;
                 track.style.transform = 'translate3d(0, 0, 0)';
                 requestAnimationFrame(() => {
                   track.classList.remove('is-fading');
                   phase = 'start-pause';
                   telemetry.phase = phase;
-                  phaseStartAt = performance.now();
+                  lastFrameNow = performance.now();
                   if (progEl) progEl.textContent = `AUTO-SCROLL · 0%`;
                 });
               }, 240);
@@ -2574,32 +2659,132 @@
         rosterScrollRaf = requestAnimationFrame(tick);
       }
 
-      function setupStandingsAutoScroll() {
-        cancelAnimationFrame(scrollAnimRaf);
-        if (isPreview || isExport) return;
+      function setupStandingsAutoScroll(carouselOpts = null) {
+        stopStandingsAutoScroll();
+        if (isPreview || isExport) {
+          window.__FGC_STANDINGS_SCROLL__ = null;
+          carouselOpts?.onScrollMeasured?.({ active: false, maxY: 0 });
+          return;
+        }
         const scEl = document.getElementById('bks-standings-scroll');
-        if (!scEl || !scEl.classList.contains('is-auto-scroll')) return;
-        const maxY = scEl.scrollHeight - scEl.clientHeight;
-        if (maxY <= 8) return;
-        let dir = 1;
-        let pauseUntil = performance.now() + 2400;
+        if (!scEl || !scEl.classList.contains('is-auto-scroll')) {
+          window.__FGC_STANDINGS_SCROLL__ = null;
+          carouselOpts?.onScrollMeasured?.({ active: false, maxY: 0 });
+          return;
+        }
+        const maxY = Math.max(0, Math.ceil(scEl.scrollHeight - scEl.clientHeight));
+        if (maxY <= 8) {
+          window.__FGC_STANDINGS_SCROLL__ = { active: false, maxY: 0, currentY: 0, phase: 'static', reachedBottom: true, cyclesCompleted: 0 };
+          carouselOpts?.onScrollMeasured?.({ active: false, maxY: 0 });
+          return;
+        }
+
+        const waitForCarouselEnd = Boolean(carouselOpts?.waitForScroll);
+        const speedPx = 48;
+        const startPauseMs = 2200;
+        const endPauseMs = 2500;
+        const prevSnap = carouselOpts?.preserveScroll || null;
+
+        let dir = (prevSnap && !waitForCarouselEnd && prevSnap.dir) ? prevSnap.dir : 1;
+        let phase = (prevSnap && prevSnap.phase) ? prevSnap.phase : 'start-pause';
+        let phaseElapsedMs = prevSnap ? Math.max(0, Number(prevSnap.phaseElapsedMs || 0)) : 0;
+        let curY = prevSnap ? Math.max(0, Math.min(maxY, Number(prevSnap.currentY || 0))) : 0;
+        scEl.scrollTop = curY;
+
+        const telemetry = {
+          active: true,
+          paused: carouselScrollPaused,
+          maxY,
+          currentY: curY,
+          dir,
+          phase,
+          phaseElapsedMs,
+          reachedBottom: Boolean(prevSnap?.reachedBottom),
+          cyclesCompleted: prevSnap ? Number(prevSnap.cyclesCompleted || 0) : 0
+        };
+        window.__FGC_STANDINGS_SCROLL__ = telemetry;
+
+        carouselOpts?.onScrollMeasured?.({
+          active: true,
+          maxY,
+          speedPx,
+          startPauseMs,
+          endPauseMs
+        });
+
         let lastTs = performance.now();
+        let cycleNotified = false;
+
         const tick = (now) => {
-          if (!document.body.contains(scEl)) return;
-          const dt = Math.min(0.06, (now - lastTs) / 1000);
+          if (!document.body.contains(scEl)) {
+            stopStandingsAutoScroll();
+            return;
+          }
+          const dtMs = Math.max(0, Math.min(100, now - lastTs));
           lastTs = now;
-          if (now >= pauseUntil) {
-            scEl.scrollTop += dir * 48 * dt;
-            if (scEl.scrollTop >= maxY - 1) {
+
+          if (carouselScrollPaused) {
+            telemetry.paused = true;
+            scrollAnimRaf = requestAnimationFrame(tick);
+            return;
+          }
+          telemetry.paused = false;
+
+          if (phase === 'start-pause') {
+            phaseElapsedMs += dtMs;
+            telemetry.phaseElapsedMs = phaseElapsedMs;
+            if (phaseElapsedMs >= startPauseMs) {
+              phase = 'scrolling';
+              telemetry.phase = phase;
+              phaseElapsedMs = 0;
+              telemetry.phaseElapsedMs = 0;
+            }
+          } else if (phase === 'scrolling') {
+            curY += dir * speedPx * (dtMs / 1000);
+            if (dir > 0 && curY >= maxY - 1) {
+              curY = maxY;
               scEl.scrollTop = maxY;
-              dir = -1;
-              pauseUntil = now + 2600;
-            } else if (scEl.scrollTop <= 0) {
+              telemetry.currentY = maxY;
+              telemetry.reachedBottom = true;
+              phase = 'end-pause';
+              telemetry.phase = phase;
+              phaseElapsedMs = 0;
+              telemetry.phaseElapsedMs = 0;
+            } else if (dir < 0 && curY <= 0) {
+              curY = 0;
               scEl.scrollTop = 0;
+              telemetry.currentY = 0;
               dir = 1;
-              pauseUntil = now + 2600;
+              telemetry.dir = dir;
+              phase = 'start-pause';
+              telemetry.phase = phase;
+              phaseElapsedMs = 0;
+              telemetry.phaseElapsedMs = 0;
+            } else {
+              scEl.scrollTop = curY;
+              telemetry.currentY = curY;
+            }
+          } else if (phase === 'end-pause') {
+            phaseElapsedMs += dtMs;
+            telemetry.phaseElapsedMs = phaseElapsedMs;
+            if (phaseElapsedMs >= endPauseMs) {
+              if (waitForCarouselEnd && typeof carouselOpts?.onScrollCycleComplete === 'function') {
+                if (!cycleNotified) {
+                  cycleNotified = true;
+                  telemetry.cyclesCompleted++;
+                  carouselOpts.onScrollCycleComplete();
+                }
+                return;
+              }
+              dir = -1;
+              telemetry.dir = dir;
+              phase = 'scrolling';
+              telemetry.phase = phase;
+              phaseElapsedMs = 0;
+              telemetry.phaseElapsedMs = 0;
             }
           }
+
           scrollAnimRaf = requestAnimationFrame(tick);
         };
         scrollAnimRaf = requestAnimationFrame(tick);
@@ -2615,7 +2800,7 @@
         entryTimer = setTimeout(() => stage.classList.remove('playing', ...ENTRY_CLASSES), 1800);
       }
 
-      function render(st) {
+      function renderCore(st, renderMeta = {}) {
         if (!st) return;
         currentState = st;
         window.FGC_AUDIO?.syncState(st);
@@ -2625,7 +2810,7 @@
         const stage = $('bks-stage');
         const root = document.documentElement;
 
-        const effMode = ['top8-de', 'pools-groups', 'pool-tree', 'top16-table', 'entrants'].includes(forcedMode)
+        const effMode = (!renderMeta.isCarousel && hasValidForcedMode)
           ? forcedMode : (bk.mode || 'top8-de');
         const effHeader = (bk.headerStyle && bk.headerStyle !== 'theme') ? bk.headerStyle : (d.headerStyle || 'cpt-banner');
         const effCell = (bk.cellStyle && bk.cellStyle !== 'theme') ? bk.cellStyle : (d.cellStyle || 'sharp');
@@ -2703,19 +2888,21 @@
         const sideTag = bk.bracketSide === 'winners' ? ' · WINNERS' : bk.bracketSide === 'losers' ? ' · LOSERS' : '';
         const entrantsLen = Array.isArray(bk.entrants) ? bk.entrants.length : 0;
         const poolsFmtLbl = (bk.pools?.[0]?.formatLabel) || (String(bk.pools?.[0]?.bracketType || '').toUpperCase() === 'ROUND_ROBIN' ? 'ROUND ROBIN' : '');
-        const autoBadge = effMode === 'top8-de'
-          ? `TOP ${bkCut} BRACKET${sideTag}`
-          : effMode === 'pools-groups'
-            ? (bk.poolView === 'detail'
-              ? `${(bk.poolTreeData?.formatLabel || poolsFmtLbl || 'POOL').toUpperCase()} · DETAIL`
-              : `POOLS${poolsFmtLbl ? ` · ${poolsFmtLbl}` : ''}`)
-            : effMode === 'top16-table'
-              ? `TOP ${stCut} STANDINGS${bk.standingsStatus === 'final' ? '' : ' · PROVISIONAL'}`
-              : effMode === 'entrants'
-                ? `TOURNAMENT ROSTER${entrantsLen ? ` · ${entrantsLen}P` : ''}`
-                : effMode === 'pool-tree'
-                  ? (bk.poolTreeData?.type === 'round-robin' ? 'ROUND ROBIN POOL' : 'POOL BRACKET')
-                  : (MODE_BADGES[effMode] || 'BRACKET');
+        const autoBadge = bk._carouselAutoBadge
+          ? bk._carouselAutoBadge
+          : effMode === 'top8-de'
+            ? `TOP ${bkCut} BRACKET${sideTag}`
+            : effMode === 'pools-groups'
+              ? (bk.poolView === 'detail'
+                ? `${(bk.poolTreeData?.formatLabel || poolsFmtLbl || 'POOL').toUpperCase()} · DETAIL`
+                : `POOLS${poolsFmtLbl ? ` · ${poolsFmtLbl}` : ''}`)
+              : effMode === 'top16-table'
+                ? `TOP ${stCut} STANDINGS${bk.standingsStatus === 'final' ? '' : ' · PROVISIONAL'}`
+                : effMode === 'entrants'
+                  ? `TOURNAMENT ROSTER${entrantsLen ? ` · ${entrantsLen}P` : ''}`
+                  : effMode === 'pool-tree'
+                    ? (bk.poolTreeData?.type === 'round-robin' ? 'ROUND ROBIN POOL' : 'POOL BRACKET')
+                    : (MODE_BADGES[effMode] || 'BRACKET');
 
         $('bks-title').textContent = bk.title || res.title || st.tournament || 'TOURNAMENT BRACKET';
         $('bks-sub').textContent = bk.subtitle || res.subtitle || 'DOUBLE ELIMINATION FINALS';
@@ -2741,7 +2928,9 @@
         // Dynamic context-aware Ticker footer (never hardcodes "TOP 8 DOUBLE ELIMINATION FINALS" on Top 16 / Pools / Standings / Roster!)
         const showTick = bk.showTicker !== false;
         $('bks-ticker').classList.toggle('hidden-el', !showTick);
-        $('bks-ticker-game').textContent = (res.game || st.vs?.game || 'FGC').toUpperCase();
+        $('bks-ticker-game').textContent = window.FGC_GAME_LABELS
+          ? window.FGC_GAME_LABELS.resolveOverlayBadge(st, 'FGC')
+          : String(bk.gameLabel || bk.game || st.vs?.game || res.game || 'FGC').toUpperCase();
         const rawTick = String(bk.tickerText || st.top8?.bracketTickerText || '').trim();
         const isLegacyDefaultTick = !rawTick || rawTick === '#FGCOPEN · TOP 8 DOUBLE ELIMINATION FINALS';
         const titleStr = $('bks-title').textContent;
@@ -2758,8 +2947,19 @@
         const effEntrantsCount = Number(bk.entrantsCount || 0) || entrantsLen || Number(res.entrantsCount || 0);
         $('bks-ticker-right').textContent = effEntrantsCount ? `${effEntrantsCount} ENTRANTS` : (poolsFmtLbl || st.format || 'LIVE');
 
+        // Preserve mid-scroll progress seamlessly during background 15s auto-sync refreshes!
+        const preserveRosterScroll = (renderMeta.isSilentRefresh && effMode === 'entrants' && window.__FGC_ROSTER_SCROLL__)
+          ? { ...window.__FGC_ROSTER_SCROLL__ }
+          : null;
+        const preserveStandingsScroll = (renderMeta.isSilentRefresh && effMode === 'top16-table' && window.__FGC_STANDINGS_SCROLL__)
+          ? { ...window.__FGC_STANDINGS_SCROLL__ }
+          : null;
+
+        carouselScrollPaused = Boolean(renderMeta.isCarousel && renderMeta.paused);
+
         // Render active mode
         stopRosterAutoScroll();
+        stopStandingsAutoScroll();
         window.FGC_BRACKETS_ENGINE?.renderBracketsStage($('bks-content'), st, {
           forcedMode: effMode,
           connectorStyle: effConn,
@@ -2769,9 +2969,24 @@
           selectedSlot,
           selectedPoolId
         });
-        setupStandingsAutoScroll();
+
+        const scrollOpts = renderMeta.isCarousel
+          ? {
+              waitForScroll: Boolean(renderMeta.waitForScroll),
+              onScrollMeasured: renderMeta.onScrollMeasured,
+              onScrollCycleComplete: renderMeta.onScrollCycleComplete
+            }
+          : null;
+
+        if (effMode === 'top16-table') {
+          setupStandingsAutoScroll(scrollOpts ? { ...scrollOpts, preserveScroll: preserveStandingsScroll } : null);
+        } else {
+          window.__FGC_STANDINGS_SCROLL__ = null;
+        }
         if (effMode === 'entrants') {
-          requestAnimationFrame(() => setupEntrantsAutoScroll(bk));
+          requestAnimationFrame(() => setupEntrantsAutoScroll(bk, scrollOpts ? { ...scrollOpts, preserveScroll: preserveRosterScroll } : null));
+        } else {
+          window.__FGC_ROSTER_SCROLL__ = null;
         }
         rescale();
 
@@ -2788,11 +3003,76 @@
           void stage.offsetWidth;
           stage.classList.remove('is-booting');
           lastIntroNonce = bk.introNonce || 0;
-        } else if (bk.introNonce && bk.introNonce !== lastIntroNonce) {
+        } else if (!renderMeta.isCarousel && bk.introNonce && bk.introNonce !== lastIntroNonce) {
           lastIntroNonce = bk.introNonce;
           triggerEntry(effEntry);
+        } else if (bk.introNonce) {
+          lastIntroNonce = bk.introNonce;
         }
       }
+
+      function renderWithTransition(st, renderMeta = {}) {
+        clearTimeout(carouselFadeTimer);
+        carouselFadeTimer = null;
+        clearTimeout(carouselFadeInTimer);
+        carouselFadeInTimer = null;
+        const contentEl = $('bks-content');
+        const pillEl = $('bks-mode-pill');
+        const stage = $('bks-stage');
+        const canFade = Boolean(renderMeta.useFade && !renderMeta.isSilentRefresh && !stage?.classList.contains('is-booting') && contentEl);
+
+        if (!canFade) {
+          contentEl?.classList.remove('is-carousel-fading');
+          pillEl?.classList.remove('is-carousel-fading');
+          renderCore(st, renderMeta);
+          return;
+        }
+
+        const totalMs = Math.max(160, Math.min(800, Number(renderMeta.transitionMs || 380)));
+        const halfMs = Math.max(80, Math.round(totalMs / 2));
+        document.documentElement.style.setProperty('--bks-carousel-fade-ms', `${halfMs}ms`);
+        contentEl.classList.add('is-carousel-fading');
+        pillEl?.classList.add('is-carousel-fading');
+
+        carouselFadeTimer = setTimeout(() => {
+          carouselFadeTimer = null;
+          renderCore(st, renderMeta);
+          let fadeInDone = false;
+          const finishFadeIn = () => {
+            if (fadeInDone) return;
+            fadeInDone = true;
+            clearTimeout(carouselFadeInTimer);
+            carouselFadeInTimer = null;
+            contentEl.classList.remove('is-carousel-fading');
+            pillEl?.classList.remove('is-carousel-fading');
+          };
+          // Let Auto-Fit, SVG connectors & initial GPU transform settle at opacity 0 before fading back in cleanly,
+          // with a timer fallback so throttled/backgrounded tabs never get stuck at opacity 0.
+          carouselFadeInTimer = setTimeout(finishFadeIn, 48);
+          requestAnimationFrame(() => requestAnimationFrame(finishFadeIn));
+        }, halfMs);
+      }
+
+      const carouselCtrl = window.FGC_BRACKETS_CAROUSEL?.createController({
+        isPreview,
+        isExport,
+        hasForcedMode: carouselBlockedByUrl,
+        isHttp,
+        renderView: (effSt, meta) => renderWithTransition(effSt, meta),
+        setScrollPaused: (p) => { carouselScrollPaused = Boolean(p); }
+      }) || null;
+      window.__FGC_BRACKETS_CAROUSEL__ = carouselCtrl;
+
+      function render(st) {
+        if (!st) return;
+        window.FGC_FLAG_SPONSOR?.syncFromState(st);
+        if (carouselCtrl) carouselCtrl.onState(st);
+        else renderCore(st, { isCarousel: false });
+      }
+      window.FGC_FLAG_SPONSOR?.onCatalogChange?.(() => {
+        if (carouselCtrl) carouselCtrl.onFontsUpdated();
+        else if (currentState) render(currentState);
+      });
 
       // Click-to-edit event logo, bracket match, or pool card inside panel preview!
       if (isPreview) {
@@ -2828,7 +3108,8 @@
         }
         else if (d.type === 'fonts-update' && Array.isArray(d.fonts)) {
           window.FGC_CUSTOM_FONTS?.setFonts(d.fonts);
-          if (currentState) render(currentState);
+          if (carouselCtrl) carouselCtrl.onFontsUpdated();
+          else if (currentState) render(currentState);
         } else if (d.type === 'test-brackets-entry') {
           const bk = currentState?.brackets || {};
           const des = DESIGN_MAP[bk.design] || FALLBACK_DESIGN;
@@ -2840,6 +3121,7 @@
       });
 
       const onShow = () => {
+        if (carouselCtrl?.getSnapshot()?.active) return;
         if (currentState?.brackets?.visible !== false) {
           const bk = currentState?.brackets || {};
           const des = DESIGN_MAP[bk.design] || FALLBACK_DESIGN;
@@ -2858,9 +3140,12 @@
         bc.onmessage = (ev) => {
           // In Panel Preview mode, parent postMessage is the sole source of truth so Preview Drafts stay isolated from Live OBS!
           if (ev.data?.type === 'state' && ev.data.payload && !isPreview) render(ev.data.payload);
-          else if (ev.data?.type === 'fonts' && Array.isArray(ev.data.payload)) {
+          else if (ev.data?.type === 'brackets-carousel-cmd' && ev.data.payload && !isPreview) {
+            carouselCtrl?.onCommand(ev.data.payload);
+          } else if (ev.data?.type === 'fonts' && Array.isArray(ev.data.payload)) {
             window.FGC_CUSTOM_FONTS?.setFonts(ev.data.payload);
-            if (currentState) render(currentState);
+            if (carouselCtrl) carouselCtrl.onFontsUpdated();
+            else if (currentState) render(currentState);
           } else if (ev.data?.type === 'sfx' && Array.isArray(ev.data.payload)) {
             window.FGC_AUDIO?.setCustomSfx(ev.data.payload);
           } else if (ev.data?.type === 'audio' && ev.data.payload) {
@@ -2870,16 +3155,19 @@
       } catch { }
 
       if (isHttp) {
-        window.FGC_CUSTOM_FONTS?.fetchAndSync().then(() => { if (currentState) render(currentState); });
+        window.FGC_CUSTOM_FONTS?.fetchAndSync().then(() => {
+          if (carouselCtrl) carouselCtrl.onFontsUpdated();
+          else if (currentState) render(currentState);
+        });
         fetch('/api/state', { cache: 'no-store' }).then(r => r.json()).then(st => {
           if (isPreview && receivedParentState) return;
           render(st);
-          if (!isPreview && !isExport && st?.brackets?.visible !== false) onShow();
+          if (!isPreview && !isExport && st?.brackets?.visible !== false && !st?.bracketsCarousel?.enabled) onShow();
         }).catch(() => $('bks-stage')?.classList.remove('is-booting'));
 
         if (!isPreview && !isExport) {
           let activeEs = null, reconnectTimer = null, unloading = false;
-          const closeSSE = () => { unloading = true; clearTimeout(reconnectTimer); if (activeEs) { try { activeEs.close(); } catch { } activeEs = null; } };
+          const closeSSE = () => { unloading = true; clearTimeout(reconnectTimer); carouselCtrl?.destroy(); if (activeEs) { try { activeEs.close(); } catch { } activeEs = null; } };
           window.addEventListener('pagehide', closeSSE);
           window.addEventListener('beforeunload', closeSSE);
           const connectSSE = () => {
@@ -2888,7 +3176,9 @@
             const es = new EventSource('/api/events?client=brackets' + (window.obsstudio ? '&obs=1' : ''));
             activeEs = es;
             es.addEventListener('state', (ev) => { try { const data = JSON.parse(ev.data); render(data); if (bc) bc.postMessage({ type: 'state', payload: data, fromSse: true }); } catch { } });
-            es.addEventListener('fonts', (ev) => { try { const list = JSON.parse(ev.data); window.FGC_CUSTOM_FONTS?.setFonts(list); if (currentState) render(currentState); if (bc) bc.postMessage({ type: 'fonts', payload: list, fromSse: true }); } catch { } });
+            es.addEventListener('brackets-carousel-cmd', (ev) => { try { const cmd = JSON.parse(ev.data); carouselCtrl?.onCommand(cmd); if (bc) bc.postMessage({ type: 'brackets-carousel-cmd', payload: cmd, fromSse: true }); } catch { } });
+            es.addEventListener('fonts', (ev) => { try { const list = JSON.parse(ev.data); window.FGC_CUSTOM_FONTS?.setFonts(list); if (carouselCtrl) carouselCtrl.onFontsUpdated(); else if (currentState) render(currentState); if (bc) bc.postMessage({ type: 'fonts', payload: list, fromSse: true }); } catch { } });
+            es.addEventListener('branding', (ev) => { try { const data = JSON.parse(ev.data); window.FGC_FLAG_SPONSOR?.applyTeamLogosData(data); if (carouselCtrl) carouselCtrl.onFontsUpdated(); else if (currentState) render(currentState); if (bc) bc.postMessage({ type: 'branding', payload: data, fromSse: true }); } catch { } });
             es.addEventListener('sfx', (ev) => { try { const list = JSON.parse(ev.data); window.FGC_AUDIO?.setCustomSfx(list); if (bc) bc.postMessage({ type: 'sfx', payload: list, fromSse: true }); } catch { } });
             es.addEventListener('audio', (ev) => { try { const payload = JSON.parse(ev.data); window.FGC_AUDIO?.handleAudioEvent(payload); if (bc) bc.postMessage({ type: 'audio', payload, fromSse: true }); } catch { } });
             es.onerror = () => { if (activeEs === es) activeEs = null; try { es.close(); } catch { } clearTimeout(reconnectTimer); if (!unloading) reconnectTimer = setTimeout(connectSSE, 1500); };

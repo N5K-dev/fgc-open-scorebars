@@ -43,6 +43,42 @@
       hdrCur: () => `✨ このバージョンの新機能`,
       more: (v) => `GitHub で ${v} のリリースノート全文を見る ↗`,
       empty: '変更履歴とスクリーンショットの詳細は GitHub で確認できます。'
+    },
+    de: {
+      pillNew: (v) => `✨ Neuigkeiten ${v}`,
+      pillNewTitle: (v) => `Neuigkeiten in ${v} ansehen`,
+      pillCurTitle: (v) => `Version ${v} — klicken für Neuigkeiten oder Update-Prüfung`,
+      hdrNew: (v) => `🚀 Neuigkeiten in ${v}`,
+      hdrCur: () => `✨ Neuigkeiten in dieser Version`,
+      more: (v) => `Alle Release Notes zu ${v} auf GitHub lesen ↗`,
+      empty: 'Vollständiges Changelog und Screenshots findest du auf GitHub.'
+    },
+    fr: {
+      pillNew: (v) => `✨ Nouveautés ${v}`,
+      pillNewTitle: (v) => `Voir les nouveautés de ${v}`,
+      pillCurTitle: (v) => `Version ${v} — cliquez pour voir les nouveautés ou vérifier les mises à jour`,
+      hdrNew: (v) => `🚀 Nouveautés dans ${v}`,
+      hdrCur: () => `✨ Nouveautés de cette version`,
+      more: (v) => `Lire les notes de version complètes ${v} sur GitHub ↗`,
+      empty: 'Consultez l’historique complet des modifications et captures sur GitHub.'
+    },
+    it: {
+      pillNew: (v) => `✨ Novità ${v}`,
+      pillNewTitle: (v) => `Scopri le novità di ${v}`,
+      pillCurTitle: (v) => `Versione ${v} — clicca per vedere le novità o cercare aggiornamenti`,
+      hdrNew: (v) => `🚀 Novità in ${v}`,
+      hdrCur: () => `✨ Novità di questa versione`,
+      more: (v) => `Leggi tutte le note di rilascio di ${v} su GitHub ↗`,
+      empty: 'Consulta il changelog completo e gli screenshot su GitHub.'
+    },
+    pt: {
+      pillNew: (v) => `✨ Novidades ${v}`,
+      pillNewTitle: (v) => `Ver as novidades de ${v}`,
+      pillCurTitle: (v) => `Versão ${v} — clica para ver novidades ou verificar atualizações`,
+      hdrNew: (v) => `🚀 Novidades em ${v}`,
+      hdrCur: () => `✨ Novidades desta versão`,
+      more: (v) => `Ler as notas completas da versão ${v} no GitHub ↗`,
+      empty: 'Consulta a lista completa de alterações e capturas no GitHub.'
     }
   };
 
@@ -73,7 +109,7 @@
     }
     const copy = getWnCopy();
     const curVer = String(info.currentVersion || '').trim();
-    const curTag = curVer ? `v${curVer}` : 'v3.1.5';
+    const curTag = curVer ? `v${curVer}` : 'v3.4.1';
     const unseen = Boolean(curVer && getSeenVersion() !== curVer);
     pill.classList.toggle('has-whats-new', unseen);
     if (unseen) {
@@ -99,7 +135,7 @@
       const lang = getLang();
       const copy = getWnCopy();
       const isNewAvailable = info.status === 'update-available' && Boolean(info.latestVersion);
-      const displayVer = isNewAvailable ? `v${info.latestVersion}` : `v${info.currentVersion || '3.1.5'}`;
+      const displayVer = isNewAvailable ? `v${info.latestVersion}` : `v${info.currentVersion || '3.4.1'}`;
       const targetUrl = isNewAvailable
         ? (info.releaseUrl || `https://github.com/N5K-dev/fgc-open-scorebars/releases/tag/${displayVer}`)
         : (info.currentReleaseUrl || `https://github.com/N5K-dev/fgc-open-scorebars/releases/tag/${displayVer}`);

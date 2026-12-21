@@ -2782,8 +2782,19 @@
     const cont = $(containerId);
     const wm = $(wmId);
     const list = resolvePlayerFlags(player, vs);
-    const boxesHtml = list.map(f => `<span class="vs-flag-box">${f.svg}</span>`).join('');
-    cont.innerHTML = boxesHtml;
+    const FS = window.FGC_FLAG_SPONSOR;
+    const sponsorTag = player?.sponsor || '';
+    const logoEntry = (sponsorTag && FS?.isEnabled?.(currentState)) ? FS.resolveLogo(sponsorTag) : null;
+    const trans = currentState?.style?.flagSponsorTransition || 'fade';
+    const boxSig = `${list.map(f => f.code || f.name).join(',')}|${logoEntry ? `${logoEntry.url}|${trans}` : ''}`;
+    const boxesHtml = list.map((f, idx) => {
+      const inner = (idx === 0 && logoEntry) ? FS.wrapFlagHtml(f.svg, sponsorTag, currentState) : f.svg;
+      return `<span class="vs-flag-box">${inner}</span>`;
+    }).join('');
+    if (cont.dataset.flagBoxSig !== boxSig) {
+      cont.dataset.flagBoxSig = boxSig;
+      cont.innerHTML = boxesHtml;
+    }
     wm.innerHTML = list[0] ? list[0].svg : '';
 
     // Dedicated vertical flag strip (outer-strip / inner-strip)
@@ -2791,7 +2802,11 @@
     const flagPos = vs.plateFlagPos || 'meta';
     if (strip) {
       const showStrip = (flagPos === 'outer-strip' || flagPos === 'inner-strip') && list.length > 0;
-      strip.innerHTML = showStrip ? boxesHtml : '';
+      const stripSig = showStrip ? boxSig : '';
+      if (strip.dataset.flagBoxSig !== stripSig) {
+        strip.dataset.flagBoxSig = stripSig;
+        strip.innerHTML = showStrip ? boxesHtml : '';
+      }
       strip.classList.toggle('active', showStrip);
     }
 
@@ -3210,6 +3225,7 @@
     if (!st) return;
     currentState = st;
     window.FGC_AUDIO?.syncState(st);
+    window.FGC_FLAG_SPONSOR?.syncFromState(st);
     const vs = st.vs || {};
     const stage = $('vs-stage');
     const root = document.documentElement;
@@ -4807,6 +4823,14 @@
             if (bc) bc.postMessage({ type: 'fonts', payload: list, fromSse: true });
           } catch {}
         });
+        es.addEventListener('branding', (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            window.FGC_FLAG_SPONSOR?.applyTeamLogosData(data);
+            if (currentState) render(currentState);
+            if (bc) bc.postMessage({ type: 'branding', payload: data, fromSse: true });
+          } catch {}
+        });
         es.addEventListener('sfx', (ev) => {
           try {
             const list = JSON.parse(ev.data);
@@ -4829,6 +4853,9 @@
         };
       };
 
+      window.FGC_FLAG_SPONSOR?.onCatalogChange?.(() => {
+        if (currentState) render(currentState);
+      });
       const isObs = Boolean(window.obsstudio);
       if (!isObs && navigator.locks && typeof navigator.locks.request === 'function' && bc) {
         navigator.locks.request('fgc_open_scorebar_sse_leader', () => new Promise((resolve) => {

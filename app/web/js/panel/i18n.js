@@ -2841,6 +2841,69 @@
     'Upload a custom PNG/WebP/JPG/SVG for an existing or brand-new character': 'Subir PNG/WebP/JPG/SVG personalizado para un personaje existente o nuevo',
     'Bulk-import a whole folder or multiple character images into a Custom Pack or active game': 'Importar una carpeta completa o varias imágenes de personajes a un Custom Pack o juego activo',
     'Clear local disk cache for this official pack': 'Limpiar caché local de este pack oficial',
+    // Flag <-> Team / Sponsor Logo Alternation
+    '🏷️ Flag ↔ Team Logo': '🏷️ Bandera ↔ Logo Equipo',
+    '🏷️ Flag ↔ Team / Sponsor Logo': '🏷️ Bandera ↔ Logo de Equipo / Sponsor',
+    'Configure Flag ↔ Team / Sponsor Logo alternation': 'Configurar alternancia Bandera ↔ Logo de Equipo/Sponsor',
+    'Alternates player flag slot with matching local sponsor logo': 'Alterna la bandera del jugador con su logo de equipo/sponsor local',
+    'Alternate Flag ↔ Team / Sponsor Logo': 'Alternar Bandera ↔ Logo de Equipo / Sponsor',
+    'Learn how Flag ↔ Team/Sponsor Logo linking works': 'Aprender cómo funciona la asociación Bandera ↔ Logo de Equipo/Sponsor',
+    'Alternation Interval': 'Intervalo de Alternancia',
+    'Transition Style': 'Estilo de Transición',
+    '✨ Smooth Fade': '✨ Fundido Suave',
+    '⚡ Instant': '⚡ Instantáneo',
+    '💡 How tag → logo matching works:': '💡 Cómo funciona la vinculación tag → logo:',
+    "Matches each player's Sponsor / Tag (e.g. UYU, [UYU], UYU |, Red Bull | UYU) against local logos inside data/branding/ (e.g. uyu.png or team_uyu.png · PNG/WebP/SVG/JPG). Missing or broken logos fall back silently to the normal flag. Static PNG exports always lock cleanly to the flag.": 'Empareja el Sponsor / Tag de cada jugador (ej. UYU, [UYU], UYU |, Red Bull | UYU) con logos locales en data/branding/ (ej. uyu.png o team_uyu.png · PNG/WebP/SVG/JPG). Si falta el logo o falla al cargar, muestra siempre la bandera normal. Los PNG estáticos siempre salen nítidos sobre la bandera.',
+    'Tag (e.g. UYU, FaZe, Liquid)': 'Tag (ej. UYU, FaZe, Liquid)',
+    '⬆ Upload Team Logo': '⬆ Subir Logo de Equipo',
+    '🎨 Open Logo Gallery': '🎨 Abrir Galería de Logos',
+    'Open existing Branding & Event Logo Gallery': 'Abrir la Galería actual de Logos y Branding',
+    'Refresh detected team logos in data/branding/': 'Refrescar logos de equipo detectados en data/branding/',
+    '0 team logos': '0 logos de equipo',
+    'team logo': 'logo de equipo',
+    'team logos': 'logos de equipo',
+    'Start the local server to manage team/sponsor logos in data/branding/.': 'Inicia el servidor local para gestionar logos de equipo/sponsor en data/branding/.',
+    'No team/sponsor logos detected yet. Upload one above with a tag (e.g. UYU) or drop uyu.png into data/branding/.': 'Aún no hay logos de equipo/sponsor detectados. Sube uno arriba indicando su tag (ej. UYU) o suelta uyu.png en data/branding/.',
+    'Delete logo from data/branding/': 'Eliminar logo de data/branding/',
+    'Enter a team/sponsor tag with at least 2 alphanumeric characters (e.g. UYU).': 'Introduce un tag de equipo/sponsor con al menos 2 caracteres alfanuméricos (ej. UYU).',
+    'Team logo saved for tag': 'Logo de equipo guardado para el tag',
+    'Flag ↔ Team Logo alternation enabled': 'Alternancia Bandera ↔ Logo de Equipo activada',
+    'Flag ↔ Team Logo alternation disabled': 'Alternancia Bandera ↔ Logo de Equipo desactivada',
+    'Team logos catalog refreshed': 'Catálogo de logos de equipo actualizado',
+    'Logo deleted': 'Logo eliminado',
+    '🎯 Logo Framing & Alignment': '🎯 Encuadre y Nivel del Logo',
+    'Keep the team logo visible in the panel preview while adjusting sliders (does not affect OBS)': 'Mantiene visible el logo de equipo en la vista previa del panel mientras ajustas los deslizadores (no afecta a OBS)',
+    '👁 Hold Logo (Preview)': '👁 Fijar Logo (Preview)',
+    'Hold Logo (Preview)': 'Fijar Logo (Preview)',
+    'Logo Held (Preview)': 'Logo Fijado (Preview)',
+    'Reset logo zoom, position, angle, margin and fit': 'Restablece zoom, posición, ángulo, margen y ajuste del logo',
+    '↺ Reset Framing': '↺ Restablecer Encuadre',
+    'Logo Fit Mode': 'Modo de Ajuste del Logo',
+    '🖼️ Contain (Full Logo)': '🖼️ Contener (Logo Completo)',
+    '⬛ Fill / Flush': '⬛ Rellenar / A Nivel',
+    'Inner Margin': 'Margen Interior',
+    'Logo Zoom': 'Zoom del Logo',
+    'Vertical Align Y': 'Alineación Vertical Y',
+    'Level / Tilt Angle': 'Nivelar / Inclinación',
+    'Tip: Horizontal Shift X and Level Angle mirror automatically between P1 and P2 wings. Set Margin to 0% or choose Fill / Flush to sit edge-to-edge with the bar.': 'Consejo: El desplazamiento X y la inclinación se invierten en espejo automáticamente entre J1 y J2. Pon Margen en 0% o elige Rellenar / A Nivel para encajarlo al ras de la barra.',
+    '📐 Recommended: 256×256 – 512×512 px (1:1 or 3:2, tight crop)': '📐 Recomendado: 256×256 – 512×512 px (1:1 o 3:2, recortado al borde)',
+    '🎨 Transparent PNG, WebP or SVG': '🎨 PNG transparente, WebP o SVG',
+    '⚖️ Limits: 48–1024 px · Max 1 MB': '⚖️ Límites: 48–1024 px · Máx. 1 MB',
+    'File exceeds recommended 1 MB weight limit': 'El archivo supera el límite de peso de 1 MB',
+    'Image exceeds 1024×1024 px limit': 'La imagen supera el límite de 1024×1024 px',
+    'Image is smaller than 48×48 px minimum': 'La imagen es inferior al mínimo de 48×48 px',
+    'Very wide or tall aspect ratio — fine-tune Zoom & X/Y framing': 'Proporción muy alargada o estrecha — ajusta Zoom y X/Y',
+    'Team logo exceeds 1 MB limit': 'El logo de equipo supera el límite de 1 MB',
+    'Recommended: PNG, WebP or SVG under 1 MB.': 'Recomendado: PNG, WebP o SVG menor de 1 MB.',
+    'Could not read image dimensions. Please use PNG, WebP, JPG, or SVG.': 'No se pudieron leer las dimensiones de la imagen. Usa PNG, WebP, JPG o SVG.',
+    'Logo image is too small': 'La imagen del logo es demasiado pequeña',
+    'Minimum: 48×48 px (recommended: 256×256 – 512×512 px).': 'Mínimo: 48×48 px (recomendado: 256×256 – 512×512 px).',
+    'Logo image is too large': 'La imagen del logo es demasiado grande',
+    'Maximum: 1024×1024 px (recommended: 256×256 – 512×512 px).': 'Máximo: 1024×1024 px (recomendado: 256×256 – 512×512 px).',
+    'Tip: very wide/tall logo — fine-tune Zoom & X/Y below': 'Consejo: logo muy panorámico/estrecho — ajusta Zoom y X/Y abajo',
+    'Preview locked on team logo (OBS unaffected)': 'Vista previa fijada en el logo de equipo (OBS sin cambios)',
+    'Preview returned to live alternation': 'Vista previa devuelta a la alternancia normal',
+    'Team logo framing reset': 'Encuadre del logo de equipo restablecido',
     '🧑 P1 Player & Character (Left)': '🧑 J1 Jugador y Personaje (Izquierda)',
     '🧑 P2 Player & Character (Right)': '🧑 J2 Jugador y Personaje (Derecha)',
     'P1 Player Name (DB / Manual)': 'Nombre J1 (BD / Manual)',
@@ -3519,7 +3582,159 @@
     'Public tournaments work without a key · API key enables score reporting': 'Los torneos públicos funcionan sin clave · La API key activa el reporte de resultados',
     '🔒 Parry.gg API key saved locally (never uploaded)': '🔒 Clave API de Parry.gg guardada en local (nunca se sube)',
     '🔒 Parry.gg API key active in RAM only (cleared on restart)': '🔒 Clave API de Parry.gg activa solo en RAM (se borra al reiniciar)',
-    'Paste a Start.gg / Challonge / Parry.gg URL (or select Demo) and click Connect & Import.': 'Pega una URL de Start.gg / Challonge / Parry.gg (o elige Demo) y pulsa Conectar e Importar.'
+    'Paste a Start.gg / Challonge / Parry.gg URL (or select Demo) and click Connect & Import.': 'Pega una URL de Start.gg / Challonge / Parry.gg (o elige Demo) y pulsa Conectar e Importar.',
+
+    // Feature: Brackets Presentation Mode / Programmable Carousel & OBS Dock Controls
+    '🎞️ Presentation Mode / Carousel': '🎞️ Modo Presentación / Carrusel',
+    'Expand or collapse Presentation Mode playlist editor': 'Desplegar u ocultar el editor de playlist del Modo Presentación',
+    '⏸ PAUSED': '⏸ EN PAUSA',
+    '🟡 DRAFT': '🟡 BORRADOR',
+    'Enable automatic slide rotation in brackets.html (runs autonomously in OBS)': 'Activa la rotación automática de vistas en brackets.html (funciona de forma autónoma en OBS)',
+    '▶ Play': '▶ Reproducir',
+    '⏭ Next': '⏭ Siguiente',
+    'Previous slide in live OBS': 'Diapositiva anterior en OBS en directo',
+    'Play or pause rotation in live OBS': 'Reproducir o pausar la rotación en OBS en directo',
+    'Next slide in live OBS': 'Diapositiva siguiente en OBS en directo',
+    'Apply staged playlist changes to live OBS': 'Aplicar los cambios pendientes de la playlist a OBS en directo',
+    '↺ Discard': '↺ Descartar',
+    'Discard local carousel draft': 'Descartar borrador local del carrusel',
+    'Quick Presets': 'Presets Rápidos',
+    '🎟️ Pre-Show': '🎟️ Pre-Show',
+    '📊 Group Stage': '📊 Fase de Grupos',
+    '🏆 Finals Stage': '🏆 Fase Final',
+    'Pre-Show': 'Pre-Show',
+    'Group Stage': 'Fase de Grupos',
+    'Finals Stage': 'Fase Final',
+    'Entrants → Pools': 'Inscritos → Pools',
+    'Pools (All) → Standings': 'Pools (todos) → Standings',
+    'Standings → Bracket': 'Standings → Bracket',
+    'Transition': 'Transición',
+    'Fade': 'Fundido (Fade)',
+    '🛡️ Draft Mode: edit playlist safely — click Apply to OBS when ready': '🛡️ Modo Borrador: edita la playlist con seguridad — pulsa Cargar a OBS cuando esté lista',
+    '⚡ Live Mode: playlist changes update OBS immediately': '⚡ Modo Directo: los cambios de la playlist actualizan OBS al instante',
+    '🟡 Draft changes pending — click Apply to OBS to send this playlist to live OBS': '🟡 Cambios en borrador — pulsa Cargar a OBS para enviar esta playlist a OBS en directo',
+    '+ Add Slide': '+ Añadir Diapositiva',
+    'Empty views are skipped automatically · Runs autonomously in OBS even if Panel is closed': 'Las vistas vacías se saltan automáticamente · Funciona solo en OBS aunque cierres el Panel',
+    'No slides in playlist yet. Pick a 1-click preset above or click + Add Slide.': 'Aún no hay diapositivas en la playlist. Elige un preset arriba o pulsa + Añadir Diapositiva.',
+    'Wait for auto-scroll end': 'Esperar fin de scroll',
+    'If list fits without scroll, uses fixed duration': 'Si la lista cabe sin scroll, usa la duración fija',
+    'Pools Mode': 'Modo Pools',
+    'Current Pool': 'Pool actual',
+    'Selected Pools': 'Pools elegidos',
+    'Sec / Pool': 'Seg / Pool',
+    'No pools loaded yet': 'Aún no hay pools cargados',
+    'Move slide up': 'Subir diapositiva',
+    'Move slide down': 'Bajar diapositiva',
+    'Enable or disable this slide': 'Activar o desactivar esta diapositiva',
+    'Slide display duration in seconds (4–120)': 'Duración de la diapositiva en segundos (4–120)',
+    '● ON AIR': '● EN AIRE',
+    'Jump live OBS to this slide': 'Saltar en OBS directo a esta diapositiva',
+    'Remove slide': 'Eliminar diapositiva',
+    'Entrants': 'Inscritos',
+    'No Data': 'Sin Datos',
+    '🎞️ Brackets Carousel': '🎞️ Carrusel de Brackets',
+    'Carousel OFF': 'Carrusel desactivado',
+    'Previous slide': 'Diapositiva anterior',
+    'Play or pause slide rotation': 'Reproducir o pausar la rotación de diapositivas',
+    'Next slide': 'Diapositiva siguiente',
+    '🚀 Presentation playlist applied to live OBS': '🚀 Playlist de presentación aplicada en OBS directo',
+    '↺ Carousel draft discarded': '↺ Borrador del carrusel descartado',
+    '⏸ Carousel paused on current slide': '⏸ Carrusel en pausa en la diapositiva actual',
+    '▶ Carousel playback resumed': '▶ Rotación del carrusel reanudada',
+    '⏭ Next slide': '⏭ Siguiente diapositiva',
+    '⏮ Previous slide': '⏮ Diapositiva anterior',
+    '▶ Jumped to slide': '▶ Salto a diapositiva aplicado',
+    '🎞️ Presentation Mode enabled on OBS': '🎞️ Modo Presentación activado en OBS',
+    '🎞️ Presentation Mode disabled': '🎞️ Modo Presentación desactivado',
+    '🟡 Presentation Mode staged in Draft — click Apply to OBS': '🟡 Modo Presentación guardado en Borrador — pulsa Cargar a OBS',
+    '🟡 Disable staged in Draft — click Apply to OBS': '🟡 Desactivación guardada en Borrador — pulsa Cargar a OBS',
+    '➕ Slide added to playlist': '➕ Diapositiva añadida a la playlist',
+    'Slide removed': 'Diapositiva eliminada',
+    '🎮 Active Game (Synced Across All Overlays)': '🎮 Juego Activo (Sincronizado en Todos los Overlays)',
+    'Ticker Game Badge (blank = Auto)': 'Etiqueta de Juego en Ticker (vacío = Auto)',
+    'Auto (TEKKEN 8, SF6, 2XKO...)': 'Auto (TEKKEN 8, SF6, 2XKO...)',
+    'Auto-Sync Game': 'Auto-Sincronizar Juego',
+    'Automatically sync active game renders and badges across Scorebars, VS Splash, Brackets & Results when loading or switching tournament events': 'Sincroniza automáticamente los renders y textos del juego activo en Marcadores, Pantalla VS, Brackets y Resultados al cargar o cambiar de evento',
+    'Game synced across all overlays': 'Juego sincronizado en todos los overlays',
+    'Brackets game badge synced': 'Etiqueta de juego en Brackets sincronizada',
+    'Auto-Sync Game enabled for tournament events': 'Auto-Sincronización de Juego activada para eventos de torneo',
+    'Auto-Sync Game paused — manual game selection active': 'Auto-Sincronización de Juego pausada — selección manual activa',
+    // Newly audited UI, aria-label & optgroup keys
+    "Download all 3,400+ world & regional flags for 100% offline use? (You can press Stop at any time)": "¿Descargar las más de 3.400 banderas mundiales y regionales para uso 100% offline? (Puedes pulsar Detener en cualquier momento)",
+    "Clear downloaded offline flag images from data/flags/? (Built-in offline SVGs stay intact)": "¿Vaciar las imágenes de banderas offline descargadas en data/flags/? (Los SVG integrados permanecen intactos)",
+    "Load the next match in the tournament queue": "Cargar el siguiente combate de la cola del torneo",
+    "Load into live Scorebar": "Cargar en el Marcador en vivo",
+    "Send to VS Splash 1v1": "Enviar a Pantalla VS 1v1",
+    "No tournament connected": "Ningún torneo conectado",
+    "Syncing...": "Sincronizando...",
+    "Sync Data": "Sincronizar Datos",
+    "Source: <b>Local Custom Pack</b> · stored offline in <code>data/assets/_custom_packs/</code>": "Fuente: <b>Custom Pack Local</b> · guardado offline en <code>data/assets/_custom_packs/</code>",
+    "Source: community <code>StreamHelperAssets</code> · cached locally in <code>data/assets/</code>": "Fuente: comunidad <code>StreamHelperAssets</code> · en caché local en <code>data/assets/</code>",
+    "match — pick or press Enter": "coincidencia — elige o pulsa Enter",
+    "matches — pick game": "coincidencias — elige juego",
+    "★ Featured FGC Games": "★ Juegos FGC Destacados",
+    "🎮 All Community Games": "🎮 Todos los Juegos de la Comunidad",
+    "No games matched filter": "Ningún juego coincide con el filtro",
+    "Bulk-import folder/files into this pack": "Importar carpeta/archivos en lote a este pack",
+    "Add single character PNG": "Añadir un PNG de personaje",
+    "Rename pack": "Renombrar pack",
+    "Delete Custom Pack": "Eliminar Custom Pack",
+    "Catalog refreshed": "Catálogo actualizado",
+    "games available": "juegos disponibles",
+    "Delete custom character": "Eliminar personaje personalizado",
+    "Remove custom PNG override (revert to official)": "Quitar PNG personalizado (volver al oficial)",
+    "No characters matched.": "Ningún personaje coincide.",
+    "Use 🗑 inside My Custom Packs to delete a Custom Pack": "Usa 🗑 dentro de Mis Custom Packs para eliminar un Custom Pack",
+    "Start the local server to browse saved VS 1v1 images.": "Inicia el servidor local para explorar las imágenes VS 1v1 guardadas.",
+    "Click to apply to": "Clic para aplicar a",
+    "Delete image from library": "Eliminar imagen de la galería",
+    "Please enter a pack name": "Por favor, introduce un nombre para el pack",
+    "Import Selected Images": "Importar Imágenes Seleccionadas",
+    "Character name": "Nombre del personaje",
+    "No valid PNG/WebP/JPG/SVG images found (max 6 MB each)": "No se encontraron imágenes PNG/WebP/JPG/SVG válidas (máx. 6 MB cada una)",
+    "No Custom Packs yet": "Aún no hay Custom Packs",
+    "Assign to Placement": "Asignar a la posición",
+    "Removed custom render for": "Render personalizado eliminado para",
+    "⚔️ VS 1v1": "⚔️ VS 1v1",
+    "Preset": "Preset",
+    "Broadcast Workspaces": "Espacios de Trabajo de Retransmisión",
+    "Centralized Tournament Synchronization": "Sincronización Centralizada de Torneos",
+    "Preview Backdrop": "Fondo de Vista Previa",
+    "Canvas Edit Tools": "Herramientas de Edición del Lienzo",
+    "Preview Size & Tools": "Tamaño y Herramientas de Vista Previa",
+    "Synced Tournament Match Selector for Scorebar": "Selector de Combates Sincronizados para Marcador",
+    "Team Battle Scorebar Workspace": "Espacio de Trabajo de Marcador Team Battle",
+    "Gradient angle 0 degrees": "Ángulo de degradado 0 grados",
+    "Gradient angle 90 degrees": "Ángulo de degradado 90 grados",
+    "Gradient angle 135 degrees": "Ángulo de degradado 135 grados",
+    "Gradient angle 180 degrees": "Ángulo de degradado 180 grados",
+    "Filter scorebars by game": "Filtrar marcadores por juego",
+    "VS Splash View Mode": "Modo de Vista de Pantalla VS",
+    "VS Canvas Tools": "Herramientas de Lienzo VS",
+    "VS Preview Size & Tools": "Tamaño y Herramientas de Vista Previa VS",
+    "Synced Tournament Match Selector for VS Splash": "Selector de Combates Sincronizados para Pantalla VS",
+    "Team Battle Next Match Bridge for 1v1 VS": "Puente de Siguiente Combate Team Battle para VS 1v1",
+    "Arcade symbols pattern": "Patrón de símbolos Arcade",
+    "Remove event logo": "Quitar logo del evento",
+    "Brackets View Mode": "Modo de Vista de Brackets",
+    "OBS Sync Mode": "Modo de Sincronización OBS",
+    "OBS Preview & Publish": "Vista Previa y Publicación en OBS",
+    "Offline Demo Simulation": "Simulación Demo Offline",
+    "Brackets Preview Size & Tools": "Tamaño y Herramientas de Vista Previa de Brackets",
+    "Previous Pools page": "Página anterior de Pools",
+    "Next Pools page": "Página siguiente de Pools",
+    "Previous Standings page": "Página anterior de Clasificación",
+    "Next Standings page": "Página siguiente de Clasificación",
+    "Carousel Live Playback Controls": "Controles en Vivo del Carrusel",
+    "Slide Transition": "Transición de Diapositiva",
+    "Transition Duration": "Duración de la Transición",
+    "Tournament Organizer Workflow": "Flujo de Trabajo del Organizador de Torneos",
+    "Results Data Sync": "Sincronización de Datos de Resultados",
+    "Results Preview Size & Tools": "Tamaño y Herramientas de Vista Previa de Resultados",
+    "Tutorial Language": "Idioma del Tutorial",
+    "Tutorial Navigation": "Navegación del Tutorial",
+    "Select match from tournament queue": "Seleccionar combate de la cola del torneo",
+    "Close modal": "Cerrar ventana"
   };
 
   // Ordered Regex Rules for Dynamic / Interpolated Strings
@@ -3653,7 +3868,12 @@
     [/^⬇ Exported: (.+)$/, '⬇ Exportado: $1'],
     [/^⬆ Imported "(.+)" \(renamed to avoid overwriting\)$/, '⬆ Importado "$1" (renombrado para no sobrescribir)'],
     [/^⬆ Imported (\d+) preset\(s\)(.*)$/, '⬆ Importado(s) $1 preset(s)$2'],
-    [/^⚠️ Connect a (Start\.gg|Challonge|Parry\.gg) tournament URL first in the Tournaments tab$/, '⚠️ Conecta primero una URL de torneo de $1 en la pestaña Torneos']
+    [/^⚠️ Connect a (Start\.gg|Challonge|Parry\.gg) tournament URL first in the Tournaments tab$/, '⚠️ Conecta primero una URL de torneo de $1 en la pestaña Torneos'],
+    [/^🎞️ Preset loaded: (.+)$/, (_, p) => `🎞️ Preset cargado: ${DICT_ES[p] || p}`],
+    [/^🟡 Preset staged in Draft: (.+)$/, (_, p) => `🟡 Preset en Borrador: ${DICT_ES[p] || p}`],
+    [/^🔴 Stream Queue \/ Live \((\d+)\)$/, '🔴 Cola de Stream / En Vivo ($1)'],
+    [/^⏳ Open \/ Upcoming \((\d+)\)$/, '⏳ Abiertos / Próximos ($1)'],
+    [/^✅ Completed \((\d+)\)$/, '✅ Completados ($1)']
   ];
 
   // Protected containers / elements whose dynamic user content must NEVER be translated
@@ -3675,7 +3895,7 @@
   const lastTransText = new WeakMap();
   const origAttrs = new WeakMap();
   const lastTransAttrs = new WeakMap();
-  const ATTRS = ['placeholder', 'title'];
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'label'];
 
   let currentLang = 'en';
   let desiredLang = 'en';
@@ -3698,7 +3918,8 @@
     return Object.values(LOCALES).map((l) => ({
       code: l.code,
       shortLabel: l.shortLabel,
-      nativeName: l.nativeName
+      nativeName: l.nativeName,
+      badge: l.badge || ''
     }));
   }
 
@@ -3709,11 +3930,19 @@
     const localeCount = Object.keys(LOCALES).length;
     if (reverseDictBuiltCount === localeCount) return;
     reverseDictBuiltCount = localeCount;
+    const masterEnKeys = new Set();
+    for (const [code, def] of Object.entries(LOCALES)) {
+      if (code === 'en' || !def?.dict) continue;
+      for (const enKey of Object.keys(def.dict)) masterEnKeys.add(enKey);
+    }
     for (const [code, def] of Object.entries(LOCALES)) {
       if (code === 'en' || !def?.dict) continue;
       for (const [enKey, trVal] of Object.entries(def.dict)) {
-        if (typeof trVal === 'string' && trVal && trVal !== enKey && !reverseCache.has(trVal)) {
-          reverseCache.set(trVal, enKey);
+        if (typeof trVal === 'string' && trVal) {
+          const normTr = trVal.replace(/\s+/g, ' ').trim();
+          if (normTr && normTr !== enKey && !masterEnKeys.has(normTr) && !reverseCache.has(normTr)) {
+            reverseCache.set(normTr, enKey);
+          }
         }
       }
     }
@@ -3749,8 +3978,18 @@
     const dict = def.dict;
     if (dict && Object.prototype.hasOwnProperty.call(dict, norm)) {
       const out = dict[norm];
-      if (out && out !== norm) reverseCache.set(out, norm);
+      const normOut = typeof out === 'string' ? out.replace(/\s+/g, ' ').trim() : '';
+      if (normOut && normOut !== norm) reverseCache.set(normOut, norm);
       return lead + out + trail;
+    }
+    if (dict) {
+      const iconM = norm.match(/^([^\p{L}\p{N}\s]+\s+)(.+)$/u);
+      if (iconM && Object.prototype.hasOwnProperty.call(dict, iconM[2])) {
+        const out = iconM[1] + dict[iconM[2]];
+        const normOut = out.replace(/\s+/g, ' ').trim();
+        if (normOut && normOut !== norm) reverseCache.set(normOut, norm);
+        return lead + out + trail;
+      }
     }
     const patterns = def.patterns;
     if (Array.isArray(patterns)) {
@@ -3758,7 +3997,8 @@
         const [rx, rep] = patterns[i];
         if (rx.test(norm)) {
           const out = norm.replace(rx, rep);
-          if (out && out !== norm) reverseCache.set(out, norm);
+          const normOut = typeof out === 'string' ? out.replace(/\s+/g, ' ').trim() : '';
+          if (normOut && normOut !== norm) reverseCache.set(normOut, norm);
           return lead + out + trail;
         }
       }
@@ -3817,6 +4057,7 @@
   function processElementAttrs(el, lang) {
     if (!el || el.nodeType !== 1 || SKIP_TAGS.has(el.tagName)) return;
     if (el.hasAttribute('data-no-i18n')) return;
+    if (el.id && PROTECTED_IDS.has(el.id)) return;
     let mapOrig = origAttrs.get(el);
     let mapLast = lastTransAttrs.get(el);
 
@@ -3911,16 +4152,15 @@
     if (!sel || sel.tagName !== 'SELECT') return;
     const list = getAvailableLocales();
     const compact = sel.hasAttribute('data-lang-compact');
-    const sig = list.map((l) => `${l.code}:${l.shortLabel}:${l.nativeName}`).join('|') + (compact ? ':c' : '');
+    const sig = list.map((l) => `${l.code}:${l.shortLabel}:${l.nativeName}:${l.badge || ''}`).join('|') + (compact ? ':c' : '');
     if (sel.dataset.locSig !== sig) {
       sel.innerHTML = '';
       for (let i = 0; i < list.length; i++) {
         const l = list[i];
         const opt = document.createElement('option');
         opt.value = l.code;
-        opt.textContent = compact
-          ? `${l.code.toUpperCase()} · ${l.nativeName}`
-          : `${l.code.toUpperCase()} · ${l.nativeName}`;
+        const badgeSuffix = l.badge ? ` (${l.badge})` : '';
+        opt.textContent = `${l.code.toUpperCase()} · ${l.nativeName}${badgeSuffix}`;
         sel.appendChild(opt);
       }
       sel.dataset.locSig = sig;
@@ -3994,6 +4234,7 @@
       code: c,
       shortLabel: String(meta.shortLabel || c.toUpperCase()),
       nativeName: String(meta.nativeName || meta.label || c.toUpperCase()),
+      badge: meta.badge ? String(meta.badge) : '',
       dict: meta.dict || {},
       patterns: Array.isArray(meta.patterns) ? meta.patterns : []
     };

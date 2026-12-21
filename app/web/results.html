@@ -1541,6 +1541,7 @@
 </div>
 
 <script src="js/core/flags.js"></script>
+<script src="js/core/game-labels.js"></script>
 <script src="js/designs/results-designs.js"></script>
 <script src="js/core/res-card-engine.js"></script>
 <script src="js/core/top8-engine.js"></script>
@@ -1839,7 +1840,14 @@
   function buildCardHtml(pl, idx, res, isSpotlight = false, effLayout = 'champ-left') {
     const rank = Number(pl.place || (idx + 1));
     const flags = resolveFlags(pl, res);
-    const flagsHtml = flags.map(f => `<span class="res-flag">${f.svg}</span>`).join('');
+    const FS = window.FGC_FLAG_SPONSOR;
+    const spTag = pl.sponsor || '';
+    const flagsHtml = flags.map((f, fIdx) => {
+      const inner = (fIdx === 0 && spTag && FS?.isEnabled?.(currentState))
+        ? FS.wrapFlagHtml(f.svg, spTag, currentState)
+        : f.svg;
+      return `<span class="res-flag">${inner}</span>`;
+    }).join('');
     const flagBgHtml = buildFlagBgLayerHtml(pl, res);
     const sponsor = res.showSponsor !== false && pl.sponsor ? escHtml(pl.sponsor) : '';
     const rawSeed = String(pl.seed ?? '').trim().replace(/^seed\s*/i, '').replace(/^#/, '');
@@ -1914,7 +1922,14 @@
   function buildWinnerShowcaseHtml(pl, wIdx, res, comp) {
     const rank = Number(pl?.place || (wIdx + 1));
     const flags = resolveFlags(pl || {}, res);
-    const flagsHtml = flags.map(f => `<span class="res-flag">${f.svg}</span>`).join('');
+    const FS = window.FGC_FLAG_SPONSOR;
+    const spTag = pl?.sponsor || '';
+    const flagsHtml = flags.map((f, fIdx) => {
+      const inner = (fIdx === 0 && spTag && FS?.isEnabled?.(currentState))
+        ? FS.wrapFlagHtml(f.svg, spTag, currentState)
+        : f.svg;
+      return `<span class="res-flag">${inner}</span>`;
+    }).join('');
     const flagBgHtml = buildFlagBgLayerHtml(pl || {}, res);
     const sponsor = res.showSponsor !== false && pl?.sponsor ? escHtml(pl.sponsor) : '';
     const rawSeed = String(pl?.seed ?? '').trim().replace(/^seed\s*/i, '').replace(/^#/, '');
@@ -2020,8 +2035,9 @@
         const anyLoaded = charImgs.some(im => im.classList.contains('loaded'));
         const showWarn = !anyLoaded && expectedImgs.length > 0 && failedCount >= expectedImgs.length;
         if (showWarn) {
+          const gameBadgeLbl = window.FGC_GAME_LABELS ? window.FGC_GAME_LABELS.formatBadge(res.game, '', 'GAME') : String(res.game || 'game').toUpperCase();
           card.dataset.missingArt = '1';
-          card.dataset.missingArtMsg = `⚠ Character art not in ${String(res.game || 'game').toUpperCase()}`;
+          card.dataset.missingArtMsg = `⚠ Character art not in ${gameBadgeLbl}`;
         } else {
           delete card.dataset.missingArt;
           delete card.dataset.missingArtMsg;
@@ -2079,6 +2095,7 @@
     if (!st) return;
     currentState = st;
     window.FGC_AUDIO?.syncState(st);
+    window.FGC_FLAG_SPONSOR?.syncFromState(st);
     const res = st.results || {};
     const stage = $('res-stage');
     const root = document.documentElement;
@@ -2223,7 +2240,10 @@
 
     const footerEl = $('res-footer');
     const footLeft = res.footerText || st.tournament || '';
-    footerEl.innerHTML = footLeft ? `<span>${escHtml(footLeft)}</span><span>${escHtml(res.game ? res.game.toUpperCase() : '')}</span>` : '';
+    const footGameBadge = res.game
+      ? (window.FGC_GAME_LABELS ? window.FGC_GAME_LABELS.formatBadge(res.game, '', '') : String(res.game).toUpperCase())
+      : '';
+    footerEl.innerHTML = footLeft ? `<span>${escHtml(footLeft)}</span><span>${escHtml(footGameBadge)}</span>` : '';
 
     // Rebuild placement cards (or 1-Player Winner Showcase) only when content/flags/game/avatar/winner settings change
     const placements = Array.isArray(res.placements) && res.placements.length ? res.placements : [];
@@ -2267,7 +2287,13 @@
         const extra = placements.slice(8, 12);
         t12Host.innerHTML = extra.map((pl, j) => {
           const realIdx = 8 + j;
-          const flags = resolveFlags(pl, res).map(f => `<span class="res-flag" style="width:20px;height:13px;">${f.svg}</span>`).join('');
+          const flags = resolveFlags(pl, res).map((f, fIdx) => {
+            const FS = window.FGC_FLAG_SPONSOR;
+            const inner = (fIdx === 0 && pl?.sponsor && FS?.isEnabled?.(currentState))
+              ? FS.wrapFlagHtml(f.svg, pl.sponsor, currentState)
+              : f.svg;
+            return `<span class="res-flag" style="width:20px;height:13px;">${inner}</span>`;
+          }).join('');
           const fbgHtml = buildFlagBgLayerHtml(pl, res);
           const tChars = resolvePlayerTeamChars(pl, res);
           const hasTeam = res.avatarMode !== 'avatar-only' && (tChars.length >= 2 || (tChars.length === 1 && Boolean(tChars[0].imageUrl)));
@@ -2912,7 +2938,10 @@
         ctx.textAlign = 'left';
         ctx.fillText(String(footLeft).toUpperCase(), padX + 6, H - 18);
         ctx.textAlign = 'right';
-        ctx.fillText(String(res.game || '').toUpperCase(), W - padX - 6, H - 18);
+        const exportGameBadge = res.game
+          ? (window.FGC_GAME_LABELS ? window.FGC_GAME_LABELS.formatBadge(res.game, '', '') : String(res.game).toUpperCase())
+          : '';
+        ctx.fillText(exportGameBadge, W - padX - 6, H - 18);
       }
 
       const a = document.createElement('a');
@@ -3392,6 +3421,14 @@
             if (bc) bc.postMessage({ type: 'fonts', payload: list, fromSse: true });
           } catch {}
         });
+        es.addEventListener('branding', (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            window.FGC_FLAG_SPONSOR?.applyTeamLogosData(data);
+            if (currentState) render(currentState);
+            if (bc) bc.postMessage({ type: 'branding', payload: data, fromSse: true });
+          } catch {}
+        });
         es.addEventListener('sfx', (ev) => {
           try {
             const list = JSON.parse(ev.data);
@@ -3414,6 +3451,9 @@
         };
       };
 
+      window.FGC_FLAG_SPONSOR?.onCatalogChange?.(() => {
+        if (currentState) render(currentState);
+      });
       const isObs = Boolean(window.obsstudio);
       if (!isObs && navigator.locks && typeof navigator.locks.request === 'function' && bc) {
         navigator.locks.request('fgc_open_scorebar_sse_leader', () => new Promise((resolve) => {

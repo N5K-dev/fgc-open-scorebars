@@ -5703,23 +5703,32 @@
         }, Math.max(240, Number(durMs || 450)) + 120);
       }
 
-      function renderSingleFlag(el, code, fitMode) {
+      function renderSingleFlag(el, code, fitMode, sponsorTag = '', stateRef = null) {
         const clean = String(code || '').toUpperCase().trim();
         const item = clean ? FLAGS_MAP[clean] : null;
         if (!item) {
           el.classList.add('hidden-el');
           el.innerHTML = '';
+          delete el.dataset.flagSig;
           el.removeAttribute('title');
           return false;
         }
         el.classList.remove('hidden-el');
         const par = fitMode === 'cover' ? 'xMidYMid slice' : fitMode === 'contain' ? 'xMidYMid meet' : 'none';
-        el.innerHTML = item.svg.replace(/preserveAspectRatio="[^"]*"/, `preserveAspectRatio="${par}"`);
-        el.title = item.name;
+        const baseSvg = item.svg.replace(/preserveAspectRatio="[^"]*"/, `preserveAspectRatio="${par}"`);
+        const FS = window.FGC_FLAG_SPONSOR;
+        const logoEntry = (sponsorTag && FS?.isEnabled?.(stateRef)) ? FS.resolveLogo(sponsorTag) : null;
+        const trans = stateRef?.style?.flagSponsorTransition || 'fade';
+        const sig = `${clean}|${fitMode}|${logoEntry ? `${logoEntry.url}|${trans}` : ''}`;
+        if (el.dataset.flagSig !== sig) {
+          el.dataset.flagSig = sig;
+          el.innerHTML = logoEntry ? FS.wrapFlagHtml(baseSvg, sponsorTag, stateRef) : baseSvg;
+        }
+        el.title = logoEntry ? `${item.name} ↔ ${logoEntry.displayTag || logoEntry.tag}` : item.name;
         return true;
       }
 
-      function renderFlagGroup(groupEl, primaryEl, regionEl, primaryCode, regionCode, mode, fitMode) {
+      function renderFlagGroup(groupEl, primaryEl, regionEl, primaryCode, regionCode, mode, fitMode, sponsorTag = '', stateRef = null) {
         const m = mode || 'both';
         if (m === 'none') {
           groupEl.classList.add('hidden-el');
@@ -5734,8 +5743,9 @@
         let rCode = wantRegion ? String(regionCode || '').toUpperCase().trim() : '';
         if (pCode && rCode && pCode === rCode) rCode = '';
 
-        const hasP = renderSingleFlag(primaryEl, pCode, fitMode);
-        const hasR = renderSingleFlag(regionEl, rCode, fitMode);
+        // Apply sponsor logo alternation to the first visible flag slot only (no duplicate logos side-by-side)
+        const hasP = renderSingleFlag(primaryEl, pCode, fitMode, sponsorTag, stateRef);
+        const hasR = renderSingleFlag(regionEl, rCode, fitMode, hasP ? '' : sponsorTag, stateRef);
         groupEl.classList.toggle('hidden-el', !hasP && !hasR);
         groupEl.classList.toggle('is-dual', hasP && hasR);
       }
@@ -6095,6 +6105,7 @@
         if (!state || typeof state !== 'object') return;
         latestState = state;
         window.FGC_AUDIO?.syncState(state);
+        window.FGC_FLAG_SPONSOR?.syncFromState(state);
 
         // 1. Theme, Layout, Shape, Integrated Flags & Style Studio Engine
         const isCustomOv = /^custom_ov_/i.test(String(state.theme || ''));
@@ -6531,8 +6542,8 @@
 
         const flagMode = state.flagMode || (state.showFlags === false ? 'none' : 'both');
         const flagFit = st.flagFit || 'fit';
-        renderFlagGroup(els.p1Flags, els.p1Flag, els.p1Region, p1.flag, p1.region, flagMode, flagFit);
-        renderFlagGroup(els.p2Flags, els.p2Flag, els.p2Region, p2.flag, p2.region, flagMode, flagFit);
+        renderFlagGroup(els.p1Flags, els.p1Flag, els.p1Region, p1.flag, p1.region, flagMode, flagFit, p1.sponsor, state);
+        renderFlagGroup(els.p2Flags, els.p2Flag, els.p2Region, p2.flag, p2.region, flagMode, flagFit, p2.sponsor, state);
 
         // TWT 2026 3-Letter Broadcast ISO Code (works with flags ON or even flags OFF when Tag ISO = ON!)
         const showIso = st.showIsoCode === 'on' || (st.showIsoCode !== 'off' && activeFlagStyle === 'twt-code');
@@ -6825,26 +6836,26 @@
           const usePerRowFlags = isSmDoubles && (smFlagPos === 'inside-outer' || smFlagPos === 'inside-score') && !(smFlagPos === 'inside-outer' && smFlagStyle === 'fade-blend');
 
           // Sub-row hanging flags (P1 + optional individual Teammate pill in 2v2!)
-          renderFlagGroup(els.smP1Flags, els.smP1Flag, els.smP1Region, p1.flag, p1.region, flagsInsideBar ? 'none' : flagMode, flagFit);
-          renderFlagGroup(els.smP2Flags, els.smP2Flag, els.smP2Region, p2.flag, p2.region, flagsInsideBar ? 'none' : flagMode, flagFit);
+          renderFlagGroup(els.smP1Flags, els.smP1Flag, els.smP1Region, p1.flag, p1.region, flagsInsideBar ? 'none' : flagMode, flagFit, p1.sponsor, state);
+          renderFlagGroup(els.smP2Flags, els.smP2Flag, els.smP2Region, p2.flag, p2.region, flagsInsideBar ? 'none' : flagMode, flagFit, p2.sponsor, state);
           renderFlagGroup(els.smP1PFlags, els.smP1PFlag, els.smP1PRegion, p1.partnerFlag, p1.partnerRegion, (isSmDoubles && !flagsInsideBar) ? flagMode : 'none', flagFit);
           renderFlagGroup(els.smP2PFlags, els.smP2PFlag, els.smP2PRegion, p2.partnerFlag, p2.partnerRegion, (isSmDoubles && !flagsInsideBar) ? flagMode : 'none', flagFit);
 
           // Per-row individual flags for Smash 2v2 (Row 1 = Player 1, Row 2 = Teammate!)
-          renderFlagGroup(els.smP1RowFlags, els.smP1RFlag, els.smP1RRegion, p1.flag, p1.region, usePerRowFlags ? flagMode : 'none', flagFit);
+          renderFlagGroup(els.smP1RowFlags, els.smP1RFlag, els.smP1RRegion, p1.flag, p1.region, usePerRowFlags ? flagMode : 'none', flagFit, p1.sponsor, state);
           renderFlagGroup(els.smP1PRowFlags, els.smP1PRFlag, els.smP1PRRegion, p1.partnerFlag, p1.partnerRegion, usePerRowFlags ? flagMode : 'none', flagFit);
-          renderFlagGroup(els.smP2RowFlags, els.smP2RFlag, els.smP2RRegion, p2.flag, p2.region, usePerRowFlags ? flagMode : 'none', flagFit);
+          renderFlagGroup(els.smP2RowFlags, els.smP2RFlag, els.smP2RRegion, p2.flag, p2.region, usePerRowFlags ? flagMode : 'none', flagFit, p2.sponsor, state);
           renderFlagGroup(els.smP2PRowFlags, els.smP2PRFlag, els.smP2PRRegion, p2.partnerFlag, p2.partnerRegion, usePerRowFlags ? flagMode : 'none', flagFit);
 
           // Shared / Split-Row Inside-Bar Flags (1v1 inside bar OR 2v2 Top/Bottom Fade-BG!)
           const inMode = (flagsInsideBar && !usePerRowFlags) ? flagMode : 'none';
-          renderFlagGroup(els.smP1InRow1, els.smP1InFlag, els.smP1InRegion, p1.flag, p1.region, inMode, flagFit);
+          renderFlagGroup(els.smP1InRow1, els.smP1InFlag, els.smP1InRegion, p1.flag, p1.region, inMode, flagFit, p1.sponsor, state);
           renderFlagGroup(els.smP1InRow2, els.smP1InPFlag, els.smP1InPRegion, p1.partnerFlag, p1.partnerRegion, isSmDoubles ? inMode : 'none', flagFit);
           const p1InVis = !els.smP1InRow1.classList.contains('hidden-el') || !els.smP1InRow2.classList.contains('hidden-el');
           els.smP1InFlags.classList.toggle('hidden-el', !p1InVis);
           els.smP1InFlags.classList.toggle('is-dual', els.smP1InRow1.classList.contains('is-dual') || els.smP1InRow2.classList.contains('is-dual'));
 
-          renderFlagGroup(els.smP2InRow1, els.smP2InFlag, els.smP2InRegion, p2.flag, p2.region, inMode, flagFit);
+          renderFlagGroup(els.smP2InRow1, els.smP2InFlag, els.smP2InRegion, p2.flag, p2.region, inMode, flagFit, p2.sponsor, state);
           renderFlagGroup(els.smP2InRow2, els.smP2InPFlag, els.smP2InPRegion, p2.partnerFlag, p2.partnerRegion, isSmDoubles ? inMode : 'none', flagFit);
           const p2InVis = !els.smP2InRow1.classList.contains('hidden-el') || !els.smP2InRow2.classList.contains('hidden-el');
           els.smP2InFlags.classList.toggle('hidden-el', !p2InVis);
@@ -8342,6 +8353,9 @@
           if (isExportMode) requestAnimationFrame(() => stage.classList.remove('is-booting'));
         });
 
+        window.FGC_FLAG_SPONSOR?.onCatalogChange?.(() => {
+          if (latestState) applyState(latestState);
+        });
         if (!isStaticPreview) {
           let activeEs = null;
           let reconnectTimer = null;
@@ -8373,6 +8387,14 @@
                 window.FGC_CUSTOM_FONTS?.setFonts(list);
                 if (latestState) applyState(latestState);
                 if (bc) bc.postMessage({ type: 'fonts', payload: list, fromSse: true });
+              } catch { }
+            });
+            es.addEventListener('branding', (ev) => {
+              try {
+                const data = JSON.parse(ev.data);
+                window.FGC_FLAG_SPONSOR?.applyTeamLogosData(data);
+                if (latestState) applyState(latestState);
+                if (bc) bc.postMessage({ type: 'branding', payload: data, fromSse: true });
               } catch { }
             });
             es.addEventListener('sfx', (ev) => {

@@ -210,6 +210,7 @@
     flagFadeMode: 'fade-out', flagFadeCurve: 'smooth', flagFadeIn: 0, flagFadeStart: 34, flagFadeEnd: 98,
     flagFadeAngle: 0, flagFit: 'fit', flagZoom: 100, flagShiftX: 0, flagShiftY: 0, flagSaturation: 100, flagBrightness: 96,
     showIsoCode: 'theme',
+    flagSponsorAlternate: false, flagSponsorIntervalSec: 5, flagSponsorTransition: 'fade', flagSponsorFit: 'contain', flagSponsorZoom: 100, flagSponsorShiftX: 0, flagSponsorShiftY: 0, flagSponsorAngle: 0, flagSponsorPad: 4,
     customColors: false, fillMode: 'gradient', bgColor1: '#121520', bgColor2: '#07080d', bgAngle: 180, bgAlpha: 94, glassBlur: 14, glassBorder: 22,
     p1Color1: '#ff512f', p1Color2: '#dd2476', p2Color1: '#2563eb', p2Color2: '#7c3aed',
     centerColor1: '#1b1f2e', centerColor2: '#0c0e16', centerAccent: '#ffd24d', textColor: '#ffffff', sponsorColor: '#ffbe4f',
@@ -3726,7 +3727,7 @@
       navigator.clipboard?.writeText(repoUrl).then(() => toast('📋 GitHub link copied')).catch(() => toast(repoUrl));
     });
     $('btn-share-copy-post')?.addEventListener('click', () => {
-      const msg = 'FGC Open Scorebars v3.1.0 — 100% free & open-source OBS broadcast suite for fighting game tournaments (Overlay Studio + 93 Scorebars, 48 VS Splashes, Team Battle Mode, Live Brackets, 38 Results & Winner 1P, Live SFX & Start.gg/Challonge sync) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
+      const msg = 'FGC Open Scorebars v3.4.1 — 100% free & open-source OBS broadcast suite for fighting game tournaments (Overlay Studio, 108 Scorebars in 10 games, Brackets Carousel, Flag ↔ Team Logo, 7 Languages, VS Career/History, Team Battle, Live Brackets/Parry.gg/Start.gg/Challonge, 38 Results & SFX) by @Nordi5ke: https://github.com/N5K-dev/fgc-open-scorebars';
       navigator.clipboard?.writeText(msg).then(() => toast('📢 Share text copied to clipboard')).catch(() => toast(msg));
     });
 
@@ -15211,6 +15212,7 @@
   }
 
   // Multi-Language Switcher (dropdown + legacy buttons, persists in localStorage)
+  let lastUpdateInfo = null;
   $('seg-lang')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-lang]');
     if (!btn || !window.FGC_I18N) return;
@@ -15220,7 +15222,7 @@
     const lang = ev?.detail?.lang || window.FGC_I18N?.getLang?.() || 'en';
     const def = ev?.detail?.locale || window.FGC_I18N?.getLocale?.(lang);
     const label = def?.nativeName || lang.toUpperCase();
-    const prefix = lang === 'es' ? '🌐 Idioma:' : (lang === 'ja' ? '🌐 言語:' : '🌐 Language:');
+    const prefix = (lang === 'es' || lang === 'pt') ? '🌐 Idioma:' : (lang === 'ja' ? '🌐 言語:' : (lang === 'de' ? '🌐 Sprache:' : (lang === 'fr' ? '🌐 Langue :' : (lang === 'it' ? '🌐 Lingua:' : '🌐 Language:'))));
     if (ev?.detail?.prev && ev.detail.prev !== lang) toast(`${prefix} ${label}`);
     if (lastUpdateInfo) renderUpdateUI(lastUpdateInfo);
     renderTournamentSyncBar();
@@ -15234,7 +15236,6 @@
      VERSION CHECKER & 1-CLICK DATA-SAFE AUTO-UPDATER UI
      ========================================================================= */
   const DISMISSED_VER_KEY = 'fgc_dismissed_update_ver_v1';
-  let lastUpdateInfo = null;
   let updateBusy = false;
 
   const getUpdLang = () => (window.FGC_I18N?.getLang?.() || 'en');
@@ -15301,6 +15302,90 @@
       progDone: (v, n) => `✅ v${v} へ更新しました（${n}ファイル）！サーバーを再起動してパネルを再読み込みします...`,
       progManual: '✅ ファイルを更新しました。Start_Scorebar.bat を再起動し、Ctrl+F5 で再読み込みしてください。',
       toastKeep: '✓ 現在のバージョンを維持します'
+    },
+    de: {
+      offline: 'Offline',
+      safeNotice: '🛡️ <b>100 % datensicheres Update:</b> Es werden nur die App-Dateien aktualisiert — dein <code>data/</code>-Ordner (gespeicherte Spieler, Start.gg-/Challonge-/Parry.gg-Tokens, Presets, lokale PC-Schriftarten und zwischengespeicherte Render) bleibt völlig unberührt.',
+      pillUpd: (v) => `⬇ Update ${v}`,
+      pillUpdTitle: (v, c) => `Neue Version ${v} verfügbar (installiert: ${c})`,
+      calloutUpd: (v, title, c) => `🚀 <b>Neue Version verfügbar: ${v}</b> (${title || v}). Mit 1 Klick automatisch herunterladen und installieren oder bei deiner aktuellen Version (${c}) bleiben.`,
+      bannerUpd: (v, c) => `Neue Version verfügbar: ${v} (installiert: ${c}). Mit 1 Klick aktualisieren oder bei der aktuellen Version bleiben.`,
+      pillOkTitle: 'Aktuell — klicken, um nach Updates zu suchen',
+      calloutAhead: (c, l) => `✅ <b>Lokaler Build ist neuer (${c})</b> — Neuer als das letzte veröffentlichte GitHub-Release (${l}).`,
+      calloutOk: (c) => `✅ <b>Du bist auf dem neuesten Stand!</b> Du hast bereits die aktuelle Version (${c}).`,
+      pillOffTitle: 'Offline — GitHub konnte nicht auf Updates geprüft werden',
+      calloutOff: (c) => `📡 <b>Offline-Modus:</b> GitHub Releases nicht erreichbar. Alles läuft zu 100 % lokal auf ${c} weiter.`,
+      toastUpd: (v) => `⬇ Update v${v} verfügbar`,
+      toastOff: '📡 Offline — GitHub nicht erreichbar',
+      toastOk: (v) => `✅ Auf dem neuesten Stand (v${v})`,
+      progDl: '⏳ Neuestes Release von GitHub wird heruntergeladen & installiert (dein data/-Ordner bleibt sicher)...',
+      progAlready: (v) => `✅ Du hast bereits die neueste Version (v${v}).`,
+      progDone: (v, n) => `✅ Auf v${v} aktualisiert (${n} Dateien)! Server wird neu gestartet & Panel neu geladen...`,
+      progManual: '✅ Dateien aktualisiert! Starte Start_Scorebar.bat neu und drücke Strg+F5 zum Neuladen.',
+      toastKeep: '✓ Aktuelle Version wird beibehalten'
+    },
+    fr: {
+      offline: 'Hors ligne',
+      safeNotice: '🛡️ <b>Mise à jour 100 % sûre pour vos données :</b> seuls les fichiers de l’application sont actualisés — votre dossier <code>data/</code> (joueurs enregistrés, jetons Start.gg/Challonge/Parry.gg, presets, polices PC et rendus en cache) n’est jamais modifié.',
+      pillUpd: (v) => `⬇ Mettre à jour ${v}`,
+      pillUpdTitle: (v, c) => `Nouvelle version ${v} disponible (installée : ${c})`,
+      calloutUpd: (v, title, c) => `🚀 <b>Nouvelle version disponible : ${v}</b> (${title || v}). Téléchargez et installez en 1 clic ou conservez votre version actuelle (${c}).`,
+      bannerUpd: (v, c) => `Nouvelle version disponible : ${v} (installée : ${c}). Mettez à jour en 1 clic ou conservez votre version actuelle.`,
+      pillOkTitle: 'À jour — cliquez pour vérifier les mises à jour',
+      calloutAhead: (c, l) => `✅ <b>Version locale plus récente (${c})</b> — En avance sur la dernière version publiée sur GitHub (${l}).`,
+      calloutOk: (c) => `✅ <b>Vous êtes à jour !</b> Vous disposez déjà de la dernière version (${c}).`,
+      pillOffTitle: 'Hors ligne — impossible de vérifier les mises à jour sur GitHub',
+      calloutOff: (c) => `📡 <b>Mode hors ligne :</b> impossible de joindre GitHub Releases. Tout continue de fonctionner 100 % en local sur ${c}.`,
+      toastUpd: (v) => `⬇ Mise à jour v${v} disponible`,
+      toastOff: '📡 Hors ligne — GitHub inaccessible',
+      toastOk: (v) => `✅ Vous êtes à jour (v${v})`,
+      progDl: '⏳ Téléchargement et installation de la dernière version depuis GitHub (votre dossier data/ reste intact)...',
+      progAlready: (v) => `✅ Vous disposez déjà de la dernière version (v${v}).`,
+      progDone: (v, n) => `✅ Mis à jour vers v${v} (${n} fichiers) ! Redémarrage du serveur et rechargement du panneau...`,
+      progManual: '✅ Fichiers mis à jour ! Redémarrez Start_Scorebar.bat puis appuyez sur Ctrl+F5 pour recharger.',
+      toastKeep: '✓ Version actuelle conservée'
+    },
+    it: {
+      offline: 'Offline',
+      safeNotice: '🛡️ <b>Aggiornamento 100% sicuro per i tuoi dati:</b> aggiorna solo i file dell’app — la tua cartella <code>data/</code> (giocatori salvati, token Start.gg/Challonge/Parry.gg, preset, font PC personalizzati e render in cache) non viene mai toccata.',
+      pillUpd: (v) => `⬇ Aggiorna ${v}`,
+      pillUpdTitle: (v, c) => `Nuova versione ${v} disponibile (installata: ${c})`,
+      calloutUpd: (v, title, c) => `🚀 <b>Nuova versione disponibile: ${v}</b> (${title || v}). Scarica e installa automaticamente in 1 clic oppure resta sulla tua versione attuale (${c}).`,
+      bannerUpd: (v, c) => `Nuova versione disponibile: ${v} (installata: ${c}). Aggiorna in 1 clic oppure resta sulla versione attuale.`,
+      pillOkTitle: 'Aggiornato — clicca per controllare gli aggiornamenti',
+      calloutAhead: (c, l) => `✅ <b>Build locale più recente (${c})</b> — Più recente dell’ultima release pubblicata su GitHub (${l}).`,
+      calloutOk: (c) => `✅ <b>Sei già aggiornato!</b> Hai già l’ultima versione disponibile (${c}).`,
+      pillOffTitle: 'Offline — impossibile controllare gli aggiornamenti su GitHub',
+      calloutOff: (c) => `📡 <b>Modalità offline:</b> impossibile raggiungere GitHub Releases. Tutto continua a funzionare al 100% in locale su ${c}.`,
+      toastUpd: (v) => `⬇ Aggiornamento v${v} disponibile`,
+      toastOff: '📡 Offline — GitHub non raggiungibile',
+      toastOk: (v) => `✅ App aggiornata (v${v})`,
+      progDl: '⏳ Download e installazione dell’ultima release da GitHub (la cartella data/ resta al sicuro)...',
+      progAlready: (v) => `✅ Hai già l’ultima versione (v${v}).`,
+      progDone: (v, n) => `✅ Aggiornato a v${v} (${n} file)! Riavvio del server e ricaricamento del pannello...`,
+      progManual: '✅ File aggiornati! Riavvia Start_Scorebar.bat e premi Ctrl+F5 per ricaricare.',
+      toastKeep: '✓ Versione attuale mantenuta'
+    },
+    pt: {
+      offline: 'Offline',
+      safeNotice: '🛡️ <b>Atualização 100% segura para os teus dados:</b> atualiza apenas os ficheiros da aplicação — a tua pasta <code>data/</code> (jogadores guardados, tokens Start.gg/Challonge/Parry.gg, presets, tipos de letra do PC e renders em cache) nunca é tocada.',
+      pillUpd: (v) => `⬇ Atualizar ${v}`,
+      pillUpdTitle: (v, c) => `Nova versão ${v} disponível (instalada: ${c})`,
+      calloutUpd: (v, title, c) => `🚀 <b>Nova versão disponível: ${v}</b> (${title || v}). Transfere e instala automaticamente num só clique ou mantém a tua versão atual (${c}).`,
+      bannerUpd: (v, c) => `Nova versão disponível: ${v} (instalada: ${c}). Atualiza num só clique ou mantém a versão atual.`,
+      pillOkTitle: 'Atualizado — clica para verificar atualizações',
+      calloutAhead: (c, l) => `✅ <b>Compilação local mais recente (${c})</b> — Mais recente do que a última versão publicada no GitHub (${l}).`,
+      calloutOk: (c) => `✅ <b>Já tens a versão mais recente!</b> Estás a usar a última versão disponível (${c}).`,
+      pillOffTitle: 'Offline — não foi possível verificar atualizações no GitHub',
+      calloutOff: (c) => `📡 <b>Modo offline:</b> não foi possível aceder ao GitHub Releases. Tudo continua a funcionar a 100% localmente na versão ${c}.`,
+      toastUpd: (v) => `⬇ Atualização v${v} disponível`,
+      toastOff: '📡 Offline — GitHub inacessível',
+      toastOk: (v) => `✅ Aplicação atualizada (v${v})`,
+      progDl: '⏳ A transferir e instalar a última versão do GitHub (a tua pasta data/ permanece intacta)...',
+      progAlready: (v) => `✅ Já tens a versão mais recente (v${v}).`,
+      progDone: (v, n) => `✅ Atualizado para v${v} (${n} ficheiros)! A reiniciar o servidor e a recarregar o painel...`,
+      progManual: '✅ Ficheiros atualizados! Reinicia Start_Scorebar.bat e prime Ctrl+F5 para recarregar.',
+      toastKeep: '✓ Versão atual mantida'
     }
   };
   const getUpdCopy = () => UPD_COPY[getUpdLang()] || UPD_COPY.en;
@@ -15319,7 +15404,7 @@
     const applyBtn = $('btn-upd-apply');
     const ghLnk = $('lnk-upd-github');
 
-    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v3.1.0';
+    const curV = info?.currentVersion ? `v${info.currentVersion}` : 'v3.4.1';
     const latV = info?.latestVersion ? `v${info.latestVersion}` : uc.offline;
     if (curEl) curEl.textContent = curV;
     if (latEl) latEl.textContent = latV;
@@ -15380,7 +15465,7 @@
 
   async function checkForUpdates(force = false) {
     if (!isHttp) {
-      renderUpdateUI({ status: 'offline', currentVersion: '3.1.0' });
+      renderUpdateUI({ status: 'offline', currentVersion: '3.4.1' });
       return;
     }
     try {
@@ -15395,7 +15480,7 @@
         else toast(uc.toastOk(info.currentVersion));
       }
     } catch {
-      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '3.1.0' });
+      renderUpdateUI({ status: 'offline', currentVersion: lastUpdateInfo?.currentVersion || '3.4.1' });
     }
   }
 

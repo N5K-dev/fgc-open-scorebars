@@ -38,7 +38,7 @@
         <span id="conn-text">Connecting...</span>
         <span class="status-info-ic" aria-hidden="true">ⓘ</span>
       </button>
-      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.1.5</button>
+      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.4.1</button>
       <div class="lang-switch" id="seg-lang" role="group" aria-label="Language" title="Switch interface language">
         <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
         <select id="sel-lang" class="lang-select" data-lang-select data-no-i18n aria-label="Language">
@@ -497,7 +497,10 @@
       </div>
       <button type="button" class="ux-more-toggle" id="btn-mid-extra-toggle" data-ux-card-toggle="mid">▸ Display Toggles &amp; Flags</button>
       <div class="flag-mode-wrap">
-        <label>Show Flags on Overlay</label>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <label style="margin:0;">Show Flags on Overlay</label>
+          <button type="button" id="btn-rc-flag-sponsor" class="mini-tool-btn" style="padding:1px 7px;font-size:10px;" title="Configure Flag ↔ Team / Sponsor Logo alternation">🏷️ Flag ↔ Team Logo</button>
+        </div>
         <div class="flag-mode-bar" id="flag-mode-bar">
           <button type="button" data-flag-mode="both" class="active-chip" title="Show Country + State/Region">Both</button>
           <button type="button" data-flag-mode="country" title="Country flag only (Slot 1)">Country</button>
@@ -1424,6 +1427,109 @@
             </div>
           </div>
         </div>
+
+        <!-- COLLAPSIBLE SUBMENU: FLAG <-> TEAM / SPONSOR LOGO ALTERNATION (OFF BY DEFAULT) -->
+        <details class="studio-box fs-submenu" id="fs-sponsor-submenu">
+          <summary class="fs-submenu-head">
+            <div class="fs-head-left">
+              <span class="fs-caret" aria-hidden="true">▸</span>
+              <strong>🏷️ Flag ↔ Team / Sponsor Logo</strong>
+              <span class="fs-status-pill" id="fs-status-pill">OFF</span>
+              <span class="designs-count-pill" id="fs-logo-count">0 team logos</span>
+            </div>
+            <span class="fs-head-hint">Alternates player flag slot with matching local sponsor logo</span>
+          </summary>
+
+          <div class="fs-submenu-body">
+            <div class="fs-top-row">
+              <label class="toggle-item fs-main-toggle">
+                <input type="checkbox" id="chk-fs-alternate" />
+                <span>Alternate Flag ↔ Team / Sponsor Logo</span>
+              </label>
+              <button type="button" class="tut-learn-link" data-tutorial-topic="scorebars:sb-style-flagfade" title="Learn how Flag ↔ Team/Sponsor Logo linking works">❓ Learn more</button>
+            </div>
+
+            <div class="fs-controls-grid is-muted" id="fs-controls-grid">
+              <div class="slider-box">
+                <div class="slider-head"><span>Alternation Interval</span><b id="val-fs-interval">5s</b></div>
+                <input type="range" id="rng-fs-interval" min="2" max="30" step="1" value="5" />
+              </div>
+              <div>
+                <label>Transition Style</label>
+                <div class="seg-bar" id="seg-fs-transition">
+                  <button type="button" data-val="fade" class="active-chip">✨ Smooth Fade</button>
+                  <button type="button" data-val="instant">⚡ Instant</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- LOGO FRAMING & ALIGNMENT CONTROLS -->
+            <div class="fs-framing-box is-muted" id="fs-framing-box">
+              <div class="fs-framing-head">
+                <strong class="fs-framing-title">🎯 Logo Framing &amp; Alignment</strong>
+                <div class="fs-framing-actions">
+                  <button type="button" id="btn-fs-hold-preview" title="Keep the team logo visible in the panel preview while adjusting sliders (does not affect OBS)">👁 Hold Logo (Preview)</button>
+                  <button type="button" id="btn-fs-reset-framing" title="Reset logo zoom, position, angle, margin and fit">↺ Reset Framing</button>
+                </div>
+              </div>
+
+              <div class="fs-fit-row">
+                <div>
+                  <label>Logo Fit Mode</label>
+                  <div class="seg-bar" id="seg-fs-fit">
+                    <button type="button" data-val="contain" class="active-chip">🖼️ Contain (Full Logo)</button>
+                    <button type="button" data-val="cover">⬛ Fill / Flush</button>
+                  </div>
+                </div>
+                <div class="slider-box">
+                  <div class="slider-head"><span>Inner Margin</span><b id="val-fs-pad">4%</b></div>
+                  <input type="range" id="rng-fs-pad" min="0" max="24" step="1" value="4" />
+                </div>
+              </div>
+
+              <div class="fs-sliders-grid">
+                <div class="slider-box">
+                  <div class="slider-head"><span>Logo Zoom</span><b id="val-fs-zoom">100%</b></div>
+                  <input type="range" id="rng-fs-zoom" min="50" max="240" step="2" value="100" />
+                </div>
+                <div class="slider-box">
+                  <div class="slider-head"><span>Horizontal Shift X</span><b id="val-fs-shiftX">0%</b></div>
+                  <input type="range" id="rng-fs-shiftX" min="-60" max="60" step="1" value="0" />
+                </div>
+                <div class="slider-box">
+                  <div class="slider-head"><span>Vertical Align Y</span><b id="val-fs-shiftY">0%</b></div>
+                  <input type="range" id="rng-fs-shiftY" min="-60" max="60" step="1" value="0" />
+                </div>
+                <div class="slider-box">
+                  <div class="slider-head"><span>Level / Tilt Angle</span><b id="val-fs-angle">0°</b></div>
+                  <input type="range" id="rng-fs-angle" min="-25" max="25" step="1" value="0" />
+                </div>
+              </div>
+              <div class="fs-framing-hint">Tip: Horizontal Shift X and Level Angle mirror automatically between P1 and P2 wings. Set Margin to 0% or choose Fill / Flush to sit edge-to-edge with the bar.</div>
+            </div>
+
+            <div class="fs-help-box">
+              <strong>💡 How tag → logo matching works:</strong>
+              <span>Matches each player's Sponsor / Tag (e.g. UYU, [UYU], UYU |, Red Bull | UYU) against local logos inside data/branding/ (e.g. uyu.png or team_uyu.png · PNG/WebP/SVG/JPG). Missing or broken logos fall back silently to the normal flag. Static PNG exports always lock cleanly to the flag.</span>
+            </div>
+
+            <div class="fs-specs-bar" id="fs-specs-bar">
+              <span class="fs-spec-pill">📐 Recommended: 256×256 – 512×512 px (1:1 or 3:2, tight crop)</span>
+              <span class="fs-spec-pill">🎨 Transparent PNG, WebP or SVG</span>
+              <span class="fs-spec-pill is-limit">⚖️ Limits: 48–1024 px · Max 1 MB</span>
+            </div>
+
+            <div class="fs-upload-row">
+              <input type="text" id="inp-fs-tag" placeholder="Tag (e.g. UYU, FaZe, Liquid)" maxlength="24" style="flex:1;min-width:140px;" />
+              <button type="button" id="btn-fs-upload" class="primary" style="white-space:nowrap;">⬆ Upload Team Logo</button>
+              <button type="button" id="btn-fs-open-gallery" style="white-space:nowrap;" title="Open existing Branding &amp; Event Logo Gallery">🎨 Open Logo Gallery</button>
+              <button type="button" id="btn-fs-refresh" title="Refresh detected team logos in data/branding/">↻</button>
+              <input type="file" id="file-fs-logo" accept="image/png,image/webp,image/svg+xml,image/jpeg" style="display:none;" />
+            </div>
+
+            <div class="fs-logos-grid" id="fs-logos-grid"></div>
+          </div>
+        </details>
       </div>
 
       <!-- SUB-PANE 4: VISUAL FX & BROADCAST TRANSITIONS -->
@@ -2170,6 +2276,7 @@
               <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-obs" /> 📺 OBS ON/OFF &amp; Intro</label>
               <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-queue" /> ⏭ Live Tournament Queue</label>
               <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-scenes" /> 🎬 Quick Scenes (VS/BK/Top8)</label>
+              <label class="toggle-item" style="margin:0;"><input type="checkbox" id="chk-dock-carousel" /> 🎞️ Brackets Carousel</label>
             </div>
             <div style="padding-top:6px;border-top:1px solid var(--border);">
               <label style="font-size:10.5px;margin-bottom:4px;">Optional Pinned URL (Locked config for multiple OBS Docks)</label>
@@ -4209,6 +4316,69 @@
         </div>
       </section>
 
+      <!-- BRACKETS PRESENTATION MODE / PROGRAMMABLE CAROUSEL (Compact Collapsible — Works in Simple & Full Mode) -->
+      <section class="card bk-carousel-card" id="bk-carousel-card">
+        <div class="bk-car-bar">
+          <div class="bk-car-bar-left">
+            <button type="button" class="bk-car-expand-btn" id="btn-bk-car-expand" aria-expanded="false" title="Expand or collapse Presentation Mode playlist editor">
+              <span id="bk-car-caret" data-no-i18n>▸</span>
+              <span>🎞️ Presentation Mode / Carousel</span>
+            </button>
+            <span class="bk-car-pill is-off" id="bk-car-status-pill">OFF</span>
+            <span class="bk-car-now-view" id="bk-car-now-view" style="display:none;"></span>
+            <span class="bk-car-now-pool" id="bk-car-now-pool" data-no-i18n style="display:none;"></span>
+            <span class="bk-car-draft-pill" id="bk-car-draft-badge" style="display:none;">🟡 DRAFT</span>
+          </div>
+          <div class="bk-car-bar-right">
+            <label class="toggle-item bk-car-enable-lbl" title="Enable automatic slide rotation in brackets.html (runs autonomously in OBS)">
+              <input type="checkbox" id="chk-bk-car-enabled" />
+              <span>Enable</span>
+            </label>
+            <div class="bk-car-transport" role="group" aria-label="Carousel Live Playback Controls">
+              <button type="button" id="btn-bk-car-prev" title="Previous slide in live OBS" disabled>⏮ Prev</button>
+              <button type="button" id="btn-bk-car-toggle" title="Play or pause rotation in live OBS">▶ Play</button>
+              <button type="button" id="btn-bk-car-next" title="Next slide in live OBS" disabled>⏭ Next</button>
+            </div>
+            <button type="button" id="btn-bk-car-apply" class="primary bk-car-apply-btn" style="display:none;" title="Apply staged playlist changes to live OBS">🚀 Apply to OBS</button>
+            <button type="button" id="btn-bk-car-discard" class="bk-car-discard-btn" style="display:none;" title="Discard local carousel draft">↺ Discard</button>
+          </div>
+        </div>
+
+        <div class="bk-car-body" id="bk-carousel-body" style="display:none;">
+          <div class="bk-car-toolbar">
+            <div class="bk-car-presets-wrap">
+              <span class="bk-car-sec-lbl">Quick Presets</span>
+              <div class="seg-bar bk-mini-seg" id="bk-car-presets">
+                <button type="button" data-car-preset="preshow" title="Entrants → Pools">🎟️ Pre-Show</button>
+                <button type="button" data-car-preset="groups" title="Pools (All) → Standings">📊 Group Stage</button>
+                <button type="button" data-car-preset="finals" title="Standings → Bracket">🏆 Finals Stage</button>
+              </div>
+            </div>
+            <div class="bk-car-tr-wrap">
+              <span class="bk-car-sec-lbl">Transition</span>
+              <select id="bk-car-transition" class="bk-ctx-sel" aria-label="Slide Transition">
+                <option value="fade">Fade</option>
+                <option value="none">None</option>
+              </select>
+              <select id="bk-car-transition-ms" class="bk-ctx-sel" aria-label="Transition Duration" data-no-i18n>
+                <option value="300">300 ms</option>
+                <option value="380" selected>380 ms</option>
+                <option value="450">450 ms</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bk-car-sync-hint" id="bk-car-sync-hint">🛡️ Draft Mode: edit playlist safely — click Apply to OBS when ready</div>
+
+          <div class="bk-car-slides-list" id="bk-car-slides-list"></div>
+
+          <div class="bk-car-footer">
+            <button type="button" id="btn-bk-car-add" class="primary" style="padding:4px 10px;font-size:11px;">+ Add Slide</button>
+            <span class="bk-car-foot-note">Empty views are skipped automatically · Runs autonomously in OBS even if Panel is closed</span>
+          </div>
+        </div>
+      </section>
+
       <!-- BRACKETS & POOLS INSPECTOR (Operational Data Tabs + Unified ✨ Style Studio) -->
       <button type="button" class="ux-more-toggle ux-ws-adv-bar" id="btn-ux-bk-adv" data-ux-ws-adv="brackets">▸ Manual Bracket Editor, Pools &amp; Style Studio</button>
       <section class="card" id="bk-inspector-card">
@@ -4707,6 +4877,16 @@
           <div class="bk-studio-pane" id="bkst-branding">
             <div class="studio-box">
               <h3>🏷️ Event Branding, Ticker &amp; Display</h3>
+              <div class="row" style="margin-bottom:8px;align-items:end;">
+                <div>
+                  <label for="bk-game-select">🎮 Active Game (Synced Across All Overlays)</label>
+                  <select id="bk-game-select"></select>
+                </div>
+                <div>
+                  <label for="bk-game-badge">Ticker Game Badge (blank = Auto)</label>
+                  <input type="text" id="bk-game-badge" placeholder="Auto (TEKKEN 8, SF6, 2XKO...)" maxlength="24" />
+                </div>
+              </div>
               <div class="row">
                 <div><label for="bk-title">Main Title (blank = Auto Event)</label><input type="text" id="bk-title" placeholder="TOP 8 BRACKET" maxlength="64" /></div>
                 <div><label for="bk-subtitle">Subtitle / Phase</label><input type="text" id="bk-subtitle" placeholder="DOUBLE ELIMINATION · FT3" maxlength="64" /></div>
@@ -4803,6 +4983,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <label class="toggle-item" style="padding:4px 8px;" title="Automatically load the tournament's official logo into the VS Splash on connect"><input type="checkbox" id="chk-trn-auto-logo" checked /> Auto Event Logo</label>
+            <label class="toggle-item" style="padding:4px 8px;" title="Automatically sync active game renders and badges across Scorebars, VS Splash, Brackets &amp; Results when loading or switching tournament events"><input type="checkbox" id="chk-trn-autogame" checked /> Auto-Sync Game</label>
             <label class="toggle-item" style="padding:4px 8px;"><input type="checkbox" id="chk-trn-autosync" /> Auto-Sync (15s)</label>
             <label class="toggle-item" style="padding:4px 8px;" title="When unchecked, your API token stays only in RAM for this session and is never written to disk"><input type="checkbox" id="chk-trn-remember-token" /> Save Token on PC</label>
             <span id="trn-token-hint" style="font-size:11px;color:var(--muted);">Session-only by default · never uploaded</span>
@@ -5967,7 +6148,7 @@
         <span id="tut-modal-title">FGC Open Scorebars — Interactive Tutorial Center</span>
       </div>
       <div class="tut-head-tools">
-        <input type="text" id="tut-search-input" class="tut-search-input" placeholder="🔍 Search controls, OBS, Style Studio, 2×2, Pools, Sync Data..." />
+        <input type="text" id="tut-search-input" class="tut-search-input" data-no-i18n placeholder="🔍 Search controls, OBS, Style Studio, 2×2, Pools, Sync Data..." />
         <div class="lang-switch tut-lang-switch" role="group" aria-label="Tutorial Language">
           <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
           <select id="sel-tut-lang" class="lang-select" data-lang-select data-no-i18n aria-label="Tutorial Language">
@@ -6097,7 +6278,7 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-card">
           <small>Installed Version</small>
-          <strong id="upd-cur-ver">v3.1.5</strong>
+          <strong id="upd-cur-ver">v3.4.1</strong>
         </div>
         <div class="upd-ver-card">
           <small>Latest on GitHub</small>
@@ -6112,7 +6293,7 @@
       <div id="upd-notes-wrap" style="display:none;">
         <div class="wn-head">
           <span class="wn-title" id="wn-title-lbl">✨ What's New</span>
-          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.1.5</span>
+          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.4.1</span>
         </div>
         <div class="upd-notes-box" id="upd-notes-box"></div>
         <div class="wn-footer" id="wn-footer" style="margin-top:6px;padding-top:0;border-top:none;">
@@ -6683,17 +6864,25 @@
 <script src="js/core/brackets-engine.js"></script>
 <script src="js/panel/qr.js"></script>
 <script src="js/core/custom-fonts.js"></script>
+<script src="js/core/game-labels.js"></script>
 <script src="js/core/audio-engine.js"></script>
 <script src="js/core/custom-overlay-engine.js"></script>
 <script src="js/panel/panel-custom-studio.js"></script>
 <script src="js/panel/i18n.js"></script>
 <script src="js/panel/locales/ja.js"></script>
+<script src="js/panel/locales/de.js"></script>
+<script src="js/panel/locales/fr.js"></script>
+<script src="js/panel/locales/it.js"></script>
+<script src="js/panel/locales/pt.js"></script>
 <script src="js/panel/panel-app.js"></script>
 <script src="js/panel/panel-perf.js"></script>
 <script src="js/panel/panel-team-battle.js"></script>
 <script src="js/panel/panel-presets.js"></script>
 <script src="js/panel/panel-results-pro.js"></script>
 <script src="js/panel/panel-dock-cfg.js"></script>
+<script src="js/panel/panel-brackets-carousel.js"></script>
+<script src="js/panel/panel-game-sync.js"></script>
+<script src="js/panel/panel-flag-sponsor.js"></script>
 <script src="js/panel/panel-vs-stats.js"></script>
 <script src="js/panel/panel-whats-new.js"></script>
 <script src="js/panel/panel-ux-assist.js"></script>
@@ -6702,6 +6891,10 @@
 <script src="js/panel/tutorial-diagrams.js"></script>
 <script src="js/panel/tutorial-content.js"></script>
 <script src="js/panel/locales/tutorial-ja.js"></script>
+<script src="js/panel/locales/tutorial-de.js"></script>
+<script src="js/panel/locales/tutorial-fr.js"></script>
+<script src="js/panel/locales/tutorial-it.js"></script>
+<script src="js/panel/locales/tutorial-pt.js"></script>
 <script src="js/panel/tutorial-tour.js"></script>
 <script src="js/panel/tutorial-engine.js"></script>
 </body>

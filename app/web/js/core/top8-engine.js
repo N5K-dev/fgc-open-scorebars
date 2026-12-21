@@ -100,8 +100,10 @@
   function renderFlagBadge(p, FLAGS_MAP, showIso) {
     const code = String(p?.flag || '').toUpperCase().trim();
     const f = code && FLAGS_MAP[code] ? FLAGS_MAP[code] : null;
-    if (f && showIso) return `<span class="bk-flag-svg">${f.svg}</span><span>${esc(code)}</span>`;
-    if (f) return `<span class="bk-flag-svg">${f.svg}</span>`;
+    const FS = global.FGC_FLAG_SPONSOR;
+    const svgInner = (f && p?.sponsor && FS?.isEnabled?.()) ? FS.wrapFlagHtml(f.svg, p.sponsor) : (f ? f.svg : '');
+    if (f && showIso) return `<span class="bk-flag-svg">${svgInner}</span><span>${esc(code)}</span>`;
+    if (f) return `<span class="bk-flag-svg">${svgInner}</span>`;
     return code ? `<span>${esc(code)}</span>` : '<span>—</span>';
   }
 
@@ -109,7 +111,12 @@
     const c = String(p?.flag || '').toUpperCase().trim();
     const r = String(p?.region || '').toUpperCase().trim();
     const list = [c && FLAGS_MAP[c], (r && r !== c) && FLAGS_MAP[r]].filter(Boolean);
-    return list.map(f => `<span class="res-flag" style="width:24px;height:16px;">${f.svg}</span>`).join('');
+    const FS = global.FGC_FLAG_SPONSOR;
+    const sp = p?.sponsor || '';
+    return list.map((f, idx) => {
+      const inner = (idx === 0 && sp && FS?.isEnabled?.()) ? FS.wrapFlagHtml(f.svg, sp) : f.svg;
+      return `<span class="res-flag" style="width:24px;height:16px;">${inner}</span>`;
+    }).join('');
   }
 
   function resolveCharArt(p, game, pack, isHttp, buildCharRenderUrl, resolveMediaSrc) {

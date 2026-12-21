@@ -2,6 +2,8 @@
 # NEVER commit data/ — server.mjs auto-generates fresh defaults on first launch!
 data/
 Referencias/
+PROJECT_STATUS.md
+release_v*/
 *.tmp
 
 # Raw video & audio recordings

@@ -56,7 +56,11 @@
     if (!showFlags && !showIso) return '';
     const code = String(pl?.flag || '').toUpperCase().trim();
     const f = code && FLAGS_MAP[code] ? FLAGS_MAP[code] : null;
-    const svg = showFlags && f ? `<span class="bks-flag-svg">${f.svg}</span>` : '';
+    const FS = global.FGC_FLAG_SPONSOR;
+    const inner = (showFlags && f && pl?.sponsor && FS?.isEnabled?.())
+      ? FS.wrapFlagHtml(f.svg, pl.sponsor)
+      : (f ? f.svg : '');
+    const svg = showFlags && f ? `<span class="bks-flag-svg">${inner}</span>` : '';
     const txt = showIso ? `<span class="bks-iso-txt">${esc(code || '—')}</span>` : '';
     return `<div class="bks-iso">${svg}${txt || (svg ? '' : '<span>—</span>')}</div>`;
   }

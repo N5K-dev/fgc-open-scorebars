@@ -287,6 +287,9 @@ async function runCapture({ url, width, height, transparent, stageSelector }) {
           im.src = u;
         })));
       }
+      // Lock deterministic Flag/Sponsor alternation state for crisp static PNG export (no mid-crossfade blur)
+      document.documentElement.classList.add('fgc-export-mode');
+      document.documentElement.dataset.fgcFlagPhase = 'flag';
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       await sleep(160);
       return true;

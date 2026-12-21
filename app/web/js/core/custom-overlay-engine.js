@@ -324,7 +324,14 @@
         }
       }
     }
-    const itemsHtml = out.map(svg => `<span class="co-flag-item">${svg}</span>`).join('');
+    const FS = window.FGC_FLAG_SPONSOR;
+    const sponsorTag = p.sponsor || '';
+    const itemsHtml = out.map((svg, idx) => {
+      const innerSvg = (idx === 0 && sponsorTag && FS?.isEnabled?.(state))
+        ? FS.wrapFlagHtml(svg, sponsorTag, state)
+        : svg;
+      return `<span class="co-flag-item">${innerSvg}</span>`;
+    }).join('');
     const isoHtml = isoBadgeText ? `<span class="co-flag-iso-badge">${isoBadgeText}</span>` : '';
     return { html: `${itemsHtml}${isoHtml}`, count: out.length };
   }

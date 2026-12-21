@@ -76,10 +76,10 @@
           },
           guide: 'scorebars:sb-designs',
           icon: '🎨',
-          title: { en: '92 Scorebar Designs (1v1 & 2v2)', es: '92 Diseños de Scorebar (1v1 y 2v2)' },
+          title: { en: '108 Scorebar Designs (10 Games · 1v1 & 2v2)', es: '108 Diseños de Scorebar (10 Juegos · 1v1 y 2v2)' },
           body: {
-            en: 'Browse 92 HUD-calibrated designs across 7 fighting games + 🎨 Custom overlays from Overlay Studio. Filter by Game, 🎨 Custom, ★ My Presets, 1v1, 2v2 / Doubles, Blades, Characters, or Minimal, and click 💾 Save anytime to preserve your customized look.',
-            es: 'Explora 92 diseños calibrados para 7 juegos de lucha + tus marcadores 🎨 Custom de Overlay Studio. Filtra por Juego, 🎨 Custom, ★ Mis Presets, 1v1, 2v2 / Dobles, Hojas, Personajes o Minimal, y pulsa 💾 Guardar cuando personalices un diseño.'
+            en: 'Browse 108 HUD-calibrated designs across 10 fighting games (incl. Tekken 8, SF6, 2XKO, CotW, Smash, Avatar, MK1, DBFZ, UMvC3 & GGST) + 🎨 Custom overlays from Overlay Studio. All designs include automatic Long-Name Auto-Fit, and you can click 💾 Save anytime to preserve your customized look.',
+            es: 'Explora 108 diseños calibrados para 10 juegos de lucha (Tekken 8, SF6, 2XKO, CotW, Smash, Avatar, MK1, DBFZ, UMvC3 y GGST) + tus marcadores 🎨 Custom de Overlay Studio. Todos incluyen Auto-Fit automático de nombres largos, y puedes pulsar 💾 Guardar cuando personalices un diseño.'
           },
           tip: {
             en: 'Selecting an official design loads its factory defaults — save custom tweaks to ★ My Presets first!',
@@ -88,12 +88,13 @@
         },
         {
           target: '#sb-sync-match-bar',
+          simpleHidden: true,
           guide: 'scorebars:sb-players',
           icon: '🎯',
           title: { en: 'Synced Match Drawer & ⏮ Prev / ⏭ Next', es: 'Desplegable de Combates y ⏮ Anterior / ⏭ Siguiente' },
           body: {
-            en: 'When a tournament (Start.gg, Challonge, or Demo) is synced, click this bar to open a visual card list filtered by 📺 Stream, 🔥 Open, ✅ Completed, or 📋 All. Use ⏮ Prev to return to the previous match with its exact score restored!',
-            es: 'Con un torneo sincronizado (Start.gg, Challonge o Demo), pulsa esta barra para abrir tarjetas visuales filtrables por 📺 Stream, 🔥 Pendientes, ✅ Completados o 📋 Todos. Usa ⏮ Anterior para volver al combate previo recuperando su marcador.'
+            en: 'When a tournament (Start.gg, Challonge, Parry.gg, or Demo) is synced, click this bar to open a visual card list filtered by 📺 Stream, 🔥 Open, ✅ Completed, or 📋 All. Use ⏮ Prev to return to the previous match with its exact score restored!',
+            es: 'Con un torneo sincronizado (Start.gg, Challonge, Parry.gg o Demo), pulsa esta barra para abrir tarjetas visuales filtrables por 📺 Stream, 🔥 Pendientes, ✅ Completados o 📋 Todos. Usa ⏮ Anterior para volver al combate previo recuperando su marcador.'
           },
           tip: {
             en: 'Loading a tournament match NEVER overwrites your Scorebar design or colors.',
@@ -105,10 +106,10 @@
           before: () => { window.FGC_TB_PANEL?.setScorebarPreviewMode?.(false); },
           guide: 'scorebars:sb-players',
           icon: '🎮',
-          title: { en: 'Match Cockpit (P1, Round & P2)', es: 'Cabina de Combate (J1, Ronda y J2)' },
+          title: { en: 'Match Cockpit & Quick Game / Character Packs', es: 'Cabina de Combate y Packs de Personajes' },
           body: {
-            en: 'Your live match controls: Sponsor/Tag, Player Name, 💾 Save to DB, 252 Country + 3,148 Region flags, [W]/[L], Characters, +1/-1 Score, ⇄ Swap Sides, Format (FT2/FT3/BO3...), and visibility switches for Match Point, Seed, Pronouns, Event Bar & Casters.',
-            es: 'Tus controles en directo: Tag/Sponsor, Nombre, 💾 Guardar jugador, 252 banderas de país + 3.148 regiones, [W]/[L], Personajes, +1/-1 puntos, ⇄ Intercambiar lados, Formato (FT2/FT3/BO3...) e interruptores de Match Point, Seed, Pronombres, Barra Evento y Casters.'
+            en: 'Your live match controls: Sponsor/Tag, Player Name, 💾 Save to DB, 252 Country + 3,148 Region + 8 Pirate/Meme flags, [W]/[L], clean "Character" dropdown (synced live with the Quick Active Game / Pack bar right below and the 📦 Character Packs tab!), +1/-1 Score, ⇄ Swap Sides, Format, and inline @Handle.',
+            es: 'Tus controles en directo: Tag/Sponsor, Nombre, 💾 Guardar jugador, 252 países + 3.148 regiones + 8 banderas pirata/meme, [W]/[L], desplegable limpio "Personaje" (sincronizado con la barra rápida de Juego/Pack justo debajo y la pestaña 📦 Packs de Personajes), +1/-1 puntos, ⇄ Intercambiar, Formato y @Usuario.'
           },
           tip: {
             en: 'Hotkeys when focused: Alt+1 / Alt+2 (+1 point), Alt+S (Swap), Alt+R (Reset 0-0), Alt+H (Show/Hide).',
@@ -189,10 +190,10 @@
           target: '#spane-flagfade',
           guide: 'scorebars:sb-style-flagfade',
           icon: '🌊',
-          title: { en: 'Style Studio → Flag Fade Studio', es: 'Style Studio → Difuminado de Banderas' },
+          title: { en: 'Style Studio → Flag Fade & Flag ↔ Team Logo', es: 'Style Studio → Flag Fade y Bandera ↔ Logo Equipo' },
           body: {
-            en: 'Sculpt how background country/region flags melt into the player plates using a live P1/P2 mini-preview, 1-click Fade presets, Solid Hold / Fade-Out / Fade-In sliders, and Crest Alignment.',
-            es: 'Esculpe cómo se funden las banderas de fondo en las alas usando la mini-preview J1/J2 en tiempo real, presets rápidos, deslizadores de Zona Sólida/Difuminado y alineación de escudo.'
+            en: 'Sculpt how background country/region flags melt into the player plates using a live P1/P2 mini-preview — and expand the collapsible "🏷️ Flag ↔ Team / Sponsor Logo" submenu at the bottom to alternate matching player tags (e.g. UYU) with local logos in data/branding/!',
+            es: 'Esculpe cómo se funden las banderas en las alas con la mini-preview J1/J2 — y despliega abajo el submenú "🏷️ Bandera ↔ Logo de Equipo / Sponsor" para alternar automáticamente el hueco de la bandera con el logo del tag del jugador (ej. UYU) en data/branding/.'
           }
         },
         {
@@ -248,10 +249,10 @@
           target: '#tab-obs',
           guide: 'obs:obs-browser-source',
           icon: '📡',
-          title: { en: 'OBS URLs, Custom Dock & Mobile LAN QR', es: 'URLs de OBS, Dock y Control Remoto por QR' },
+          title: { en: 'OBS URLs, Configurable Live Dock (/dock.html) & Mobile QR', es: 'URLs OBS, Live Dock Configurable (/dock.html) y QR Móvil' },
           body: {
-            en: 'Copy all 5 OBS Browser Source URLs (1920×1080), the OBS Custom Dock URL (/panel.html), keyboard shortcuts, or scan the offline QR code with a phone/tablet on the same Wi-Fi to operate scores remotely!',
-            es: 'Copia las 5 URLs de fuentes OBS (1920×1080), la URL del Dock integrado (/panel.html), consulta atajos o escanea el código QR offline desde un móvil/tablet en el mismo Wi-Fi para controlar el marcador a distancia.'
+            en: 'Copy all 5 OBS Browser Source URLs (1920×1080), configure which blocks appear in the compact OBS Live Dock (/dock.html — Queue, Saved Players, @Handle, Country + Region Flags & Brackets Carousel controls), or scan the offline QR code on a phone/tablet on your local Wi-Fi!',
+            es: 'Copia las 5 URLs de fuentes OBS (1920×1080), configura qué bloques ver en el OBS Live Dock compacto (/dock.html — Cola, Jugadores guardados, @Usuario, Banderas País+Región y Carrusel de Brackets) o escanea el QR offline en móvil/tablet en tu red Wi-Fi.'
           },
           tip: {
             en: 'Need step-by-step OBS screenshots? Click "📖 Full Guide & OBS" right below!',
@@ -283,14 +284,15 @@
           target: '#ws-vs .vs-designs-sidebar',
           guide: 'vs:vs-preview',
           icon: '🎨',
-          title: { en: '48 Built-in VS Designs (Adapt to 1v1, 2×2 & Team Battle!)', es: '48 Diseños VS Integrados (¡Se adaptan a 1v1, 2×2 y Team Battle!)' },
+          title: { en: '54 Built-in VS Designs (Adapt to 1v1, 2×2 & Team Battle!)', es: '54 Diseños VS Integrados (¡Se adaptan a 1v1, 2×2 y Team Battle!)' },
           body: {
-            en: 'Choose from 48 broadcast designs across Arcade, Tekken, Esports, Anime, and Minimal categories. Every design automatically adapts not only to 1v1 and 2×2, but also to 🛡️ Team Battle when clicked in Team Battle mode!',
-            es: 'Elige entre 48 diseños en Arcade, Tekken, Esports, Anime y Minimal. Cada diseño se adapta automáticamente no solo a 1v1 y 2×2, sino también a 🛡️ Team Battle al hacer clic en él desde modo Team Battle.'
+            en: 'Choose from 54 broadcast designs across Arcade, Tekken, Esports, Anime, and Minimal categories. Every design automatically adapts not only to 1v1 and 2×2, but also to 🛡️ Team Battle when clicked in Team Battle mode!',
+            es: 'Elige entre 54 diseños en Arcade, Tekken, Esports, Anime y Minimal. Cada diseño se adapta automáticamente no solo a 1v1 y 2×2, sino también a 🛡️ Team Battle al hacer clic en él desde modo Team Battle.'
           }
         },
         {
           target: '#vs-sync-match-bar',
+          simpleHidden: true,
           guide: 'vs:vs-concepts',
           icon: '🎯',
           title: { en: 'Visual Synced VS Match Picker', es: 'Selector Visual de Combates para VS' },
@@ -324,6 +326,7 @@
         {
           before: () => clickSel('#vs-insp-tabs [data-vspane="frame"]'),
           target: '#vspane-frame',
+          simpleHidden: true,
           guide: 'vs:vs-style-studio',
           icon: '✨',
           title: { en: 'VS Style Studio → Frame & 4-Side Edge Bands', es: 'VS Style Studio → Marco y Bandas Laterales' },
@@ -335,6 +338,7 @@
         {
           before: () => clickSel('#vs-insp-tabs [data-vspane="divider"]'),
           target: '#vspane-divider',
+          simpleHidden: true,
           guide: 'vs:vs-style-studio',
           icon: '⚡',
           title: { en: 'VS Style Studio → Divider & VS Emblem (1v1)', es: 'VS Style Studio → Divisor e Insignia VS (1v1)' },
@@ -346,6 +350,7 @@
         {
           before: () => clickSel('#vs-insp-tabs [data-vspane="plates"]'),
           target: '#vspane-plates',
+          simpleHidden: true,
           guide: 'vs:vs-style-studio',
           icon: '🏷️',
           title: { en: 'VS Style Studio → Plates & Flags (1v1)', es: 'VS Style Studio → Placas y Banderas (1v1)' },
@@ -357,17 +362,18 @@
         {
           before: () => clickSel('#vs-insp-tabs [data-vspane="chars"]'),
           target: '#vspane-chars',
-          guide: 'vs:vs-style-studio',
+          guide: 'vs:vs-career-history',
           icon: '🧑',
-          title: { en: 'VS Style Studio → Characters, Custom 1v1 Images & Zoom (150%)', es: 'VS Style Studio → Personajes, Imágenes 1v1 y Zoom (150%)' },
+          title: { en: 'VS Style Studio → Characters, Both-Player Global Framing & Career/History', es: 'VS Style Studio → Personajes, Control Global J1+J2 y Palmarés/Historial' },
           body: {
-            en: 'Adjust profile photo mode, idle motion, shadow depth, upload or pick Custom 1v1 Images directly for P1/P2 (with Gallery), and use 🔍 General Zoom (P1 + P2, default 150% up to 260%) or individual Zoom, X, Y & Flip.',
-            es: 'Ajusta foto de perfil, movimiento en reposo, sombra, sube o elige Imágenes Personalizadas 1v1 para J1/J2 (con Galería), y usa 🔍 Zoom General (J1 + J2, base 150% hasta 260%) o afina J1/J2 por separado.'
+            en: 'Use the 🌐 Both Characters (P1 + P2 Global) box to adjust Zoom (50%–260%), Mirrored/Parallel Horizontal X, Vertical Y & Flip for both fighters at once, upload Custom 1v1 Images, or switch to the 🏅 Career & History tab for Start.gg event-logo career results & live tournament W/L sets!',
+            es: 'Usa el bloque 🌐 Ambos Personajes (J1 + J2 Global) para mover Zoom (50%–260%), Horizontal X en espejo/paralelo, Vertical Y y Volteo de ambos a la vez, sube Imágenes 1v1 o entra en 🏅 Palmarés e Historial para logros con logo de evento e historial W/L de Start.gg.'
           }
         },
         {
           before: () => clickSel('#vs-insp-tabs [data-vspane="packs"]'),
           target: '#vspane-packs',
+          simpleHidden: true,
           guide: 'vs:vs-style-studio',
           icon: '📦',
           title: { en: 'VS Style Studio → 240+ Game Packs, Bulk Folder Import & Custom Packs', es: 'VS Style Studio → Packs de 240+ Juegos, Importar Carpetas y Custom Packs' },
@@ -461,15 +467,26 @@
           target: '#ws-brackets .vs-designs-sidebar',
           guide: 'brackets:bk-style-studio',
           icon: '🎨',
-          title: { en: '12 Broadcast Bracket Designs', es: '12 Diseños Broadcast de Brackets' },
+          title: { en: '17 Broadcast Bracket Designs', es: '17 Diseños Broadcast de Brackets' },
           body: {
-            en: 'Switch between 12 distinct esports layouts (CPT, EVO, TWT, EWC, Glass, SF6, Smash...) or load saved presets from ★ My Presets — your bracket data, pools, and standings always stay intact.',
-            es: 'Cambia entre 12 estilos esports (CPT, EVO, TWT, EWC, Glass, SF6, Smash...) o carga tus presets de ★ Mis Presets sin perder jamás los datos del torneo.'
+            en: 'Switch between 17 distinct esports layouts (CPT, EVO, TWT, EWC, Glass, SF6, Smash...) with sharper 100% default scale (up to 180%) and Universal Auto-Fit — your bracket data, pools, and standings always stay intact.',
+            es: 'Cambia entre 17 estilos esports (CPT, EVO, TWT, EWC, Glass, SF6, Smash...) con escala 100% más legible (hasta 180%) y Auto-Fit universal sin perder jamás los datos del torneo.'
+          }
+        },
+        {
+          target: '#bk-carousel-card',
+          guide: 'brackets:bk-carousel',
+          icon: '🎬',
+          title: { en: 'Autonomous Presentation Mode / Carousel', es: 'Modo Presentación / Carrusel Autónomo' },
+          body: {
+            en: 'Build a looping intermission playlist rotating across Entrants (with wait-for-scroll), Pools (Current / All / Selected), Standings, and Bracket using 1-click presets (Pre-Show, Group Stage, Finals Stage). Runs autonomously inside OBS and can be paused/skipped live from the Panel or OBS Live Dock!',
+            es: 'Crea una lista en bucle para descansos rotando entre Inscritos (esperando fin de scroll), Pools (Actual / Todas / Elegidas), Clasificación y Bracket con presets en 1 clic (Previa, Fase de Grupos, Fase Final). Corre autónomo en OBS con Play/Pausa/Siguiente desde el Panel o el OBS Live Dock.'
           }
         },
         {
           before: () => clickSel('#bk-insp-tabs [data-bkpane="top8"]'),
           target: '#bkpane-top8',
+          simpleHidden: true,
           guide: 'brackets:bk-bracket-view',
           icon: '🏆',
           title: { en: 'Operational Data: Top 8 Match Slots', es: 'Datos Operativos: Ranuras Top 8' },
@@ -481,6 +498,7 @@
         {
           before: () => clickSel('#bk-insp-tabs [data-bkpane="pools"]'),
           target: '#bkpane-pools',
+          simpleHidden: true,
           guide: 'brackets:bk-pools-tree',
           icon: '📊',
           title: { en: 'Operational Data: Pools & Single Pool / Tree', es: 'Datos Operativos: Grupos y Árbol de Pool' },
@@ -492,6 +510,7 @@
         {
           before: () => clickSel('#bk-insp-tabs [data-bkpane="entrants"]'),
           target: '#bkpane-entrants',
+          simpleHidden: true,
           guide: 'brackets:bk-standings-roster',
           icon: '👥',
           title: { en: 'Operational Data: Unlimited Entrants Roster', es: 'Datos Operativos: Roster Ilimitado de Inscritos' },
@@ -503,6 +522,7 @@
         {
           before: () => { clickSel('#bk-insp-tabs [data-bkpane="studio"]'); clickSel('#bk-studio-subtabs [data-bkst="colors"]'); },
           target: '#bkpane-studio',
+          simpleHidden: true,
           guide: 'brackets:bk-style-studio',
           icon: '🎨',
           title: { en: 'Brackets Style Studio → Colors & Surface', es: 'Brackets Style Studio → Colores y Superficie' },
@@ -514,17 +534,19 @@
         {
           before: () => { clickSel('#bk-insp-tabs [data-bkpane="studio"]'); clickSel('#bk-studio-subtabs [data-bkst="fonts"]'); },
           target: '#bkst-fonts',
+          simpleHidden: true,
           guide: 'brackets:bk-style-studio',
           icon: '🔤',
           title: { en: 'Brackets Style Studio → Fonts & Layout', es: 'Brackets Style Studio → Fuentes y Geometría' },
           body: {
-            en: 'Pick Header & Body fonts (including custom PC fonts!), Text Scale, Header Style, Match Cell Geometry (Sharp, Chamfer, Angled, Glass, Rounded), and Connector Wire style & thickness.',
-            es: 'Elige fuentes de cabecera y cuerpo (¡incluyendo fuentes propias del PC!), escala, estilo de cabecera, forma de las tarjetas de combate y estilo/grosor de los cables conectores.'
+            en: 'Pick Header & Body fonts (including custom PC fonts!), Text Scale (76%–180%), Header Style, Match Cell Geometry (Sharp, Chamfer, Angled, Glass, Rounded), and Connector Wire style & thickness.',
+            es: 'Elige fuentes de cabecera y cuerpo (¡incluyendo fuentes propias del PC!), escala (76%–180%), estilo de cabecera, forma de las tarjetas de combate y estilo/grosor de los cables conectores.'
           }
         },
         {
           before: () => { clickSel('#bk-insp-tabs [data-bkpane="studio"]'); clickSel('#bk-studio-subtabs [data-bkst="branding"]'); },
           target: '#bkst-branding',
+          simpleHidden: true,
           guide: 'brackets:bk-demo-tools',
           icon: '🏷️',
           title: { en: 'Brackets Style Studio → FX & Event Branding', es: 'Brackets Style Studio → FX y Marca del Evento' },
@@ -575,15 +597,16 @@
           target: '#respane-players',
           guide: 'results:res-players',
           icon: '🏅',
-          title: { en: 'Operational Data: Players (Top 8 / Top 12)', es: 'Datos Operativos: Jugadores (Top 8 / Top 12)' },
+          title: { en: 'Operational Data: Players, Multi-Character Teams & Flag Backgrounds', es: 'Datos Operativos: Jugadores, Equipos Multi-PJ y Banderas de Fondo' },
           body: {
-            en: 'Adjust all 8 renders at once with Global Image Framing, toggle Show Top 12 (9th × 4), edit names/flags/characters/@handles, or click 🎯 on any row to customize that player’s zoom, secondary characters, and individual card shape.',
-            es: 'Mueve/escala los 8 renders a la vez con el Encuadre Global, activa Top 12 (9º × 4), edita nombres/banderas/personajes/@usuarios o pulsa 🎯 en cualquier fila para su zoom, personajes secundarios y forma individual.'
+            en: 'Adjust all 8 renders at once with Global Image Framing, toggle Show Top 12 (9th × 4), edit names/flags/characters/@handles, or click 🎯 on any row to add Multi-Character Teams (2v2/3v3 like KOF/DBFZ/UMvC3), Country/Meme Flag Card Backgrounds with opacity, and individual card framing!',
+            es: 'Mueve/escala los 8 renders a la vez con el Encuadre Global, activa Top 12 (9º × 4), edita nombres/banderas/personajes/@usuarios o pulsa 🎯 en cualquier fila para añadir Equipos Multi-Personaje (2v2/3v3 tipo KOF/DBFZ/UMvC3), Bandera de Fondo con opacidad y encuadre individual.'
           }
         },
         {
           before: () => { clickSel('#res-insp-tabs [data-respane="studio"]'); clickSel('#res-studio-subtabs [data-resst="elements"]'); },
           target: '#respane-studio',
+          simpleHidden: true,
           guide: 'results:res-style-studio',
           icon: '📐',
           title: { en: 'Results Style Studio → Layout & Info', es: 'Results Style Studio → Layout e Info' },
@@ -595,6 +618,7 @@
         {
           before: () => { clickSel('#res-insp-tabs [data-respane="studio"]'); clickSel('#res-studio-subtabs [data-resst="style"]'); },
           target: '#respane-style',
+          simpleHidden: true,
           guide: 'results:res-style-studio',
           icon: '🎨',
           title: { en: 'Results Style Studio → Shapes & Colors', es: 'Results Style Studio → Formas y Colores' },
@@ -606,6 +630,7 @@
         {
           before: () => { clickSel('#res-insp-tabs [data-respane="studio"]'); clickSel('#res-studio-subtabs [data-resst="fx"]'); },
           target: '#respane-fx',
+          simpleHidden: true,
           guide: 'results:res-style-studio',
           icon: '✨',
           title: { en: 'Results Style Studio → FX & Pattern', es: 'Results Style Studio → FX y Patrón' },
@@ -617,6 +642,7 @@
         {
           before: () => { clickSel('#res-insp-tabs [data-respane="studio"]'); clickSel('#res-studio-subtabs [data-resst="header"]'); },
           target: '#respane-header',
+          simpleHidden: true,
           guide: 'results:res-style-studio',
           icon: '🏷️',
           title: { en: 'Results Style Studio → Header & Render Pack', es: 'Results Style Studio → Cabecera y Pack' },
@@ -645,12 +671,12 @@
         {
           before: () => clickSel('#trn-subtabs [data-trnpane="bracket"]'),
           target: '#trn-connect-form',
-          guide: 'tournaments:trn-startgg',
+          guide: 'tournaments:trn-parrygg',
           icon: '🔌',
-          title: { en: 'Connect Start.gg, Challonge or Offline Demo', es: 'Conectar Start.gg, Challonge o Demo Offline' },
+          title: { en: 'Connect Start.gg, Challonge, Parry.gg or Demo', es: 'Conectar Start.gg, Challonge, Parry.gg o Demo' },
           body: {
-            en: 'Pick Start.gg, Challonge, or Demo (13 games offline), paste the event URL & API token (RAM-only by default — never written to disk unless you check Save Token on PC), and click 🔌 Connect & Import.',
-            es: 'Elige Start.gg, Challonge o Demo (13 juegos offline), pega el enlace del torneo y tu token API (solo en memoria RAM por defecto para tu privacidad) y pulsa 🔌 Conectar e Importar.'
+            en: 'Pick Start.gg, Challonge, Parry.gg (supports public & _manage URLs + unstarted events), or Demo, paste the event URL & API token (RAM-only by default unless you check Save Token on PC), and click 🔌 Connect & Import. Auto-Game Sync detects the game across all 4 overlays automatically!',
+            es: 'Elige Start.gg, Challonge, Parry.gg (soporta URLs públicas, _manage y eventos sin iniciar) o Demo, pega el enlace y tu token API (solo en RAM por defecto salvo marcar Guardar Token) y pulsa 🔌 Conectar e Importar. Auto-Game Sync sincroniza el juego en los 4 overlays automáticamente.'
           }
         },
         {
@@ -917,6 +943,40 @@
     }
   }
 
+  function isSimpleModeActive() {
+    return document.body.classList.contains('ux-simple-mode');
+  }
+
+  function isAdvOpenForWs(ws) {
+    if (ws === 'vs') return Boolean($('vs-style-studio-card')?.classList.contains('ux-adv-open'));
+    if (ws === 'brackets') return Boolean($('bk-inspector-card')?.classList.contains('ux-adv-open'));
+    if (ws === 'results') return Boolean($('res-inspector-card')?.classList.contains('ux-adv-open'));
+    return false;
+  }
+
+  function isElVisible(el) {
+    if (!el || !el.getBoundingClientRect) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width >= 8 && r.height >= 8;
+  }
+
+  function getActiveSteps(ws) {
+    const raw = TOURS[ws]?.steps || [];
+    const inSimple = isSimpleModeActive();
+    const advOpen = isAdvOpenForWs(ws);
+    const list = [];
+    for (let i = 0; i < raw.length; i++) {
+      const s = raw[i];
+      if (inSimple && s.simpleHidden && !advOpen) continue;
+      // Also skip #trn-sync-bar if idle-hidden in Simple Mode
+      if (inSimple && s.target === '#trn-sync-bar' && !isElVisible($('trn-sync-bar'))) continue;
+      list.push({ step: s, origIdx: i });
+    }
+    return list.length ? list : raw.map((s, i) => ({ step: s, origIdx: i }));
+  }
+
   function resolveTargetEl(step) {
     if (!step) return null;
     if (typeof step.target === 'function') return step.target();
@@ -982,17 +1042,19 @@
     pop.style.left = `${Math.round(pLeft)}px`;
   }
 
-  function renderStep() {
+  function renderStep(dir = 1) {
     const tour = TOURS[activeWs];
     if (!tour || !running) return;
-    const steps = tour.steps;
+    const activeList = getActiveSteps(activeWs);
+    if (!activeList.length) { stop(true); return; }
     if (stepIdx < 0) stepIdx = 0;
-    if (stepIdx >= steps.length) { stop(true); return; }
+    if (stepIdx >= activeList.length) { stop(true); return; }
 
-    const step = steps[stepIdx];
+    const entry = activeList[stepIdx];
+    const step = entry.step;
     const lang = getLang();
     const ui = getTourUi(lang);
-    const extStep = getTourStepLocale(activeWs, stepIdx, lang);
+    const extStep = getTourStepLocale(activeWs, entry.origIdx, lang);
     const tourTitle = getTourNameLocale(activeWs, lang) || loc(tour.name, lang);
     const stepTitle = (extStep && extStep.title) || loc(step.title, lang);
     const stepBody = (extStep && extStep.body) || loc(step.body, lang);
@@ -1004,16 +1066,26 @@
       try { step.before(); } catch {}
     }
 
+    const el = resolveTargetEl(step);
+    // Graceful runtime fallback: if element is still hidden (e.g. collapsed Simple Mode card), skip forward/backward cleanly
+    if (el && !isElVisible(el) && isSimpleModeActive()) {
+      const nextIdx = stepIdx + (dir < 0 ? -1 : 1);
+      if (nextIdx >= 0 && nextIdx < activeList.length) {
+        stepIdx = nextIdx;
+        return renderStep(dir);
+      }
+    }
+
     const pop = $('tour-popover');
     if (pop) {
       const isFirst = stepIdx === 0;
-      const isLast = stepIdx === steps.length - 1;
+      const isLast = stepIdx === activeList.length - 1;
       const tipText = stepTip;
       pop.innerHTML = `
         <div class="tour-pop-head">
           <div class="tour-pop-meta">
             <span class="tour-pop-badge">${tour.icon} ${esc(tourTitle)}</span>
-            <span class="tour-pop-count">${esc(ui.stepOf(stepIdx + 1, steps.length))}</span>
+            <span class="tour-pop-count">${esc(ui.stepOf(stepIdx + 1, activeList.length))}</span>
           </div>
           <button type="button" class="tour-pop-x" data-tour-act="close" title="${esc(ui.close)}">✕</button>
         </div>
@@ -1021,9 +1093,9 @@
         <p class="tour-pop-body">${esc(stepBody)}</p>
         ${tipText ? `<div class="tour-pop-tip">💡 ${esc(tipText)}</div>` : ''}
         <div class="tour-dots" role="tablist" aria-label="Tour Steps">
-          ${steps.map((s, idx) => {
-            const stExt = getTourStepLocale(activeWs, idx, lang);
-            const stLbl = (stExt && stExt.title) || loc(s.title, lang);
+          ${activeList.map((it, idx) => {
+            const stExt = getTourStepLocale(activeWs, it.origIdx, lang);
+            const stLbl = (stExt && stExt.title) || loc(it.step.title, lang);
             return `<button type="button" class="tour-dot ${idx === stepIdx ? 'active' : idx < stepIdx ? 'done' : ''}" data-tour-step="${idx}" title="${idx + 1}. ${esc(stLbl)}"></button>`;
           }).join('')}
         </div>
@@ -1038,22 +1110,29 @@
       `;
     }
 
-    const el = resolveTargetEl(step);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     }
     // Position immediately and again after smooth scroll settles
     positionSpotlightAndPopover(el);
-    setTimeout(() => { if (running) positionSpotlightAndPopover(resolveTargetEl(TOURS[activeWs]?.steps[stepIdx])); }, 160);
-    setTimeout(() => { if (running) positionSpotlightAndPopover(resolveTargetEl(TOURS[activeWs]?.steps[stepIdx])); }, 380);
+    setTimeout(() => {
+      if (!running) return;
+      const cur = getActiveSteps(activeWs)[stepIdx];
+      if (cur) positionSpotlightAndPopover(resolveTargetEl(cur.step));
+    }, 160);
+    setTimeout(() => {
+      if (!running) return;
+      const cur = getActiveSteps(activeWs)[stepIdx];
+      if (cur) positionSpotlightAndPopover(resolveTargetEl(cur.step));
+    }, 380);
   }
 
   function onScrollOrResize() {
     if (!running) return;
     cancelAnimationFrame(repositionRaf);
     repositionRaf = requestAnimationFrame(() => {
-      const step = TOURS[activeWs]?.steps[stepIdx];
-      if (step) positionSpotlightAndPopover(resolveTargetEl(step));
+      const cur = getActiveSteps(activeWs)[stepIdx];
+      if (cur) positionSpotlightAndPopover(resolveTargetEl(cur.step));
     });
   }
 
@@ -1073,14 +1152,17 @@
       savedTabSnapshot = snapshotActiveTabs(ws);
     }
     activeWs = ws;
-    stepIdx = Math.max(0, Math.min(TOURS[ws].steps.length - 1, Number(idx) || 0));
+    const activeList = getActiveSteps(ws);
+    // Map raw step index cleanly onto activeList if caller passed an original index
+    const mappedIdx = activeList.findIndex(it => it.origIdx === (Number(idx) || 0));
+    stepIdx = mappedIdx >= 0 ? mappedIdx : Math.max(0, Math.min(activeList.length - 1, Number(idx) || 0));
     running = true;
     document.body.classList.add('tour-active');
     $('tour-layer')?.classList.add('open');
     window.addEventListener('scroll', onScrollOrResize, true);
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('keydown', onKeyDown, true);
-    renderStep();
+    renderStep(1);
   }
 
   function stop(restore = true) {
@@ -1099,21 +1181,21 @@
 
   function next() {
     if (!running) return;
-    const len = TOURS[activeWs]?.steps?.length || 0;
+    const len = getActiveSteps(activeWs).length;
     if (stepIdx + 1 >= len) stop(true);
-    else { stepIdx++; renderStep(); }
+    else { stepIdx++; renderStep(1); }
   }
 
   function prev() {
     if (!running || stepIdx <= 0) return;
     stepIdx--;
-    renderStep();
+    renderStep(-1);
   }
 
   function goTo(i) {
     if (!running) return;
-    const len = TOURS[activeWs]?.steps?.length || 0;
-    if (i >= 0 && i < len) { stepIdx = i; renderStep(); }
+    const len = getActiveSteps(activeWs).length;
+    if (i >= 0 && i < len) { stepIdx = i; renderStep(1); }
   }
 
   // Re-render popover live if language changes while tour is active

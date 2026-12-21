@@ -50,20 +50,22 @@
             en: [
               'Launch Start_Scorebar.bat (keep the terminal window open) and verify the top-right pill says "🟢 Local Server OK".',
               'In OBS Studio, create 4–5 clean 1920×1080 scenes: (1) Gameplay with http://localhost:8787/ above Game Capture, (2) VS Splash with /vs.html, (3) Brackets/Pools with /brackets, (4) Final Results with /top8, and optionally (5) Audio Hub /audio.html. Keep "Shutdown source when not visible" UNCHECKED on all of them.',
-              'Optional pro comfort: add http://localhost:8787/panel.html as an OBS Custom Browser Dock (OBS → Docks → Custom Browser Docks), OR open the QR code in Scorebars → OBS & LAN on a tablet/phone so a co-TO can run scores!',
-              'Pick your game & visual identity: select your Scorebar design (92 designs across 7 games), VS Splash design (48 designs), Brackets design (12), and Results design (38). Set your Event Bar title/logo & Casters names.',
-              'In VS Splash → Style Studio → Packs, click Download Pack for your active game so all character portraits load locally offline (instant & zero CORS issues).',
-              'Save your whole look in one click via "★ My Presets" (top header) → Save Broadcast Pack so you can reload your exact branding for future events.',
-              'If using Start.gg or Challonge: open Tournaments, connect your event, click "🔄 Sync Data", and click "🚀 Load Into Overlays" once to pre-fill Event Title, Official Logo, Brackets, Standings & Entrants without touching your visual styles.'
+              'Optional pro comfort: add http://localhost:8787/dock.html (compact OBS Live Dock, configurable from OBS & LAN) or /panel.html as an OBS Custom Browser Dock, OR scan the QR code in Scorebars → OBS & LAN on a phone/tablet.',
+              'New to the panel? Use the top header switches for ✨ Simple / Full Mode, 🚀 60-Second Quick Start wizard, and the language dropdown (EN / ES / JA / DE / FR / IT / PT).',
+              'Pick your game & visual identity: select your Scorebar design (108 designs across 10 games incl. DBFZ, UMvC3 & GGST), VS Splash design (54 designs), Brackets design (17), and Results design (38). Choosing a game in Scorebars, VS, Brackets, or Results automatically syncs character packs & game badges across all 4 overlays!',
+              'In Scorebars → 📦 Character Packs (or VS Splash → Packs), click Download Pack for your active game so all character portraits load locally offline (instant & zero CORS issues).',
+              'Save your whole look in one click via "★ My Presets" (top header) → Save Broadcast Pack (or export/import JSON files to share presets with the community).',
+              'If using Start.gg, Challonge, or Parry.gg: open Tournaments, connect your event (Auto-Game Sync detects the game automatically!), click "🔄 Sync Data", and click "🚀 Load Into Overlays" once to pre-fill Event Title, Official Logo, Brackets, Standings & Entrants without touching your visual styles.'
             ],
             es: [
               'Abre Start_Scorebar.bat (deja la ventana negra abierta) y comprueba que arriba a la derecha pone "🟢 Servidor Local OK".',
               'En OBS Studio prepara 4–5 escenas en 1920×1080: (1) Juego con http://localhost:8787/ encima de tu Captura de Juego, (2) Pantalla VS con /vs.html, (3) Brackets/Pools con /brackets, (4) Resultados con /top8 y opcionalmente (5) Audio Hub /audio.html. Deja "Apagar fuente cuando no sea visible" SIN MARCAR en todas.',
-              'Comodidad Pro: añade http://localhost:8787/panel.html como Panel Personalizado dentro de OBS (OBS → Paneles → Paneles de navegador personalizados), O abre el QR de Marcadores → OBS y LAN en un móvil/tablet para que un ayudante lleve los puntos.',
-              'Elige la estética de tu evento: diseño de Marcador (92 diseños), Pantalla VS (48), Brackets (12) y Resultados (38). Rellena el título/logo en Barra de Evento y los nombres/@usuarios de tus Comentaristas.',
-              'En Pantalla VS → Style Studio → Packs, descarga el Pack de Personajes de tu juego para que todos los retratos carguen al instante en local sin depender de internet.',
-              'Guarda todo tu estilo en 1 clic desde "★ Mis Presets" (arriba a la derecha) → Guardar Pack de Retransmisión para reutilizarlo en futuros torneos.',
-              'Si usas Start.gg o Challonge: entra en Torneos, conecta el enlace + token, pulsa "🔄 Sincronizar Datos" y pulsa una vez "🚀 Cargar a OBS" para rellenar título, logo oficial, Brackets, Standings e Inscritos manteniendo el 100% de tus diseños.'
+              'Comodidad Pro: añade http://localhost:8787/dock.html (OBS Live Dock compacto y configurable desde OBS y LAN) o /panel.html como Panel Personalizado dentro de OBS, O escanea el QR de Marcadores → OBS y LAN en móvil/tablet.',
+              '¿Primera vez? Usa en la cabecera superior ✨ Modo Simple / Completo, el asistente 🚀 Inicio Rápido (60s) y el desplegable de idioma (EN / ES / JA / DE / FR / IT / PT).',
+              'Elige la estética de tu evento: diseño de Marcador (108 diseños en 10 juegos incl. DBFZ, UMvC3 y GGST), Pantalla VS (54), Brackets (17) y Resultados (38). Al cambiar de juego en Marcadores, VS, Brackets o Resultados se sincronizan los packs y la insignia de juego en los 4 overlays automáticamente.',
+              'En Marcadores → 📦 Packs de Personajes (o Pantalla VS → Packs), descarga el Pack de Personajes de tu juego para que todos los retratos carguen al instante en local sin internet.',
+              'Guarda todo tu estilo en 1 clic desde "★ Mis Presets" (arriba) → Guardar Pack de Retransmisión, o exporta/importa tus presets en JSON para compartirlos con la comunidad.',
+              'Si usas Start.gg, Challonge o Parry.gg: entra en Torneos, conecta el evento (Auto-Game Sync detecta el juego automáticamente), pulsa "🔄 Sincronizar Datos" y pulsa una vez "🚀 Cargar a OBS" para rellenar título, logo oficial, Brackets, Standings e Inscritos manteniendo el 100% de tus diseños.'
             ]
           },
           tips: {
@@ -379,15 +381,15 @@
           steps: {
             en: [
               'In OBS Studio top menu, open Docks → Custom Browser Docks.',
-              'Create a dock named "FGC Panel" with URL http://localhost:8787/panel.html and click Apply.',
-              'Dock it on the side of OBS; narrow widths automatically collapse the Designs sidebar into a compact tab.',
-              'Alternatively, open the Control Panel from a phone or tablet using the QR code in Scorebars → OBS & LAN.'
+              'For a super-compact live operator dock inside OBS, create a dock named "FGC Live Dock" with URL http://localhost:8787/dock.html — customize which sections appear (Scores, Player Dropdown, @Handle, Country + Region Flags, Tournament Queue, Brackets Carousel Play/Pause/Next) in Scorebars → OBS & LAN.',
+              'For the full visual editor inside OBS, add http://localhost:8787/panel.html (narrow widths collapse the Designs sidebar into a tab automatically).',
+              'Alternatively, open the Control Panel or Live Dock from a phone/tablet using the QR code in Scorebars → OBS & LAN.'
             ],
             es: [
               'En el menú superior de OBS Studio, abre Paneles (Docks) → Paneles de navegador personalizados.',
-              'Crea uno llamado "FGC Panel" con la URL http://localhost:8787/panel.html y pulsa Aplicar.',
-              'Acóplalo a un lateral de OBS; en anchos reducidos la barra lateral de Diseños se convierte automáticamente en pestaña.',
-              'También puedes abrir el Panel desde un móvil o tablet escaneando el código QR en Scorebars → OBS & LAN.'
+              'Para un panel compacto de operación en vivo dentro de OBS, crea uno llamado "FGC Live Dock" con la URL http://localhost:8787/dock.html — personaliza qué bloques ver (Puntos, Desplegable de jugadores, @Usuario, Banderas País+Región, Cola de torneo y Controles del Carrusel de Brackets) desde Marcadores → OBS y LAN.',
+              'Si prefieres el editor completo dentro de OBS, añade http://localhost:8787/panel.html (en anchos reducidos la barra de Diseños se convierte en pestaña).',
+              'También puedes abrir el Panel o el Live Dock desde móvil/tablet escaneando el código QR en Marcadores → OBS y LAN.'
             ]
           },
           controls: [
@@ -399,7 +401,8 @@
             { name: 'Alt + E', desc: { en: 'Replay live OBS entry transition choreography', es: 'Repetir la animación de entrada en directo en OBS' } }
           ],
           urls: [
-            { label: { en: 'OBS Custom Browser Dock URL', es: 'URL del Panel Personalizado (OBS Dock)' }, path: '/panel.html', note: { en: 'OBS → Docks → Custom Browser Docks', es: 'OBS → Paneles → Paneles de navegador personalizados' } }
+            { label: { en: 'Compact OBS Live Dock URL (Recommended)', es: 'URL del OBS Live Dock Compacto (Recomendado)' }, path: '/dock.html', note: { en: 'Configurable in OBS & LAN · Queue, Flags, Players & Carousel', es: 'Configurable en OBS y LAN · Cola, Banderas, Jugadores y Carrusel' } },
+            { label: { en: 'Full Control Panel Dock URL', es: 'URL del Panel Completo (OBS Dock)' }, path: '/panel.html', note: { en: 'OBS → Docks → Custom Browser Docks', es: 'OBS → Paneles → Paneles de navegador personalizados' } }
           ],
           checklist: [
             { id: 'server', label: { en: 'Start_Scorebar.bat is running and top header pill shows "Local Server OK"', es: 'Start_Scorebar.bat está abierto y el indicador superior marca "Servidor Local OK"' } },
@@ -423,18 +426,18 @@
       badge: { en: 'TAB 1 · LIVE MATCH HUD', es: 'PESTAÑA 1 · MARCADOR EN DIRECTO' },
       title: { en: 'Scorebars — Complete Broadcast Guide', es: 'Scorebars — Guía Completa del Marcador' },
       summary: {
-        en: 'Master all 92 Scorebar designs across 7 fighting game families (including 7 Fatal Fury: CotW designs), interactive direct canvas editing, Team Battle real-time plaque, Style Studio (6 categories), My Presets & Broadcast Packs, Casters & Event Bar, OBS-safe Audio & SFX, Players DB, and OBS/LAN Remote Control.',
-        es: 'Domina los 92 diseños de Scorebars en 7 juegos (incluyendo 7 diseños de Fatal Fury: CotW), la edición directa en la vista previa, la placa Team Battle en tiempo real, Style Studio (6 categorías), My Presets y Packs, Casters & Event, Audio & SFX seguro para OBS, base de datos de Players y control remoto OBS/LAN.'
+        en: 'Master all 108 Scorebar designs across 10 fighting game families (incl. Tekken 8, SF6, 2XKO, Fatal Fury: CotW, Smash, Avatar, MK1, DBFZ, UMvC3 & GGST), Universal Long-Name Auto-Fit, quick Game & Character Packs, Flag ↔ Team/Sponsor Logo alternation, Team Battle real-time plaque, Style Studio, My Presets JSON Export/Import, Audio & SFX, and OBS Live Dock/LAN.',
+        es: 'Domina los 108 diseños de Scorebars en 10 familias de juegos (Tekken 8, SF6, 2XKO, Fatal Fury: CotW, Smash, Avatar, MK1, DBFZ, UMvC3 y GGST), Auto-Fit universal para nombres largos, selector rápido y pestaña Packs de Personajes, alternancia Bandera ↔ Logo de Equipo/Sponsor, placa Team Battle en tiempo real, Style Studio, Mis Presets JSON, Audio y OBS Live Dock/LAN.'
       },
       topics: [
         {
           id: 'sb-designs',
           icon: '🎨',
           shortTitle: { en: 'Scorebar Designs', es: 'Scorebar Designs' },
-          title: { en: 'Scorebar Designs Library (92 Designs · 7 Game Profiles + 🎨 Custom)', es: 'Biblioteca de Scorebar Designs (92 diseños · 7 juegos + 🎨 Custom)' },
+          title: { en: 'Scorebar Designs Library (108 Designs · 10 Game Profiles + 🎨 Custom)', es: 'Biblioteca de Scorebar Designs (108 diseños · 10 juegos + 🎨 Custom)' },
           what: {
-            en: 'A scrollable right-side library of 92 built-in HUD-calibrated broadcast scorebars spanning Tekken 8, Street Fighter 6, 2XKO, Fatal Fury: CotW, Super Smash Bros. Ultimate, Avatar Legends, Mortal Kombat 1, and Universal FGC styles — plus your own Custom Scorebars from Overlay Studio.',
-            es: 'Biblioteca lateral derecha con 92 marcadores calibrados para HUD real de Tekken 8, Street Fighter 6, 2XKO, Fatal Fury: CotW, Super Smash Bros. Ultimate, Avatar Legends, Mortal Kombat 1 y estilos FGC universales — además de tus propios marcadores Custom creados en Overlay Studio.'
+            en: 'A scrollable right-side library of 108 built-in HUD-calibrated broadcast scorebars spanning Tekken 8, Street Fighter 6, 2XKO, Fatal Fury: CotW, Super Smash Bros. Ultimate, Avatar Legends, Mortal Kombat 1, Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3, and Guilty Gear -Strive- — plus your own Custom Scorebars from Overlay Studio. All designs include automatic Long-Name Auto-Fit so long tags/sponsors never clip with "...".',
+            es: 'Biblioteca lateral derecha con 108 marcadores calibrados para HUD real de Tekken 8, Street Fighter 6, 2XKO, Fatal Fury: CotW, Super Smash Bros. Ultimate, Avatar Legends, Mortal Kombat 1, Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3 y Guilty Gear -Strive- — además de tus propios marcadores Custom de Overlay Studio. Todos incluyen Auto-Fit automático para nombres largos sin cortes "...".'
           },
           purpose: {
             en: 'Lets you match the exact in-game lifebar geometry and visual energy of the game on stream in one click, without manually aligning boxes over health bars.',
@@ -609,34 +612,39 @@
         {
           id: 'sb-style-flagfade',
           icon: '🌊',
-          shortTitle: { en: 'Style: Flag Fade', es: 'Style: Flag Fade' },
-          title: { en: 'Style Studio — Flag Fade Studio', es: 'Style Studio — Estudio de Difuminado de Banderas (Flag Fade)' },
-          badge: { en: 'STYLE STUDIO', es: 'STYLE STUDIO' },
+          shortTitle: { en: 'Flag Fade & Team Logo', es: 'Flag Fade y Logo Equipo' },
+          title: { en: 'Style Studio — Flag Fade & Flag ↔ Team / Sponsor Logo Alternation', es: 'Style Studio — Difuminado de Banderas y Alternancia Bandera ↔ Logo de Equipo/Sponsor' },
+          badge: { en: 'STYLE STUDIO · FLAGS', es: 'STYLE STUDIO · BANDERAS' },
+          diagram: 'flagSponsorCycleDiagram',
           what: {
-            en: 'A dedicated visual editor with its own live P1/P2 mini-preview for controlling how background flags blend into the player wings.',
-            es: 'Editor dedicado con su propia mini-vista previa J1/J2 para controlar cómo se funden las banderas de fondo dentro de las alas del marcador.'
+            en: 'Combines the live P1/P2 Flag Fade blend editor with the collapsible "🏷️ Flag ↔ Team / Sponsor Logo" submenu (OFF by default), which smoothly alternates a player’s flag slot with their local team/sponsor logo whenever their Sponsor/Tag matches a logo in data/branding/.',
+            es: 'Combina el editor en vivo de Difuminado de Banderas con el submenú desplegable "🏷️ Bandera ↔ Logo de Equipo / Sponsor" (desactivado por defecto), que alterna suavemente el hueco de la bandera del jugador con el logo de su equipo/sponsor cuando su Tag coincide con un logo local en data/branding/.'
           },
           purpose: {
-            en: 'Prevents bright flags (like white or yellow stripes) from reducing player name legibility by letting you sculpt exact solid hold, fade-in, fade-out, opacity, blur, and crest framing.',
-            es: 'Evita que banderas muy claras resten contraste al nombre del jugador permitiéndote esculpir la zona sólida, entrada, salida, opacidad, desenfoque y encuadre del escudo.'
+            en: 'Lets you sculpt crisp flag blending for maximum name contrast AND automatically showcase player team logos (e.g. UYU, FaZe, Liquid) in perfect lockstep across P1/P2 and overlays — without ever showing empty holes or broken icons.',
+            es: 'Te permite esculpir el difuminado de banderas para máxima legibilidad Y mostrar automáticamente logos de equipo (ej. UYU, FaZe, Liquid) sincronizados al unísono en J1/J2 y overlays, sin huecos vacíos ni iconos rotos.'
           },
           steps: {
             en: [
-              'First ensure Flag Integration Style (in Shape & HUD) uses a Flag Fade / background flag mode — the status pill at the top tells you immediately if Flag Fade is active.',
-              'Pick Fade Direction & Mode and Easing Curve (linear, smooth, dramatic).',
-              'Adjust Solid Hold, Fade-Out, and Fade-In envelope sliders while watching the live P1/P2 wings preview.',
-              'Fine-tune Flag Framing, Crest Alignment, Zoom, Blur, and Color Blend.'
+              'For Flag Fade: ensure Flag Integration Style (in Shape & HUD) uses a Flag Fade mode, then tune Fade Direction, Easing Curve, Solid Hold, Fade-Out, Zoom, and Color Blend on the live P1/P2 monitor.',
+              'For Flag ↔ Team/Sponsor Logo: open the collapsible "🏷️ Flag ↔ Team / Sponsor Logo" submenu at the bottom of Flag Fade (or click the "🏷️ Flag ↔ Team Logo" shortcut inside Round Control → Flags) and enable the toggle.',
+              'Set the alternation interval (2–30s, default 5s) and transition style (✨ Smooth Fade or ⚡ Instant).',
+              'Upload a team logo right inside the submenu by typing its tag (e.g. UYU) and clicking "⬆ Upload Team Logo" (saved into data/branding/team_uyu.png), or drop uyu.png / .webp / .svg / .jpg directly into data/branding/. Recommended specs: transparent PNG/WebP/SVG, 256×256 to 512×512 px (tightly cropped). Enforced limits: 48×48 to 1024×1024 px and max 1 MB.',
+              'Use "🎯 Logo Framing & Alignment" (Fit Contain / Fill Flush, Inner Margin, Zoom, X/Y Shift, Level Angle — mirrored automatically on P1/P2) plus "👁 Hold Logo (Preview)" to align your logo flush with any Scorebar blade without disturbing OBS!',
+              'Smart tag matching automatically normalizes [UYU], UYU |, uyu., and multi-sponsor tags like "Red Bull | UYU" (ignoring 1-character tokens and cached event_* tournament logos). If no logo matches or an image fails to load, it silently stays on the normal flag!'
             ],
             es: [
-              'Comprueba primero que el Estilo de Bandera (en Shape & HUD) esté en modo difuminado/fondo: el indicador superior te avisa al instante si está activo.',
-              'Elige la Dirección/Modo de difuminado y la Curva de transición.',
-              'Ajusta Zona Sólida, Difuminado de Salida y Entrada mientras ves el cambio en tiempo real en la mini-preview J1/J2.',
-              'Termina de afinar Encuadre, Alineación del escudo, Zoom, Desenfoque y Mezcla de color.'
+              'Para Difuminado (Flag Fade): asegúrate de usar un modo de bandera difuminada en Forma y HUD, y ajusta Dirección, Curva, Zona Sólida, Salida, Zoom y Mezcla de color viendo la mini-preview J1/J2.',
+              'Para Bandera ↔ Logo de Equipo/Sponsor: despliega "🏷️ Bandera ↔ Logo de Equipo / Sponsor" abajo del todo en Fundido Bandera (o pulsa el acceso directo en Control de Ronda → Banderas) y activa el interruptor.',
+              'Ajusta el intervalo (2–30s, por defecto 5s) y el estilo de transición (✨ Fundido suave o ⚡ Instantáneo).',
+              'Sube un logo desde el propio submenú escribiendo su tag (ej. UYU) y pulsando "⬆ Subir Logo de Equipo" (se guarda en data/branding/team_uyu.png), o suelta uyu.png / .webp / .svg / .jpg directamente en data/branding/. Recomendado: PNG/WebP/SVG transparente de 256×256 a 512×512 px recortado al borde. Límites validados: 48×48 a 1024×1024 px y máx. 1 MB.',
+              'Usa "🎯 Encuadre y Nivel del Logo" (Contener / Rellenar A Nivel, Margen, Zoom, X/Y e Inclinación en espejo automático J1/J2) junto a "👁 Fijar Logo (Preview)" para dejar el logo al ras del marcador sin afectar a OBS.',
+              'El emparejamiento inteligente normaliza [UYU], UYU |, uyu. y tags múltiples como "Red Bull | UYU" (ignorando tokens de 1 letra y logos de torneo event_*). Si falta el logo o falla la carga, muestra siempre la bandera normal sin errores.'
             ]
           },
           modifies: {
-            en: 'Adjusts CSS mask gradients, blend modes, opacity, and background positioning specifically on the Scorebar flag layers.',
-            es: 'Ajusta las máscaras CSS de degradado, modos de fusión, opacidad y encuadre exclusivamente en la capa de banderas del Scorebar.'
+            en: 'Saves flag fade masks and flagSponsor* settings (alternation, interval, transition, fit, zoom, X/Y, angle, margin) in Layer 2 state.style (preserved in My Presets JSON). Applies across Scorebars (native, Smash, Custom Overlays), VS Splash badges, Brackets badges, Results small flag badges (never replacing giant decorative card flag backgrounds!), and OBS Live Dock. Static 1:1 PNG exports always lock cleanly to the flag.',
+            es: 'Guarda los ajustes de difuminado y los parámetros flagSponsor* (alternancia, intervalo, transición, ajuste, zoom, X/Y, ángulo y margen) en Capa 2 state.style (se conserva al exportar/importar Mis Presets JSON). Aplica en Scorebars (nativos, Smash y Custom Overlays), insignias de VS Splash, Brackets, insignias pequeñas de Results (sin pisar nunca los fondos gigantes de bandera) y OBS Live Dock. Los PNG estáticos 1:1 siempre capturan nítidos sobre la bandera.'
           }
         },
         {
@@ -782,9 +790,10 @@
             es: 'Separa la edición manual rápida de los datos sincronizados del torneo para que puedas llevar tanto un torneo local a mano como sets sincronizados de Start.gg/Challonge en 1 clic.'
           },
           controls: [
-            { name: 'P1 / P2 Cockpit Fields', desc: { en: 'Sponsor/Tag, Name, Quick Player Picker, 💾 Save to DB, Country Flag (252) & Region/State (3,148), Bracket [W]/[L], Main & Secondary Character, Costume/Variant, Seed #, Pronouns, @Handle, Profile Avatar upload, +1/-1 Score, plus 2v2 Partner fields on Doubles designs.', es: 'Tag/Sponsor, Nombre, Selector rápido, 💾 Guardar en BD, Bandera País (252) y Región (3.148), Bracket [W]/[L], Personaje principal/secundario, Variante, Seed #, Pronombres, @Usuario, Foto de perfil, +1/-1 Puntos y campos de compañero en diseños 2v2.' } },
-            { name: 'Center Round & Visibility Toggles', desc: { en: 'Round label, Format (FT2/FT3/FT5/BO3/BO5), ⇄ Swap Sides, ↺ Reset Scores, Smash Stage picker, and visibility checkboxes for Format, Match Point, Characters, Stocks, Variant, Seed, Pronouns, Stage, Meta Strip, Event Bar, and Casters.', es: 'Ronda, Formato (FT2/FT3/FT5/BO3/BO5), ⇄ Intercambiar, ↺ Reset Marcador, Escenario Smash e interruptores de visibilidad para Formato, Match Point, Personajes, Vidas, Seed, Pronombres, Barra Evento y Casters.' } },
-            { name: 'Synced Match Drawer + ⏮ Prev / ⏭ Next', desc: { en: 'Visual match card picker (Stream / Open / Completed / All + Search) loading sets directly from Start.gg, Challonge, or Demo without touching visual styles. ⏮ Prev restores your previous set and score if you advanced by mistake.', es: 'Desplegable visual de tarjetas (Stream / Pendientes / Completados / Todos + Buscador) que carga sets de Start.gg, Challonge o Demo sin tocar tus estilos. ⏮ Anterior recupera el combate y marcador previos si avanzaste por error.' } },
+            { name: 'P1 / P2 Cockpit Fields', desc: { en: 'Sponsor/Tag, Name, Quick Player Picker, 💾 Save to DB, Country Flag (252) + Region/State (3,148) + 8 Pirate & Meme offline vector flags, Bracket [W]/[L], clean "Character" dropdown (synced to active Game/Pack), Costume/Variant, Seed #, Pronouns, inline @Handle, Profile Avatar upload, +1/-1 Score, plus 2v2 Partner fields on Doubles designs.', es: 'Tag/Sponsor, Nombre, Selector rápido, 💾 Guardar en BD, Bandera País (252) + Región (3.148) + 8 banderas pirata y meme offline, Bracket [W]/[L], selector limpio de "Personaje" (sincronizado con el Juego/Pack activo), Variante, Seed #, Pronombres, @Usuario inline, Foto de perfil, +1/-1 Puntos y campos de compañero en diseños 2v2.' } },
+            { name: '🎮 Quick Game / Pack Bar & 📦 Character Packs Tab', desc: { en: 'Right below the P1/P2 cockpit sits a 1-click Active Game / Pack bar (visible in both Simple & Full Mode) plus a full "📦 Character Packs" tab (189+ games, Custom Packs, offline download & P1/P2 quick-assign). Switching game syncs automatically across Scorebars, VS Splash, Results & Brackets!', es: 'Justo debajo de J1/J2 tienes una barra rápida de Juego Activo / Pack (visible en Modo Simple y Completo) más la pestaña "📦 Packs de Personajes" (+189 juegos, Custom Packs, descarga offline y asignación rápida J1/J2). Cambiar de juego sincroniza automáticamente Marcadores, VS, Resultados y Brackets.' } },
+            { name: 'Center Round & Visibility Toggles', desc: { en: 'Round label, Format (FT2/FT3/FT5/BO3/BO5), ⇄ Swap Sides, ↺ Reset Scores, Smash Stage picker, Flag Mode + shortcut to Flag ↔ Team Logo, and visibility checkboxes for Format, Match Point, Characters, Stocks, Variant, Seed, @Handle, Pronouns, Stage, Meta Strip, Event Bar, and Casters.', es: 'Ronda, Formato (FT2/FT3/FT5/BO3/BO5), ⇄ Intercambiar, ↺ Reset Marcador, Escenario Smash, Modo Banderas + acceso a Bandera ↔ Logo de Equipo, e interruptores de visibilidad para Formato, Match Point, Personajes, Vidas, Seed, @Usuario, Pronombres, Barra Evento y Casters.' } },
+            { name: 'Synced Match Drawer + ⏮ Prev / ⏭ Next', desc: { en: 'Visual match card picker (Stream / Open / Completed / All + Search) loading sets directly from Start.gg, Challonge, Parry.gg, or Demo without touching visual styles. ⏮ Prev restores your previous set and score if you advanced by mistake.', es: 'Desplegable visual de tarjetas (Stream / Pendientes / Completados / Todos + Buscador) que carga sets de Start.gg, Challonge, Parry.gg o Demo sin tocar tus estilos. ⏮ Anterior recupera el combate y marcador previos si avanzaste por error.' } },
             { name: 'Players Tab (Saved DB)', desc: { en: 'Lists every player saved via 💾 or bulk-imported from Tournaments. Click P1 or P2 on any row to auto-fill name, sponsor, flags, and character.', es: 'Lista todos los jugadores guardados con 💾 o importados desde Torneos. Pulsa J1 o J2 en cualquier fila para rellenar nombre, tag, banderas y personaje.' } }
           ],
           modifies: {
@@ -831,12 +840,12 @@
           shortTitle: { en: 'OBS & LAN Remote', es: 'OBS & LAN Remoto' },
           title: { en: 'OBS & Mobile / Tablet LAN Remote Control', es: 'OBS y Control Remoto en Red Local (Móvil / Tablet)' },
           what: {
-            en: 'Central dashboard containing all 5 OBS Browser Source URLs, the OBS Custom Dock URL, Keyboard Shortcuts, and an automatic offline QR code pointing to your PC’s local Wi-Fi/LAN IP address (port 8787).',
-            es: 'Panel central con las 5 URLs de fuentes OBS, la URL del Dock personalizado, los atajos de teclado y un código QR offline que apunta a la IP local Wi-Fi/LAN de tu PC (puerto 8787).'
+            en: 'Central dashboard containing all 5 OBS Browser Source URLs, the customizable OBS Live Dock (/dock.html) configurator, Keyboard Shortcuts, and an automatic offline QR code pointing to your PC’s local Wi-Fi/LAN IP address (port 8787).',
+            es: 'Panel central con las 5 URLs de fuentes OBS, el configurador del OBS Live Dock (/dock.html), atajos de teclado y un código QR offline que apunta a la IP local Wi-Fi/LAN de tu PC (puerto 8787).'
           },
           purpose: {
-            en: 'Lets a co-organizer, commentator, or bracket runner update scores, swap sides, or load the next set from a phone or tablet on the same Wi-Fi — without touching the stream PC.',
-            es: 'Permite que un co-organizador o comentarista actualice puntos, intercambie lados o cargue el siguiente set desde un móvil o tablet en el mismo Wi-Fi, sin tocar el PC del stream.'
+            en: 'Lets you tailor exactly what appears inside OBS Live Dock (Scores, Player Dropdown, @Handle, Country + Region Flags, Tournament Queue, Brackets Carousel live controls) and lets a co-TO run scores from a phone/tablet on local Wi-Fi without touching the stream PC.',
+            es: 'Te permite elegir exactamente qué módulos mostrar en el OBS Live Dock (Puntos, Desplegable de jugadores, @Usuario, Banderas País+Región, Cola de torneo y Carrusel de Brackets) y que un co-TO lleve el marcador desde móvil/tablet en tu red local.'
           },
           steps: {
             en: [
@@ -992,8 +1001,8 @@
             { name: '✨ Frame (Shared 1v1 & 2×2)', desc: { en: 'Outer Frame style (arcade teeth, cyber corners, double gold, neon tube, manga ink, etc.), thickness, inset, glow, plus 4-Side Stylized Edge Bands (Top/Bottom/Left/Right with dual P1/P2 color & scroll animation).', es: 'Marco exterior (arcade, esquinas cyber, doble oro, neón, manga, etc.), grosor, margen, brillo y Bandas Laterales estilizadas en los 4 lados con color dual J1/J2 y animación.' } },
             { name: '⚡ Divider & VS (1v1 Only)', desc: { en: 'Animated Center Divider Line (x-tape, chevron stream, hazard, energy beam, lightning, tilt, width, speed) + Center VS Badge/Emblem (winged, diamond, hex, comic burst, custom text, scale, rotation, glow).', es: 'Línea divisoria central animada (cinta X, chevrón, energía, rayo, inclinación, grosor, velocidad) + Insignia VS central (alada, escudo, hexágono, cómic, texto propio, escala, giro, brillo).' } },
             { name: '🏷️ Plates & Flags (1v1 Only)', desc: { en: 'Player Plate surface/colors/size/skew/alignment, internal element ordering (Score, Avatar, Flag positions), Flag-BG Studio (blend country/region flag inside plates), and Flag display modes.', es: 'Placas de jugador (superficie, colores, tamaño, inclinación, alineación), orden interno (Puntos, Avatar, Banderas), Estudio de Bandera de Fondo y modos de bandera.' } },
-            { name: '🧑 Characters (1v1 Only)', desc: { en: 'Player Profile Photo mode, Idle motion (Static/Breathe/Float), Shadow depth, 🔍 General Zoom (P1 + P2) with 150% default (50%–260%) + quick presets (100–200%), Direct Custom 1v1 Image upload & reusable Gallery for P1 and P2, plus individual P1/P2 Zoom, X/Y offset, and Flip.', es: 'Modo de Foto de Perfil, movimiento en reposo (Estático/Respirar/Flotar), profundidad de sombra, 🔍 Zoom General (J1 + J2) con base 150% (50%–260%) + presets rápidos, subida directa de Imagen Personalizada 1v1 y Galería reutilizable para J1 y J2, y Zoom/X/Y/Volteo individual.' } },
-            { name: '🏆 Header & FX (Header 1v1 · FX & Logo Shared)', desc: { en: 'Top Header Full Studio (shape, alignment, order, format badge, colors), Entry Animation & Speed, Ambient FX, and Event Logo position/scale/studio.', es: 'Estudio completo de Cabecera superior (forma, alineación, orden, formato, colores), Animación de entrada y velocidad, FX ambientales y posición/escala/estudio del Logo.' } },
+            { name: '🧑 Characters (1v1 Only)', desc: { en: '🌐 Both Characters (P1 + P2 Global) framing card (Zoom 50%–260% with 150% default + presets, Mirrored/Parallel Horizontal X, Vertical Y, Flip Both, Reset Framing), Player Profile Photo mode, Idle motion, Shadow depth, Direct Custom 1v1 Image upload & Gallery for P1/P2, plus individual P1/P2 adjustments.', es: 'Bloque global 🌐 Ambos Personajes (J1 + J2 Global) para ajustar a la vez Zoom 50%–260% (base 150% + presets), Horizontal X en espejo o paralelo, Vertical Y, Voltear Ambos y Reiniciar encuadre, más Foto de Perfil, movimiento en reposo, sombra, Imágenes Personalizadas 1v1 con Galería y ajustes individuales J1/J2.' } },
+            { name: '🏆 Header & FX (Header 1v1 · FX & Logo Shared)', desc: { en: 'Top Header Full Studio (shape, alignment, order, format badge, colors), Entry Animation & Speed, Ambient FX, and Event Logo Studio (defaults to Bottom Center so it stays clear of player plates).', es: 'Estudio completo de Cabecera superior (forma, alineación, orden, formato, colores), Animación de entrada y velocidad, FX ambientales y Event Logo Studio (por defecto en Abajo-Centro para no tapar placas).' } },
             { name: '📦 Packs & Custom Packs (240+ Games + Local)', desc: { en: 'Download official StreamHelperAssets packs offline, upload single Custom PNGs (override official renders or add extra fighters), Bulk Import entire folders of images with editable names, and create reusable local Custom Packs usable across VS Splash 1v1, Matchups 2×2, Results, and Scorebar.', es: 'Descarga packs oficiales de StreamHelperAssets offline, sube PNGs personalizados individuales (sobrescribiendo un luchador o añadiendo personajes extra), usa Importar Carpeta en lote con nombres editables y crea Custom Packs locales reutilizables en Pantalla VS 1v1, Matchups 2×2, Resultados y Marcador.' } }
           ],
           tips: {
@@ -1004,6 +1013,43 @@
             es: [
               'Las Imágenes Personalizadas 1v1 subidas en Personajes (J1 / J2) se guardan en data/assets/_vs_custom/ y se conservan al cambiar de diseño VS — pulsa ✕ en cualquier momento para volver al render del personaje.',
               'Los Custom Packs funcionan 100% sin internet en Pantalla VS, Matchups 2×2, Resultados y Marcador.'
+            ]
+          }
+        },
+        {
+          id: 'vs-career-history',
+          icon: '🏅',
+          shortTitle: { en: 'Career Results & Match History', es: 'Palmarés e Historial' },
+          title: { en: 'VS Splash 1v1 — Career Results (Palmarés) & Current Tournament Match History', es: 'VS Splash 1v1 — Palmarés Histórico e Historial de Combates (Start.gg)' },
+          badge: { en: 'START.GG PRO · OPTIONAL', es: 'START.GG PRO · OPCIONAL' },
+          what: {
+            en: 'Two independent optional modules inside VS Splash 1v1 (both OFF by default so the screen stays clean unless you enable them): 🏅 Career Results (historical tournament placements with Gold/Silver/Bronze badges and real event logos) and 📋 Current Tournament Match History (recent W/L sets, scores, opponents & bracket rounds).',
+            es: 'Dos módulos independientes opcionales para VS Splash 1v1 (ambos desactivados por defecto): 🏅 Palmarés Histórico (posiciones en torneos pasados con medallas Oro/Plata/Bronce y el logo real de cada evento) y 📋 Historial del Torneo Actual (últimos sets W/L, marcador, rival y ronda del bracket).'
+          },
+          purpose: {
+            en: 'Adds instant broadcast storytelling for Top 8 and featured matches by pulling verified Start.gg player profiles by real Player ID (with caching and manual linking fallback) while adapting cleanly to your active VS design.',
+            es: 'Aporta narrativa profesional en Top 8 y combates destacados extrayendo datos verificados de Start.gg por Player ID real (con caché y enlace manual si hace falta) y adaptándose al diseño VS activo.'
+          },
+          steps: {
+            en: [
+              'Open VS Splash → Style Studio → "🏅 Career & History" (available in 1v1 mode).',
+              'Toggle "🏅 Show Career Results" and/or "📋 Show Tournament Match History" independently.',
+              'Click "🔄 Sync Both Players" to fetch verified Start.gg results & event logos (or pick/link a player profile manually by Start.gg URL or Player ID, or add manual career entries).',
+              'Customize visible count, sorting (Best Placements vs Most Recent), colors, font, radius, or drag/reposition both panels freely along X and Y (Reset button restores the clean default position).'
+            ],
+            es: [
+              'Abre Pantalla VS → Style Studio → "🏅 Palmarés e Historial" (disponible en modo 1v1).',
+              'Activa por separado "🏅 Mostrar Palmarés" y/o "📋 Mostrar Historial del Torneo".',
+              'Pulsa "🔄 Sincronizar Ambos Jugadores" para obtener resultados y logos reales de Start.gg (o asocia un perfil manualmente con URL/ID de Start.gg o añade logros manuales).',
+              'Personaliza cuántos logros/sets ver, orden (Mejores vs Recientes), colores, fuente, radio o mueve libremente ambos bloques en horizontal y vertical (puedes volver a la posición original en 1 clic).'
+            ]
+          },
+          tips: {
+            en: [
+              'Incomplete sets are never shown as finished W/L results, and event logos are cached locally for zero CORS errors in OBS and PNG exports.'
+            ],
+            es: [
+              'Los combates incompletos nunca se muestran como victorias/derrotas cerradas, y los logos de cada evento se cachean localmente sin errores CORS en OBS ni al exportar PNG.'
             ]
           }
         },
@@ -1094,6 +1140,8 @@
           },
           controls: [
             { name: '🛡️ Draft vs ⚡ Live Toggle', desc: { en: 'Draft Mode (OBS Studio-style): preview views/cuts/pools locally without touching live OBS until you click "🚀 Send [View] to OBS" (or "↺ Live" to revert). Live Mode: every click updates OBS immediately.', es: 'Modo Borrador (estilo Modo Estudio de OBS): revisa vistas/cortes/pools en la preview sin tocar OBS hasta pulsar "🚀 Enviar a OBS" (o "↺ Volver a OBS"). Modo Directo: cada clic actualiza OBS al instante.' } },
+            { name: '● Auto 15s Real-Time Sync', desc: { en: 'Click the subtle "● Auto 15s / ○ Auto OFF" pill in the top sync bar to refresh finished match scores AND newly registered entrants automatically into live OBS every 15s with zero flicker and multi-tournament broadcast protection.', es: 'Pulsa la píldora "● Auto 15s / ○ Auto OFF" en la barra superior para actualizar solos en OBS los resultados recién aplicados y los nuevos inscritos cada 15s sin parpadeos y con protección multi-torneo.' } },
+            { name: '🎮 4-Way Game Sync & Badge', desc: { en: 'Pick a game in Brackets (or let Tournament Auto-Game Sync detect it) to keep the Brackets ticker badge and Scorebar/VS/Results character packs synced across all 4 overlays.', es: 'Elige el juego en Brackets (o deja que Auto-Game Sync lo detecte del torneo) para mantener sincronizada la insignia del ticker junto con los packs de Marcadores, VS y Resultados.' } },
             { name: '↻ Sync All Views', desc: { en: 'Refreshes ALL 4 views (Bracket + Pools + Standings + Entrants) in OBS at once from Sync Data (or Demo) without changing which view is active — ideal when using separate OBS scenes with ?mode=... URLs.', es: 'Refresca de golpe los datos de las 4 vistas en OBS (Bracket + Pools + Clasificación + Inscritos) sin cambiar la vista activa: ideal si tienes varias escenas en OBS con URLs ?mode=....' } },
             { name: 'TBD & Progressions', desc: { en: '"TBD" means the previous match has not finished yet. Qualifying brackets without a Grand Final (like Top 16 → Top 8) display exact progression badges (e.g. → TOP8 TEKKEN) instead of a fake Champion crown.', es: '"TBD" indica que el combate previo aún no ha terminado. Las fases clasificatorias sin Grand Final (como Top 16 → Top 8) muestran insignias reales de avance (ej. → TOP8 TEKKEN) en lugar de una corona falsa.' } }
           ],
@@ -1204,22 +1252,64 @@
           ]
         },
         {
+          id: 'bk-carousel',
+          icon: '🎬',
+          shortTitle: { en: 'Presentation Carousel', es: 'Carrusel Presentación' },
+          title: { en: 'Autonomous Brackets Presentation Mode / Carousel (Playlist)', es: 'Modo Presentación / Carrusel Autónomo de Brackets (Lista de Diapositivas)' },
+          badge: { en: 'INTERMISSION · AUTONOMOUS OBS', es: 'DESCANSOS · AUTÓNOMO EN OBS' },
+          diagram: 'bracketsCarouselDiagram',
+          what: {
+            en: 'An autonomous looping presentation playlist running directly inside /brackets (even when the Control Panel tab is closed!) that rotates smoothly through Entrants, Pools, Standings, and Bracket views during pre-shows and tournament intermissions.',
+            es: 'Una lista de presentación automática en bucle que corre directamente dentro de /brackets (¡incluso con el Panel cerrado!) rotando suavemente entre Inscritos, Grupos/Pools, Clasificación y Bracket durante previas y descansos.'
+          },
+          purpose: {
+            en: 'Keeps intermission scenes alive and informative with zero manual clicking, automatically skipping empty views and waiting for long GPU-scrolled lists to finish before advancing.',
+            es: 'Mantiene las escenas de descanso vivas e informativas sin estar cambiando a mano, saltando automáticamente vistas vacías y esperando a que terminen los scrolls largos antes de pasar a la siguiente diapositiva.'
+          },
+          steps: {
+            en: [
+              'In the Brackets workspace, expand the compact "🎬 Presentation Mode / Carousel" bar below the preview (available in both Simple and Full Mode).',
+              'Pick a 1-click preset (Pre-Show, Group Stage, or Finals Stage) OR build your own ordered playlist with "+ Add Slide", ↑/↓ reorder buttons, enable checkboxes, and per-slide duration (4–120s).',
+              'For Entrants & Standings slides, keep "Wait for auto-scroll end" checked so long rosters finish scrolling cleanly (with automatic safety timeout); if the list fits on screen, fixed duration applies.',
+              'For Pools slides, pick Pools Mode: Current Pool, All Pools (rotates pool by pool with its own Sec/Pool timing), or Selected Pools (toggle specific pool chips!).',
+              'Enable the playlist (respects Draft vs Live mode — apply to OBS when ready) and use live transport buttons (Play/Pause, Prev, Next, or ▶ Jump to slide) directly from the Panel OR from the compact OBS Live Dock (/dock.html)!'
+            ],
+            es: [
+              'En la pestaña Brackets, despliega la barra compacta "🎬 Modo Presentación / Carrusel" debajo de la preview (visible en Modo Simple y Completo).',
+              'Elige un preset en 1 clic (Previa, Fase de Grupos o Fase Final) O monta tu propia lista con "+ Añadir Diapositiva", botones ↑/↓ para reordenar, casillas de activar y duración por diapositiva (4–120s).',
+              'En diapositivas de Inscritos y Clasificación, deja marcado "Esperar fin de auto-scroll" para que listas largas terminen de bajar enteras (con tope de seguridad); si cabe sin scroll, usa la duración fija.',
+              'En diapositivas de Grupos/Pools, elige el modo: Pool Actual, Todas las Pools (rota grupo a grupo con sus propios segundos/pool) o Pools Seleccionadas (eligiendo los chips de cada grupo).',
+              'Activa el carrusel (respeta Borrador vs Directo) y controla Play/Pausa, Anterior, Siguiente o ▶ Saltar a una diapositiva en vivo tanto desde el Panel como desde el OBS Live Dock (/dock.html).'
+            ]
+          },
+          tips: {
+            en: [
+              '15-second background Auto-Sync refreshes live match results and new entrants seamlessly WITHOUT resetting the active slide timer or interrupting transitions.',
+              'If you have a dedicated OBS Browser Source pinned to /brackets?mode=entrants or ?mode=pools-groups, it respects ?mode= and ignores the carousel unless you explicitly add &carousel=1.'
+            ],
+            es: [
+              'El Auto-Sync cada 15s actualiza resultados e inscritos nuevos en vivo SIN reiniciar el temporizador de la diapositiva actual ni cortar transiciones.',
+              'Si tienes una escena de OBS fijada con ?mode=entrants o ?mode=pools-groups, respetará esa vista fija e ignorará el carrusel salvo que añadas &carousel=1.'
+            ]
+          }
+        },
+        {
           id: 'bk-style-studio',
           icon: '✨',
           shortTitle: { en: 'Brackets Style Studio', es: 'Brackets Style Studio' },
-          title: { en: 'Brackets Style Studio — Unified Visual Customization', es: 'Brackets Style Studio — Centro de Personalización Visual' },
+          title: { en: 'Brackets Style Studio — Unified Visual Customization (17 Designs)', es: 'Brackets Style Studio — Centro de Personalización Visual (17 Diseños)' },
           badge: { en: 'STYLE STUDIO', es: 'STYLE STUDIO' },
           what: {
             en: 'Groups every visual setting of Brackets inside one unified "✨ Style Studio" tab with 4 focused sub-categories (Colors & Surface, Fonts & Layout, Pattern & FX, Branding & Display), cleanly separated from the operational data editors (Top 8 Slots, Pools, Tree & Standings, Entrants Roster).',
             es: 'Agrupa toda la apariencia de Brackets dentro de la pestaña unificada "✨ Style Studio" en 4 subcategorías (Colores y Superficie, Fuentes y Geometría, Patrón y FX, Marca y Visibilidad), separándola limpiamente de los editores de datos.'
           },
           purpose: {
-            en: 'Lets you re-theme Brackets, Pools, Standings, and Entrants consistently across all 12 built-in designs (CPT, EVO, TWT, EWC, Glass, SF6, Smash, etc.) and save them into My Presets / Tournament Packs.',
-            es: 'Permite personalizar Brackets, Pools, Clasificación e Inscritos de forma coherente sobre los 12 diseños integrados (CPT, EVO, TWT, EWC, Glass, SF6, Smash, etc.) y guardarlos en Mis Presets o Packs.'
+            en: 'Lets you re-theme Brackets, Pools, Standings, and Entrants consistently across all 17 built-in designs (CPT, EVO, TWT, EWC, Glass, SF6, Smash, etc.) with calibrated broadcast readability (100% = previous 130%, slider 76%–180%) and Universal Long-Name Auto-Fit.',
+            es: 'Permite personalizar Brackets, Pools, Clasificación e Inscritos sobre los 17 diseños integrados con legibilidad calibrada (el 100% equivale al antiguo 130%, deslizador 76%–180%) y Auto-Fit universal para nombres largos.'
           },
           controls: [
             { name: '🎨 Colors & Surface', desc: { en: 'Background Mode (Theme / Custom / Transparent), Gradient colors, Enable Full Palette Override (Card BG, Card Border, Primary Text, Winner Highlight, Connector Wires, Accent).', es: 'Modo de Fondo (Tema / Personalizado / Transparente), colores de fondo y Paleta Completa (Fondo de tarjeta, Borde, Texto, Destacado Ganador, Cables conectores, Acento).' } },
-            { name: '🔤 Fonts & Layout', desc: { en: 'Display Font, Body Font, Global Font Scale (with custom PC fonts support), Header Style, Match Cell Cut, Connector Wire Style & Thickness, and Card Corner Radius.', es: 'Fuente Títulos, Fuente Cuerpo, Escala global (con soporte de fuentes locales del PC), Estilo Cabecera, Corte de Tarjeta, Estilo y Grosor de Cables conectores y Radio de esquina.' } },
+            { name: '🔤 Fonts & Layout', desc: { en: 'Display Font, Body Font, Calibrated Text Size Scale (76%–180% with crisp 100% broadcast default + Custom PC fonts), Header Style, Match Cell Cut, Connector Wire Style & Thickness, and Card Corner Radius.', es: 'Fuente Títulos, Fuente Cuerpo, Escala de Texto calibrada (76%–180% con 100% grande por defecto + fuentes locales del PC), Estilo Cabecera, Corte de Tarjeta, Estilo y Grosor de Cables conectores y Radio de esquina.' } },
             { name: '✨ Pattern & FX', desc: { en: 'Animated Backdrop Pattern (Theme / Symbols / Grid / Halftone / Diagonal / Hex / None), Direction, Speed, Opacity, Scale, and Entry Choreography.', es: 'Patrón de fondo animado (Tema / Símbolos / Rejilla / Trama / Diagonal / Hex / Ninguno), Dirección, Velocidad, Opacidad, Escala y Animación de entrada.' } },
             { name: '🏷️ Branding & Display', desc: { en: 'Title, Subtitle, Mode Badge, Footer Ticker, Event Logo Studio picker, Show/Hide toggles (Flags, ISO codes, Seeds, Sponsors, Logo, Ticker, GF Reset), and Pools Per Page.', es: 'Título, Subtítulo, Insignia de modo, Ticker inferior, acceso al Event Logo Studio, interruptores de visibilidad (Banderas, ISO, Seeds, Sponsors, Logo, Ticker, GF Reset) y Pools por página.' } }
           ]
@@ -1317,29 +1407,31 @@
           shortTitle: { en: 'Players & Standings Sync', es: 'Jugadores y Sincronización' },
           title: { en: 'Managing Players, Individual Cards & Start.gg / Challonge Standings', es: 'Gestión de Jugadores, Tarjetas Individuales y Standings de Start.gg / Challonge' },
           what: {
-            en: 'Allows both manual Top 8/Top 12 editing and 1-click import from Layer 1 synced standings (Start.gg / Challonge) or the live Scorebar match.',
-            es: 'Permite tanto editar a mano el Top 8/Top 12 como importar en 1 clic los standings sincronizados de Capa 1 (Start.gg / Challonge) o del combate activo del Scorebar.'
+            en: 'Allows manual Top 8 / Top 9 / Top 12 editing and 1-click import from Layer 1 synced standings (Start.gg / Challonge / Parry.gg) — including Multi-Character Teams (2v2 / 3v3 like KOF, DBFZ, UMvC3) per card and individual Country / Meme Flag Card Backgrounds.',
+            es: 'Permite editar a mano el Top 8 / Top 9 / Top 12 o importar en 1 clic standings de Capa 1 (Start.gg / Challonge / Parry.gg), incluyendo Equipos Multi-Personaje (2v2 / 3v3 tipo KOF, DBFZ, UMvC3) por tarjeta y Bandera Nacional o Meme como Fondo de cada tarjeta.'
           },
           steps: {
             en: [
               'For synced tournaments: click "✓ Apply Standings" (top bar) or "🔄 Sync Now" — badge displays PROVISIONAL during live play or FINAL when completed.',
-              'Toggle "Show Top 12 (9th × 4)" if you want to include the 4 players tied for 9th place.',
-              'Edit any player’s Sponsor, Name, Country/Region Flags, Character, @Handle, or upload a custom player photo.',
-              'Click the 🎯 button on any player row to expand their individual framing (Zoom, X, Y, Flip), Seed, Secondary Characters, and Individual Card Shape override!'
+              'Toggle "Show Top 12 (9th × 4)" if you want to include the 4 players tied for 9th place (full drag, zoom, flag bg & multi-character box support without clipping!).',
+              'Edit any player’s Sponsor, Name, Country/Region/Pirate-Meme Flags, Character, @Handle, or upload a custom player photo.',
+              'Click 🎯 on any player row to expand: (1) Multi-Character Team slots (add 2, 3+ independent fighters, upload custom PNGs, reorder, pick Mini-Box or Split layout — zero need to pre-merge PNGs!), (2) Country / Meme Flag Background for that card with independent opacity & on/off toggle, and (3) Individual framing (Zoom, X, Y, Flip) & Card Shape override!'
             ],
             es: [
               'En torneos sincronizados: pulsa "✓ Aplicar Clasificación" (barra superior) o "🔄 Sincronizar ahora" — la insignia indica PROVISIONAL en curso o FINAL al concluir.',
-              'Activa "Mostrar Top 12 (9º × 4)" si quieres incluir la fila extra de los cuatro 9º puestos.',
-              'Edita a mano Sponsor, Nombre, Banderas, Personaje, @Usuario o sube una foto de perfil.',
-              'Pulsa el botón 🎯 en cualquier fila para desplegar su encuadre individual (Zoom, X, Y, Volteo), Seed, Personajes secundarios y Forma individual de esa tarjeta.'
+              'Activa "Mostrar Top 12 (9º × 4)" para incluir los cuatro 9º puestos (con arrastre, zoom, fondo de bandera y recuadro multi-personaje sin recortes).',
+              'Edita a mano Sponsor, Nombre, Banderas (País, Región o Pirata/Meme), Personaje, @Usuario o sube una foto propia.',
+              'Pulsa 🎯 en cualquier fila para desplegar: (1) Equipo Multi-Personaje (añade 2, 3 o más personajes independientes sin montar PNGs aparte, sube PNGs propios, reordena y elige disposición en cajita o dividida), (2) Bandera de Fondo individual con opacidad e interruptor propio, y (3) Encuadre (Zoom, X, Y, Volteo) y Forma individual de esa tarjeta.'
             ]
           },
           tips: {
             en: [
-              'Applying Standings in Results NEVER overwrites your Brackets or Scorebar overlays — each workspace stays safely isolated.'
+              'Applying Standings in Results NEVER overwrites your Brackets or Scorebar overlays — each workspace stays safely isolated.',
+              'If Flag ↔ Team Logo alternation is ON, Results applies it cleanly to each card’s small flag badge while ALWAYS preserving your giant decorative Country/Meme Flag card background!'
             ],
             es: [
-              'Aplicar standings en Results NUNCA modifica ni sobrescribe tus overlays de Brackets ni de Scorebar: cada espacio de trabajo está aislado.'
+              'Aplicar standings en Results NUNCA modifica ni sobrescribe tus overlays de Brackets ni de Scorebar: cada espacio de trabajo está aislado.',
+              'Si activas la alternancia Bandera ↔ Logo de Equipo, Results la aplica solo a la pequeña insignia de bandera y NUNCA pisa tus fondos decorativos gigantes de bandera en las tarjetas.'
             ]
           }
         }
@@ -1353,11 +1445,11 @@
       id: 'tournaments',
       icon: '🏆',
       shortTitle: { en: 'Tournaments', es: 'Tournaments' },
-      badge: { en: 'TAB 5 · START.GG, CHALLONGE & TO WORKFLOW', es: 'PESTAÑA 5 · START.GG, CHALLONGE Y FLUJO TO' },
-      title: { en: 'Tournaments — Start.gg, Challonge, Sync Data & Live Workflow Guide', es: 'Tournaments — Guía de Start.gg, Challonge, Sync Data y Flujo en Directo' },
+      badge: { en: 'TAB 5 · START.GG, CHALLONGE, PARRY.GG & TO WORKFLOW', es: 'PESTAÑA 5 · START.GG, CHALLONGE, PARRY.GG Y FLUJO TO' },
+      title: { en: 'Tournaments — Start.gg, Challonge, Parry.gg, Sync Data & Live Workflow', es: 'Tournaments — Guía de Start.gg, Challonge, Parry.gg, Sync Data y Directo' },
       summary: {
-        en: 'Connect Start.gg, Challonge, or Offline Demo in 1 click, follow the 4-Step Tournament Organizer Workflow, understand Layer 1 Sync Data vs OBS Live safety, manage the Stream Queue with ⏮ Prev / ⏭ Next, track Seeding, and export Match History.',
-        es: 'Conecta Start.gg, Challonge o Demo Offline en 1 clic, sigue el Flujo Guiado de 4 Pasos para organizadores, comprende Capa 1 Sync Data vs OBS Live, gestiona la Cola de Stream con ⏮ Anterior / ⏭ Siguiente, controla Seeding e Historial.'
+        en: 'Connect Start.gg, Challonge, Parry.gg, or Offline Demo in 1 click, auto-sync the detected game across all 4 overlays, follow the 4-Step TO Workflow, understand Layer 1 Sync Data vs OBS Live safety, manage Stream Queue with ⏮ Prev / ⏭ Next, track Seeding, and export Match History.',
+        es: 'Conecta Start.gg, Challonge, Parry.gg o Demo Offline en 1 clic, sincroniza automáticamente el juego detectado en los 4 overlays, sigue el Flujo Guiado de 4 Pasos, comprende Capa 1 Sync Data vs OBS Live, gestiona la Cola de Stream con ⏮ Anterior / ⏭ Siguiente, controla Seeding e Historial.'
       },
       topics: [
         {
@@ -1391,12 +1483,14 @@
           },
           tips: {
             en: [
-              'The top sync bar displays the provider (START.GG / CHALLONGE / DEMO), last sync timestamp, entrants/sets/pools/standings counts, and detected capabilities (e.g. Top 8/16 · 8 Pools).',
-              'If a Start.gg/Challonge tournament has not started yet (UPCOMING) or has partial results, sync succeeds cleanly showing TBD slots and PROVISIONAL status.'
+              'The top sync bar displays the provider (START.GG / CHALLONGE / PARRY.GG / DEMO), last sync timestamp, entrants/sets/pools/standings counts, and detected capabilities (e.g. Top 8/16 · 8 Pools).',
+              'Auto-Game Sync (#chk-trn-autogame, ON by default) detects the tournament’s game automatically and syncs Character Packs & game badges across Scorebars, VS Splash, Results & Brackets while keeping all visual designs intact!',
+              'Enabling "Auto-Sync (15s)" keeps Layer 1 updated AND silently pushes fresh match results & newly registered entrants to live Brackets OBS when the same tournament is linked.'
             ],
             es: [
-              'La barra superior muestra el proveedor (START.GG / CHALLONGE / DEMO), hora de última sincronización, contadores de inscritos/sets/pools y capacidades detectadas (ej. Top 8/16 · 8 Pools).',
-              'Si un torneo aún no ha empezado o está en curso, la sincronización funciona igualmente mostrando ranuras TBD y estado PROVISIONAL.'
+              'La barra superior muestra el proveedor (START.GG / CHALLONGE / PARRY.GG / DEMO), hora de última sincronización, contadores de inscritos/sets/pools y capacidades detectadas.',
+              'Auto-Game Sync (activado por defecto) detecta automáticamente el juego del evento y sincroniza los Packs de Personajes y la insignia de juego en Marcadores, VS, Resultados y Brackets sin tocar tus diseños.',
+              'Activar "Auto-Sync (15s)" refresca Capa 1 y actualiza automáticamente resultados e inscritos nuevos en el overlay live de Brackets cuando corresponde al mismo torneo.'
             ]
           }
         },
@@ -1455,6 +1549,39 @@
               'Pega la URL o slug del torneo (incluyendo subdominio si pertenece a una organización) e introduce tu clave API de Challonge.',
               'Pulsa "🔌 Conectar e Importar": una sola llamada carga Sets, Brackets, Pools (si es torneo en dos fases), Clasificación e Inscritos.',
               'Pulsa "🚀 Cargar a OBS" para rellenar tus overlays conservando todos tus diseños.'
+            ]
+          }
+        },
+        {
+          id: 'trn-parrygg',
+          icon: '🟢',
+          shortTitle: { en: 'Parry.gg Setup', es: 'Conectar Parry.gg' },
+          title: { en: 'Parry.gg Integration (gRPC-Web · Full Layer 1 Unification)', es: 'Integración con Parry.gg (gRPC-Web · Unificación Completa Capa 1)' },
+          badge: { en: 'NEW · UNIFIED PROVIDER', es: 'NUEVO · PROVEEDOR UNIFICADO' },
+          what: {
+            en: 'Native gRPC-Web integration with Parry.gg fully unified with Start.gg and Challonge: fetches events, deduplicated seeds/entrants, pools, Top 8/16/32 brackets, standings, sets, and official CDN logos/avatars (parrygg.b-cdn.net) into Layer 1.',
+            es: 'Integración nativa por gRPC-Web con Parry.gg totalmente unificada al nivel de Start.gg y Challonge: obtiene eventos, inscritos/seeds sin duplicar, pools, brackets Top 8/16/32, standings, sets y logos/avatares oficiales (parrygg.b-cdn.net) en Capa 1.'
+          },
+          steps: {
+            en: [
+              'Generate a free API key from your Parry.gg account settings (click the "GET FREE TOKEN ↗" link inside the Parry.gg tab).',
+              'Switch the provider tab to "🟢 Parry.gg", paste either a public tournament URL (e.g. https://parry.gg/your-tournament) OR an admin URL containing /_manage/... and enter your API key.',
+              'Click "🔌 Connect & Import" — works cleanly even on newly created / unstarted (CREATED) test tournaments before pressing Start Tournament.',
+              'Click "🚀 Load Into Overlays" to populate Scorebar, VS Splash, Brackets (all 4 views with zero DEMO fallback!), and Results while keeping 100% of your visual styles.'
+            ],
+            es: [
+              'Genera una clave API gratuita en los ajustes de tu cuenta de Parry.gg (tienes el enlace directo "OBTENER TOKEN GRATIS ↗" en la pestaña Parry.gg).',
+              'Cambia el proveedor a "🟢 Parry.gg", pega tanto una URL pública (ej. https://parry.gg/tu-torneo) como una URL de administración con /_manage/... e introduce tu clave API.',
+              'Pulsa "🔌 Conectar e Importar": funciona incluso con torneos recién creados sin iniciar (CREATED) para que puedas preparar y revisar brackets antes de empezar el evento.',
+              'Pulsa "🚀 Cargar a OBS" para rellenar Marcador, Pantalla VS, Brackets (las 4 vistas reales sin caer en DEMO) y Resultados conservando todos tus diseños.'
+            ]
+          },
+          tips: {
+            en: [
+              'Your Parry.gg API key stays 100% local (RAM-only by default, or saved locally in data/integrations.json if "Save Token on PC" is checked — never uploaded anywhere).'
+            ],
+            es: [
+              'Tu clave API de Parry.gg es 100% local (en memoria por defecto o en data/integrations.json si marcas "Guardar Token en PC": nunca se envía a terceros).'
             ]
           }
         },

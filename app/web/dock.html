@@ -142,7 +142,7 @@
     border: 1px solid var(--border);
     color: var(--txt);
     cursor: pointer;
-    max-width: 108px;
+    max-width: 146px;
     outline: none;
   }
   .lang-mini:hover, .lang-mini:focus {
@@ -495,6 +495,77 @@
     gap: 2px;
   }
   .scene-btn small { font-size: 9.5px; opacity: 0.8; font-weight: 800; }
+
+  /* Brackets Carousel Quick Controls Block */
+  .carousel-badge {
+    font-size: 9.5px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+    border: 1px solid transparent;
+  }
+  .carousel-badge.is-off {
+    background: rgba(100, 116, 139, 0.22);
+    border-color: rgba(148, 163, 184, 0.35);
+    color: #cbd5e1;
+  }
+  .carousel-badge.is-live {
+    background: rgba(22, 163, 74, 0.24);
+    border-color: rgba(74, 222, 128, 0.6);
+    color: #86efac;
+  }
+  .carousel-badge.is-paused {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: rgba(251, 191, 36, 0.6);
+    color: #fde68a;
+  }
+  .carousel-now {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: #0b101e;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    min-height: 29px;
+  }
+  .carousel-view-lbl {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .carousel-meta-lbl {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #7dd3fc;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .carousel-btns {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 5px;
+  }
+  .carousel-btns button {
+    padding: 7px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .btn-car-play.is-playing {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
+  }
+  .btn-car-play.is-paused {
+    background: rgba(22, 163, 74, 0.24);
+    border-color: rgba(74, 222, 128, 0.65);
+    color: #bbf7d0;
+  }
 
   /* Live Tournament Queue Card */
   .queue-hdr-right {
@@ -977,7 +1048,7 @@
         <button type="button" class="chip-btn" data-rd="WINNERS FINALS">WF</button>
         <button type="button" class="chip-btn" data-rd="LOSERS FINALS">LF</button>
         <button type="button" class="chip-btn" data-rd="GRAND FINALS">GF</button>
-        <button type="button" class="chip-btn" data-rd="GRAND FINALS RESET">Reset</button>
+        <button type="button" class="chip-btn" data-rd="GRAND FINALS RESET" data-no-i18n>Reset</button>
       </div>
     </section>
 
@@ -1015,6 +1086,23 @@
         <button type="button" class="scene-btn" id="btn-sc-vs"><span>⚔️ VS</span><small id="lbl-sc-vs">ON</small></button>
         <button type="button" class="scene-btn" id="btn-sc-bk"><span>🌿 Brackets</span><small id="lbl-sc-bk">ON</small></button>
         <button type="button" class="scene-btn" id="btn-sc-res"><span>🏅 Top 8</span><small id="lbl-sc-res">ON</small></button>
+      </div>
+    </section>
+
+    <!-- BRACKETS CAROUSEL QUICK CONTROLS -->
+    <section class="dock-sec hidden" id="sec-carousel">
+      <div class="dock-sec-title">
+        <span>🎞️ Brackets Carousel</span>
+        <span class="carousel-badge is-off" id="carousel-status-badge">OFF</span>
+      </div>
+      <div class="carousel-now" id="carousel-now-box">
+        <span class="carousel-view-lbl" id="carousel-now-view">Carousel OFF</span>
+        <span class="carousel-meta-lbl" id="carousel-now-meta" data-no-i18n></span>
+      </div>
+      <div class="carousel-btns">
+        <button type="button" id="btn-car-prev" title="Previous slide">⏮ Prev</button>
+        <button type="button" id="btn-car-toggle" class="btn-car-play" title="Play or pause slide rotation">▶ Play</button>
+        <button type="button" id="btn-car-next" title="Next slide">⏭ Next</button>
       </div>
     </section>
   </div>
@@ -1078,6 +1166,10 @@
 <script src="js/core/flags.js"></script>
 <script src="js/panel/i18n.js"></script>
 <script src="js/panel/locales/ja.js"></script>
+<script src="js/panel/locales/de.js"></script>
+<script src="js/panel/locales/fr.js"></script>
+<script src="js/panel/locales/it.js"></script>
+<script src="js/panel/locales/pt.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1097,6 +1189,7 @@
       showObsActions: false,
       showQueue: false,
       showScenes: false,
+      showCarousel: false,
       safeReset: true
     },
     operator: {
@@ -1110,6 +1203,7 @@
       showObsActions: true,
       showQueue: true,
       showScenes: false,
+      showCarousel: false,
       safeReset: true
     },
     'full-dock': {
@@ -1123,12 +1217,13 @@
       showObsActions: true,
       showQueue: true,
       showScenes: true,
+      showCarousel: true,
       safeReset: true
     }
   };
 
   // Detect whether URL query params explicitly pin this dock's configuration
-  const qsKeys = ['preset', 'scores', 'swap', 'names', 'handles', 'flags', 'round', 'obs', 'queue', 'scenes', 'safeReset'];
+  const qsKeys = ['preset', 'scores', 'swap', 'names', 'handles', 'flags', 'round', 'obs', 'queue', 'scenes', 'carousel', 'safeReset'];
   const isPinnedByUrl = qsKeys.some(k => qs.has(k));
   const parseBoolParam = (key, fallback) => {
     if (!qs.has(key)) return fallback;
@@ -1137,6 +1232,7 @@
   };
 
   let state = null;
+  let carouselStatus = null;
   let trnSync = null;
   let trnActive = { activeProvider: null, demoData: null };
   let playersDb = [];
@@ -1200,6 +1296,7 @@
       showObsActions: parseBoolParam('obs', seeded.showObsActions),
       showQueue: parseBoolParam('queue', seeded.showQueue),
       showScenes: parseBoolParam('scenes', seeded.showScenes),
+      showCarousel: parseBoolParam('carousel', seeded.showCarousel),
       safeReset: parseBoolParam('safeReset', seeded.safeReset)
     };
   }
@@ -1347,16 +1444,26 @@
     return flagIndexCache;
   }
 
-  function renderFlagSlotBtn(btn, code, isRegion) {
+  function renderFlagSlotBtn(btn, code, isRegion, sponsorTag = '') {
     if (!btn) return;
     const c = String(code || '').trim().toUpperCase();
     const html = getFlagVisualHtml(c);
     const entry = getFlagEntry(c);
     if (c && html) {
       const shortCode = isRegion && c.includes('-') ? c.split('-').slice(1).join('-') : c;
-      btn.innerHTML = `<span class="f-svg">${html}</span><span class="f-code">${escHtml(shortCode)}</span>`;
-      btn.title = `${entry?.name || c} (${c})`;
+      const FS = window.FGC_FLAG_SPONSOR;
+      const logoEntry = (!isRegion && sponsorTag && FS?.isEnabled?.(state)) ? FS.resolveLogo(sponsorTag) : null;
+      const sig = `${c}|${isRegion ? 'r' : 'c'}|${logoEntry ? `${logoEntry.url}|${state?.style?.flagSponsorTransition || 'fade'}` : ''}`;
+      if (btn.dataset.flagSig !== sig) {
+        btn.dataset.flagSig = sig;
+        const svgInner = logoEntry ? FS.wrapFlagHtml(html, sponsorTag, state) : html;
+        btn.innerHTML = `<span class="f-svg">${svgInner}</span><span class="f-code" data-no-i18n>${escHtml(shortCode)}</span>`;
+      }
+      btn.title = logoEntry
+        ? `${entry?.name || c} (${c}) ↔ ${logoEntry.displayTag || logoEntry.tag}`
+        : `${entry?.name || c} (${c})`;
     } else {
+      delete btn.dataset.flagSig;
       btn.innerHTML = isRegion ? '🗺️' : '🌍';
       btn.title = isRegion ? tr('Pick Region Flag') : tr('Pick Country / Meme Flag');
     }
@@ -1965,13 +2072,14 @@
     setIfNotFocused($('inp-p2-handle'), p2.handle || '');
 
     // Dual Flags (Country + Region)
+    window.FGC_FLAG_SPONSOR?.syncFromState(state);
     $('flags-wrap-p1').classList.toggle('hidden', !cfg.showFlags);
     $('flags-wrap-p2').classList.toggle('hidden', !cfg.showFlags);
     if (cfg.showFlags) {
-      renderFlagSlotBtn($('btn-flag-p1'), p1.flag, false);
-      renderFlagSlotBtn($('btn-region-p1'), p1.region, true);
-      renderFlagSlotBtn($('btn-flag-p2'), p2.flag, false);
-      renderFlagSlotBtn($('btn-region-p2'), p2.region, true);
+      renderFlagSlotBtn($('btn-flag-p1'), p1.flag, false, p1.sponsor || '');
+      renderFlagSlotBtn($('btn-region-p1'), p1.region, true, '');
+      renderFlagSlotBtn($('btn-flag-p2'), p2.flag, false, p2.sponsor || '');
+      renderFlagSlotBtn($('btn-region-p2'), p2.region, true, '');
     }
 
     // Scores
@@ -2018,10 +2126,101 @@
     $('btn-sc-res').className = `scene-btn ${resOn ? 'btn-vis-on' : 'btn-vis-off'}`;
     $('lbl-sc-res').textContent = resOn ? 'ON' : 'OFF';
 
+    // Brackets Carousel Quick Controls
+    $('sec-carousel')?.classList.toggle('hidden', !cfg.showCarousel);
+    if (cfg.showCarousel) renderCarouselSection();
+
     // Collapse empty right column so narrow/wide layout stays balanced
-    const rightVisible = cfg.showRound || cfg.showObsActions || cfg.showQueue || cfg.showScenes;
+    const rightVisible = cfg.showRound || cfg.showObsActions || cfg.showQueue || cfg.showScenes || cfg.showCarousel;
     $('col-right').classList.toggle('hidden', !rightVisible);
     document.querySelector('.dock-main').style.gridTemplateColumns = rightVisible ? '' : '1fr';
+  }
+
+  const CAROUSEL_VIEW_LABELS = {
+    entrants: 'Entrants',
+    pools: 'Pools',
+    standings: 'Standings',
+    bracket: 'Bracket',
+    'top8-de': 'Bracket',
+    'pools-groups': 'Pools',
+    'pool-tree': 'Pools',
+    'top16-table': 'Standings'
+  };
+
+  function renderCarouselSection() {
+    const car = state?.bracketsCarousel || {};
+    const enabled = Boolean(car.enabled);
+    const paused = Boolean(car.paused);
+    const badge = $('carousel-status-badge');
+    const viewEl = $('carousel-now-view');
+    const metaEl = $('carousel-now-meta');
+    const toggleBtn = $('btn-car-toggle');
+    const prevBtn = $('btn-car-prev');
+    const nextBtn = $('btn-car-next');
+
+    if (badge) {
+      badge.className = `carousel-badge ${!enabled ? 'is-off' : (paused ? 'is-paused' : 'is-live')}`;
+      badge.textContent = tr(!enabled ? 'OFF' : (paused ? '⏸ PAUSED' : '● LIVE'));
+    }
+
+    const rt = (enabled && carouselStatus && carouselStatus.active) ? carouselStatus : null;
+    if (viewEl) {
+      if (!enabled) {
+        viewEl.textContent = tr('Carousel OFF');
+      } else if (carouselStatus?.fallbackEmpty) {
+        viewEl.textContent = tr('No Data');
+      } else if (rt && CAROUSEL_VIEW_LABELS[rt.view]) {
+        viewEl.textContent = tr(CAROUSEL_VIEW_LABELS[rt.view]);
+      } else {
+        const fbMode = state?.brackets?.mode || 'top8-de';
+        viewEl.textContent = tr(CAROUSEL_VIEW_LABELS[fbMode] || 'Bracket');
+      }
+    }
+    if (metaEl) {
+      if (rt && rt.view === 'pools' && rt.poolName) {
+        metaEl.textContent = rt.totalPools > 1
+          ? `${rt.poolName} (${rt.poolIndex + 1}/${rt.totalPools})`
+          : rt.poolName;
+      } else if (rt && rt.totalSlides > 0) {
+        metaEl.textContent = `${rt.slideIndex + 1}/${rt.totalSlides}`;
+      } else {
+        metaEl.textContent = '';
+      }
+    }
+
+    if (toggleBtn) {
+      const isPlaying = enabled && !paused;
+      toggleBtn.textContent = tr(isPlaying ? '⏸ Pause' : '▶ Play');
+      toggleBtn.className = `btn-car-play ${isPlaying ? 'is-playing' : 'is-paused'}`;
+    }
+    if (prevBtn) prevBtn.disabled = !enabled;
+    if (nextBtn) nextBtn.disabled = !enabled;
+  }
+
+  async function sendCarouselControl(action) {
+    try {
+      const res = await fetch('/api/brackets/carousel/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.bracketsCarousel && state) {
+          state.bracketsCarousel = data.bracketsCarousel;
+          renderCarouselSection();
+        }
+        if (action === 'toggle') {
+          showToast(data?.bracketsCarousel?.paused ? '⏸ Carousel paused on current slide' : '▶ Carousel playback resumed');
+        } else if (action === 'next') {
+          showToast('⏭ Next slide');
+        } else if (action === 'prev') {
+          showToast('⏮ Previous slide');
+        }
+      }
+    } catch {
+      showToast('⚠️ Server offline');
+    }
   }
 
   function changeScore(side, delta) {
@@ -2232,6 +2431,10 @@
   $('btn-sc-bk').addEventListener('click', () => commitPatch({ brackets: { visible: state?.brackets?.visible === false } }, true));
   $('btn-sc-res').addEventListener('click', () => commitPatch({ results: { visible: state?.results?.visible === false } }, true));
 
+  $('btn-car-toggle')?.addEventListener('click', () => sendCarouselControl('toggle'));
+  $('btn-car-prev')?.addEventListener('click', () => sendCarouselControl('prev'));
+  $('btn-car-next')?.addEventListener('click', () => sendCarouselControl('next'));
+
   // Tournament Queue controls
   $('btn-queue-refresh').addEventListener('click', refreshTournamentQueue);
   $('sel-queue-set').addEventListener('change', (e) => {
@@ -2292,16 +2495,21 @@
     });
 
     try {
-      const [stRes, trnRes, plRes] = await Promise.all([
+      const [stRes, trnRes, plRes, carRes] = await Promise.all([
         fetch('/api/state', { cache: 'no-store' }),
         fetch('/api/tournament/sync', { cache: 'no-store' }).catch(() => null),
-        fetch('/api/players', { cache: 'no-store' }).catch(() => null)
+        fetch('/api/players', { cache: 'no-store' }).catch(() => null),
+        fetch('/api/brackets/carousel/status', { cache: 'no-store' }).catch(() => null)
       ]);
       if (stRes.ok) state = await stRes.json();
       if (trnRes && trnRes.ok) trnSync = await trnRes.json();
       if (plRes && plRes.ok) {
         const list = await plRes.json();
         if (Array.isArray(list)) playersDb = list;
+      }
+      if (carRes && carRes.ok) {
+        const cd = await carRes.json();
+        if (cd?.status) carouselStatus = cd.status;
       }
       $('conn-dot').className = 'conn-dot ok';
       render();
@@ -2314,6 +2522,13 @@
     es.onerror = () => { $('conn-dot').className = 'conn-dot err'; };
     es.addEventListener('state', (ev) => {
       try { state = JSON.parse(ev.data); render(); } catch {}
+    });
+    es.addEventListener('branding', (ev) => {
+      try { window.FGC_FLAG_SPONSOR?.applyTeamLogosData(JSON.parse(ev.data)); render(); } catch {}
+    });
+    window.FGC_FLAG_SPONSOR?.onCatalogChange?.(() => { if (state) render(); });
+    es.addEventListener('brackets-carousel-status', (ev) => {
+      try { carouselStatus = JSON.parse(ev.data); renderCarouselSection(); } catch {}
     });
     // Real-time Start.gg / Challonge / Parry.gg sync events (exact event name from server.mjs!)
     es.addEventListener('tournament', (ev) => {

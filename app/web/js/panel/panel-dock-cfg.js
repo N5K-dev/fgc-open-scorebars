@@ -25,6 +25,7 @@
       showObsActions: false,
       showQueue: false,
       showScenes: false,
+      showCarousel: false,
       safeReset: true
     },
     operator: {
@@ -38,6 +39,7 @@
       showObsActions: true,
       showQueue: true,
       showScenes: false,
+      showCarousel: false,
       safeReset: true
     },
     'full-dock': {
@@ -51,6 +53,7 @@
       showObsActions: true,
       showQueue: true,
       showScenes: true,
+      showCarousel: true,
       safeReset: true
     }
   };
@@ -65,6 +68,7 @@
     ['chk-dock-obs', 'showObsActions', 'obs'],
     ['chk-dock-queue', 'showQueue', 'queue'],
     ['chk-dock-scenes', 'showScenes', 'scenes'],
+    ['chk-dock-carousel', 'showCarousel', 'carousel'],
     ['chk-dock-safereset', 'safeReset', 'safeReset']
   ];
 

@@ -61,11 +61,14 @@
     return s;
   }
 
-  function buildFlagHtml(code, flagsMap, cls) {
+  function buildFlagHtml(code, flagsMap, cls, sponsorTag = '') {
     const c = String(code || '').toUpperCase().trim();
     const entry = c && flagsMap ? flagsMap[c] : null;
     if (!entry || !entry.svg) return '';
-    return `<span class="${cls}" title="${esc(entry.name || c)}">${entry.svg}</span>`;
+    const inner = (sponsorTag && global.FGC_FLAG_SPONSOR?.isEnabled?.())
+      ? global.FGC_FLAG_SPONSOR.wrapFlagHtml(entry.svg, sponsorTag)
+      : entry.svg;
+    return `<span class="${cls}" title="${esc(entry.name || c)}">${inner}</span>`;
   }
 
   function buildTeamEmblemsHtml(team, flagsMap, resolveMediaSrc) {
@@ -136,7 +139,7 @@
       const fCode = (team.type === 'regional' && (player.region || team.region))
         ? (player.region || team.region)
         : (player.flag || team.flag);
-      flagHtml = buildFlagHtml(fCode, flagsMap, 'tbvs-p-flag');
+      flagHtml = buildFlagHtml(fCode, flagsMap, 'tbvs-p-flag', player.sponsor || '');
     }
 
     const wlText = (Number(player.wins || 0) > 0 || Number(player.losses || 0) > 0)
@@ -672,8 +675,8 @@
       const flagsMap = deps.FLAGS_MAP || {};
       const fCodeA = (tb.teamA.type === 'regional' && (pA.region || tb.teamA.region)) ? (pA.region || tb.teamA.region) : (pA.flag || tb.teamA.flag);
       const fCodeB = (tb.teamB.type === 'regional' && (pB.region || tb.teamB.region)) ? (pB.region || tb.teamB.region) : (pB.flag || tb.teamB.flag);
-      const flagA = tbStyle.vsShowFlags !== false ? buildFlagHtml(fCodeA, flagsMap, 'tbvs-p-flag') : '';
-      const flagB = tbStyle.vsShowFlags !== false ? buildFlagHtml(fCodeB, flagsMap, 'tbvs-p-flag') : '';
+      const flagA = tbStyle.vsShowFlags !== false ? buildFlagHtml(fCodeA, flagsMap, 'tbvs-p-flag', pA.sponsor || '') : '';
+      const flagB = tbStyle.vsShowFlags !== false ? buildFlagHtml(fCodeB, flagsMap, 'tbvs-p-flag', pB.sponsor || '') : '';
       const plateBgFlagA = (tbStyle.amPlateFlagBg && tbStyle.amPlateFlagBg !== 'off') ? buildFlagHtml(fCodeA, flagsMap, 'tbvs-am-plate-fbg-svg') : '';
       const plateBgFlagB = (tbStyle.amPlateFlagBg && tbStyle.amPlateFlagBg !== 'off') ? buildFlagHtml(fCodeB, flagsMap, 'tbvs-am-plate-fbg-svg') : '';
 

@@ -720,4 +720,364 @@ const ISO3_OVERRIDES = {
   if (IS_HTTP_ORIGIN) {
     loadWorldCatalog(false);
   }
+
+  /* =========================================================================
+     UNIFIED FLAG <-> TEAM / SPONSOR LOGO ALTERNATION ENGINE (window.FGC_FLAG_SPONSOR)
+     - Single wall-clock synchronized phase across P1/P2 & all open OBS overlays
+     - Smart tag normalization ([UYU], UYU |, multi-sponsor tokens, no 1-char false positives)
+     - Silent fallback to normal flag on missing, 404, or corrupt images (zero layout shift)
+     - Deterministic flag lock in ?export=1 / export-mode for crisp 1:1 PNG captures
+     ========================================================================= */
+  const IS_EXPORT_URL = typeof location !== 'undefined' && /[?&]export=1\b/i.test(location.search || '');
+
+  if (typeof document !== 'undefined' && !document.getElementById('fgc-flag-sponsor-css')) {
+    const fsCss = document.createElement('style');
+    fsCss.id = 'fgc-flag-sponsor-css';
+    fsCss.textContent = [
+      '.fgc-flag-alt{position:relative!important;display:inline-flex!important;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden;border-radius:inherit;}',
+      '.fgc-flag-alt-layer{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transition:opacity 420ms cubic-bezier(0.22,1,0.36,1);will-change:opacity;pointer-events:none;}',
+      '.fgc-flag-alt.is-instant .fgc-flag-alt-layer{transition:none!important;}',
+      '.fgc-flag-alt-flag{opacity:1;}',
+      '.fgc-flag-alt-flag>svg,.fgc-flag-alt-flag>.fgc-flag-img{width:100%!important;height:100%!important;display:block!important;}',
+      '.fgc-flag-alt-logo{opacity:0;padding:var(--fs-logo-pad,4%);box-sizing:border-box;overflow:hidden;}',
+      '.fgc-flag-alt-logo img{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:var(--fs-logo-fit,contain)!important;display:block!important;transform-origin:center center;transform:scale(var(--fs-logo-zoom,1));filter:drop-shadow(0 1px 2px rgba(0,0,0,0.55));}',
+      '#scorebar-root .fgc-flag-alt-logo img,#smash-root .fgc-flag-alt-logo img,#custom-overlay-root .fgc-flag-alt-logo img,.ff-live-card .fgc-flag-alt-logo img,#vs-stage .fgc-flag-alt-logo img{transform:translate(var(--fs-logo-x,0%),var(--fs-logo-y,0%)) rotate(var(--fs-logo-angle,0deg)) scale(var(--fs-logo-zoom,1));}',
+      '#scorebar-root .sb-wing.p2 .fgc-flag-alt-logo img,#smash-root .sm-wing.p2 .fgc-flag-alt-logo img,.ff-wing.p2 .fgc-flag-alt-logo img,#vs-stage #p2-flags .fgc-flag-alt-logo img,[data-side="p2"] .fgc-flag-alt-logo img,[data-co-id*="p2" i] .fgc-flag-alt-logo img,#p2-flag .fgc-flag-alt-logo img,#sm-p2-flag .fgc-flag-alt-logo img,#sm-p2-in-flag .fgc-flag-alt-logo img,#sm-p2-rflag .fgc-flag-alt-logo img{transform:translate(calc(var(--fs-logo-x,0%) * -1),var(--fs-logo-y,0%)) rotate(calc(var(--fs-logo-angle,0deg) * -1)) scale(var(--fs-logo-zoom,1));}',
+      'html[data-fgc-flag-phase="logo"] .fgc-flag-alt.is-alt-ready .fgc-flag-alt-flag{opacity:0;}',
+      'html[data-fgc-flag-phase="logo"] .fgc-flag-alt.is-alt-ready .fgc-flag-alt-logo{opacity:1;}',
+      'html.fgc-export-mode .fgc-flag-alt-layer,body.export-mode .fgc-flag-alt-layer{transition:none!important;}',
+      'html.fgc-export-mode .fgc-flag-alt .fgc-flag-alt-flag,body.export-mode .fgc-flag-alt .fgc-flag-alt-flag{opacity:1!important;}',
+      'html.fgc-export-mode .fgc-flag-alt .fgc-flag-alt-logo,body.export-mode .fgc-flag-alt .fgc-flag-alt-logo{opacity:0!important;}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(fsCss);
+  }
+
+  let teamLogosMap = Object.create(null);
+  let teamLogosList = [];
+  let teamLogosVersion = -1;
+  let teamLogosLimits = null;
+  let teamLogosLoaded = false;
+  let teamLogosFetchPromise = null;
+  const loadedLogoUrls = new Set();
+  const brokenLogoUrls = new Set();
+  const sponsorChangeListeners = new Set();
+
+  let currentSponsorCfg = {
+    enabled: false,
+    intervalSec: 5,
+    transition: 'fade',
+    fit: 'contain',
+    zoom: 100,
+    shiftX: 0,
+    shiftY: 0,
+    angle: 0,
+    pad: 4
+  };
+  let phaseTimer = null;
+  let previewHoldUntil = 0;
+
+  function isEmbeddedPreviewFrame() {
+    try {
+      return typeof window !== 'undefined' && window.self !== window.top;
+    } catch {
+      return false;
+    }
+  }
+
+  function isExportLocked() {
+    if (IS_EXPORT_URL) return true;
+    if (typeof document === 'undefined') return false;
+    return document.documentElement.classList.contains('fgc-export-mode') ||
+      Boolean(document.body && document.body.classList.contains('export-mode'));
+  }
+
+  function stripSponsorAffixes(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/^[\[\(\{<«"'`.\-_|\/\\\s]+|[\]\)\}>»"'`.\-_|\/\\\s]+$/g, '')
+      .trim();
+  }
+
+  function extractSponsorCandidates(rawSponsor) {
+    const raw = String(rawSponsor || '').trim();
+    if (!raw) return [];
+    const seen = new Set();
+    const out = [];
+    const pushCand = (piece) => {
+      const cleaned = stripSponsorAffixes(piece);
+      if (!cleaned) return;
+      const compact = cleaned.replace(/[^a-z0-9]+/g, '');
+      const slug = cleaned.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      // Reject 1-character keys to avoid false positives (e.g. "A | Player" or "X")
+      if (compact.length >= 2 && !seen.has(compact)) {
+        seen.add(compact);
+        out.push(compact);
+      }
+      if (slug.length >= 2 && slug !== compact && !seen.has(slug)) {
+        seen.add(slug);
+        out.push(slug);
+      }
+    };
+
+    // 1. Multi-sponsor segments split by common delimiters (|, /, \, ·, •, &, +, ,, ;)
+    const segs = raw.split(/[|\/\\·•&+,;—–]+/).map(s => s.trim()).filter(Boolean);
+    if (segs.length > 1) {
+      for (const s of segs) {
+        pushCand(s);
+        const segWords = s.split(/[\s\[\]\(\)\{\}<>«»"']+/).filter(Boolean);
+        if (segWords.length > 1) {
+          for (const w of segWords) pushCand(w);
+        }
+      }
+      return out;
+    }
+
+    // 2. Single sponsor tag (e.g. "Red Bull" -> "redbull" / "red_bull", "[UYU]" -> "uyu")
+    pushCand(segs[0] || raw);
+    const words = (segs[0] || raw).split(/[\s\[\]\(\)\{\}<>«»"']+/).filter(Boolean);
+    if (words.length > 1) {
+      for (const w of words) pushCand(w);
+    }
+    return out;
+  }
+
+  function resolveLogo(rawSponsor) {
+    const cands = extractSponsorCandidates(rawSponsor);
+    if (!cands.length) return null;
+    for (const key of cands) {
+      const entry = teamLogosMap[key];
+      if (entry && entry.url && !brokenLogoUrls.has(entry.url)) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  let brandingBc = null;
+  try {
+    if (typeof BroadcastChannel === 'function') {
+      brandingBc = new BroadcastChannel('fgc_flag_sponsor_v1');
+      brandingBc.onmessage = (ev) => {
+        if (ev.data?.type === 'branding' && ev.data.payload) {
+          applyTeamLogosData(ev.data.payload, false);
+        }
+      };
+    }
+  } catch {}
+
+  function applyTeamLogosData(data, relay = false) {
+    if (!data || typeof data !== 'object') return;
+    const prevVer = teamLogosVersion;
+    const nextMap = Object.create(null);
+    const rawMap = data.map && typeof data.map === 'object' ? data.map : {};
+    for (const [k, v] of Object.entries(rawMap)) {
+      if (k && v && v.url) nextMap[String(k).toLowerCase()] = v;
+    }
+    teamLogosMap = nextMap;
+    teamLogosList = Array.isArray(data.logos) ? data.logos : [];
+    teamLogosVersion = Number(data.version || 0);
+    if (data.limits && typeof data.limits === 'object') teamLogosLimits = data.limits;
+    teamLogosLoaded = true;
+    // Allow re-trying any previously broken URLs if files changed on disk
+    if (teamLogosVersion !== prevVer) brokenLogoUrls.clear();
+    if (relay && brandingBc) {
+      try { brandingBc.postMessage({ type: 'branding', payload: { logos: teamLogosList, map: teamLogosMap, version: teamLogosVersion, limits: teamLogosLimits } }); } catch {}
+    }
+    for (const fn of sponsorChangeListeners) {
+      try { fn({ map: teamLogosMap, logos: teamLogosList, version: teamLogosVersion, limits: teamLogosLimits }); } catch {}
+    }
+  }
+
+  function loadTeamLogos(force = false) {
+    if (!IS_HTTP_ORIGIN) return Promise.resolve({ logos: [], map: {}, version: 0, limits: teamLogosLimits });
+    if (!force && teamLogosLoaded) return Promise.resolve({ logos: teamLogosList, map: teamLogosMap, version: teamLogosVersion, limits: teamLogosLimits });
+    if (!force && teamLogosFetchPromise) return teamLogosFetchPromise;
+    teamLogosFetchPromise = fetch('/api/media/team-logos', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (d) applyTeamLogosData(d, Boolean(force));
+        return { logos: teamLogosList, map: teamLogosMap, version: teamLogosVersion, limits: teamLogosLimits };
+      })
+      .catch(() => ({ logos: teamLogosList, map: teamLogosMap, version: teamLogosVersion, limits: teamLogosLimits }))
+      .finally(() => { teamLogosFetchPromise = null; });
+    return teamLogosFetchPromise;
+  }
+
+  function computeWallClockPhase(intervalSec) {
+    const ms = Math.max(2000, Math.min(30000, Math.round((Number(intervalSec) || 5) * 1000)));
+    return (Math.floor(Date.now() / ms) % 2 === 1) ? 'logo' : 'flag';
+  }
+
+  function applyFramingCssVars(cfg) {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const root = document.documentElement.style;
+    root.setProperty('--fs-logo-fit', cfg.fit === 'cover' ? 'cover' : 'contain');
+    root.setProperty('--fs-logo-zoom', (cfg.zoom / 100).toFixed(3));
+    root.setProperty('--fs-logo-x', `${cfg.shiftX}%`);
+    root.setProperty('--fs-logo-y', `${cfg.shiftY}%`);
+    root.setProperty('--fs-logo-angle', `${cfg.angle}deg`);
+    root.setProperty('--fs-logo-pad', `${cfg.pad}%`);
+  }
+
+  function setPreviewHold(hold, durationMs = 0) {
+    if (!isEmbeddedPreviewFrame() || isExportLocked()) {
+      previewHoldUntil = 0;
+      return false;
+    }
+    if (!hold) {
+      previewHoldUntil = 0;
+    } else {
+      const dur = Number(durationMs);
+      previewHoldUntil = (Number.isFinite(dur) && dur > 0) ? (Date.now() + dur) : Infinity;
+    }
+    tickPhase();
+    return previewHoldUntil > Date.now();
+  }
+
+  if (typeof window !== 'undefined' && isEmbeddedPreviewFrame()) {
+    window.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'fgc-flag-sponsor-preview-hold') {
+        setPreviewHold(Boolean(ev.data.hold), Number(ev.data.durationMs || 0));
+      }
+    });
+  }
+
+  function tickPhase() {
+    if (typeof document === 'undefined') return;
+    if (!currentSponsorCfg.enabled || isExportLocked()) {
+      if (document.documentElement.dataset.fgcFlagPhase !== 'flag') {
+        document.documentElement.dataset.fgcFlagPhase = 'flag';
+      }
+      return;
+    }
+    const nextPhase = (previewHoldUntil > Date.now())
+      ? 'logo'
+      : computeWallClockPhase(currentSponsorCfg.intervalSec);
+    if (document.documentElement.dataset.fgcFlagPhase !== nextPhase) {
+      document.documentElement.dataset.fgcFlagPhase = nextPhase;
+    }
+  }
+
+  function ensureClockRunning() {
+    if (!currentSponsorCfg.enabled || isExportLocked()) {
+      if (phaseTimer) {
+        clearInterval(phaseTimer);
+        phaseTimer = null;
+      }
+      tickPhase();
+      return;
+    }
+    tickPhase();
+    if (!phaseTimer) {
+      phaseTimer = setInterval(tickPhase, 250);
+    }
+  }
+
+  function clampInt(val, min, max, fallback) {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+  }
+
+  function readConfigFromState(state) {
+    const st = (state && state.style && typeof state.style === 'object') ? state.style : (state || {});
+    const enabled = Boolean(st.flagSponsorAlternate);
+    const intervalSec = clampInt(st.flagSponsorIntervalSec, 2, 30, 5);
+    const transition = String(st.flagSponsorTransition || 'fade').toLowerCase() === 'instant' ? 'instant' : 'fade';
+    const fit = String(st.flagSponsorFit || 'contain').toLowerCase() === 'cover' ? 'cover' : 'contain';
+    const zoom = clampInt(st.flagSponsorZoom, 50, 240, 100);
+    const shiftX = clampInt(st.flagSponsorShiftX, -60, 60, 0);
+    const shiftY = clampInt(st.flagSponsorShiftY, -60, 60, 0);
+    const angle = clampInt(st.flagSponsorAngle, -25, 25, 0);
+    const pad = clampInt(st.flagSponsorPad, 0, 24, 4);
+    return { enabled, intervalSec, transition, fit, zoom, shiftX, shiftY, angle, pad };
+  }
+
+  function syncFromState(state) {
+    const next = readConfigFromState(state);
+    currentSponsorCfg = next;
+    applyFramingCssVars(next);
+    if (next.enabled && IS_HTTP_ORIGIN && !teamLogosLoaded && !teamLogosFetchPromise) {
+      loadTeamLogos(false);
+    }
+    ensureClockRunning();
+    return next;
+  }
+
+  function escAttr(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function wrapFlagHtml(flagSvgHtml, sponsorTag, stateOrCfg) {
+    if (!flagSvgHtml) return '';
+    const cfg = stateOrCfg ? readConfigFromState(stateOrCfg) : currentSponsorCfg;
+    if (!cfg.enabled || isExportLocked()) return flagSvgHtml;
+    const logo = resolveLogo(sponsorTag);
+    if (!logo || !logo.url) return flagSvgHtml;
+    const instantCls = cfg.transition === 'instant' ? ' is-instant' : '';
+    const readyCls = loadedLogoUrls.has(logo.url) ? ' is-alt-ready' : '';
+    return `<span class="fgc-flag-alt${instantCls}${readyCls}" data-sponsor-tag="${escAttr(logo.tag)}" data-logo-url="${escAttr(logo.url)}">` +
+      `<span class="fgc-flag-alt-layer fgc-flag-alt-flag">${flagSvgHtml}</span>` +
+      `<span class="fgc-flag-alt-layer fgc-flag-alt-logo"><img src="${escAttr(logo.url)}" alt="${escAttr(logo.displayTag || logo.tag)}" crossorigin="anonymous" decoding="async" onload="window.FGC_FLAG_SPONSOR&&window.FGC_FLAG_SPONSOR._onLoad(this)" onerror="window.FGC_FLAG_SPONSOR&&window.FGC_FLAG_SPONSOR._onError(this)" /></span>` +
+      `</span>`;
+  }
+
+  function _onLoad(imgEl) {
+    try {
+      const url = imgEl?.getAttribute('src') || '';
+      if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) {
+        return _onError(imgEl);
+      }
+      if (url) {
+        brokenLogoUrls.delete(url);
+        loadedLogoUrls.add(url);
+      }
+      const wrap = imgEl.closest('.fgc-flag-alt');
+      if (wrap) wrap.classList.add('is-alt-ready');
+    } catch {}
+  }
+
+  function _onError(imgEl) {
+    try {
+      const url = imgEl?.getAttribute('src') || '';
+      if (url) {
+        loadedLogoUrls.delete(url);
+        brokenLogoUrls.add(url);
+      }
+      const wrap = imgEl?.closest('.fgc-flag-alt');
+      if (wrap) wrap.classList.remove('is-alt-ready');
+      if (imgEl && imgEl.parentNode) imgEl.parentNode.removeChild(imgEl);
+    } catch {}
+  }
+
+  function onCatalogChange(fn) {
+    if (typeof fn === 'function') sponsorChangeListeners.add(fn);
+    return () => sponsorChangeListeners.delete(fn);
+  }
+
+  global.FGC_FLAG_SPONSOR = {
+    extractSponsorCandidates,
+    resolveLogo,
+    loadTeamLogos,
+    applyTeamLogosData,
+    syncFromState,
+    readConfigFromState,
+    getConfig: () => ({ ...currentSponsorCfg }),
+    getLogos: () => teamLogosList.slice(),
+    getMap: () => ({ ...teamLogosMap }),
+    isEnabled: (state) => (state ? readConfigFromState(state).enabled : currentSponsorCfg.enabled) && !isExportLocked(),
+    wrapFlagHtml,
+    onCatalogChange,
+    setPreviewHold,
+    markBrokenUrl: (url) => { if (url) { loadedLogoUrls.delete(url); brokenLogoUrls.add(url); } },
+    clearBrokenUrls: () => brokenLogoUrls.clear(),
+    _onLoad,
+    _onError,
+    _tickPhase: tickPhase
+  };
+
+  if (IS_HTTP_ORIGIN) {
+    loadTeamLogos(false);
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

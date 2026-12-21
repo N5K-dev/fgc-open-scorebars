@@ -109,7 +109,7 @@
             <text x="${k.x + 12}" y="142" fill="#64748b" font-size="9.5" font-family="system-ui,sans-serif">1920×1080 · SSE Live</text>
           `).join('')}
           <rect x="18" y="168" width="784" height="36" rx="7" fill="rgba(37,99,235,0.16)" stroke="rgba(96,165,250,0.45)"/>
-          <text x="32" y="191" fill="#bfdbfe" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">🧩 ${t('Bonus: Add http://localhost:8787/panel.html in OBS → Docks → Custom Browser Docks to control everything inside OBS!', 'Extra: Añade http://localhost:8787/panel.html en OBS → Paneles → Paneles personalizados para controlarlo todo dentro de OBS.')}</text>
+          <text x="32" y="191" fill="#bfdbfe" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">🧩 ${t('Bonus: Add /dock.html (compact OBS Live Dock) or /panel.html in OBS → Docks → Custom Browser Docks!', 'Extra: Añade /dock.html (OBS Live Dock compacto) o /panel.html en OBS → Paneles → Paneles personalizados.')}</text>
         </svg>
         <figcaption>${t('Every overlay runs independently from your local server — even if you close the Control Panel browser tab.', 'Cada overlay funciona de forma independiente desde tu servidor local, incluso si cierras la pestaña del Panel de Control.')}</figcaption>
       </figure>`;
@@ -539,6 +539,88 @@
       </figure>`;
   }
 
+  function flagSponsorCycleDiagram(lang) {
+    const t = (en, es) => L(lang, en, es);
+    return `
+      <figure class="tut-diagram">
+        <svg viewBox="0 0 820 226" role="img" aria-label="${t('Flag to Team or Sponsor Logo Alternation Flow', 'Flujo de Alternancia entre Bandera y Logo de Equipo/Sponsor')}">
+          <rect width="820" height="226" rx="12" fill="#0b101d" stroke="#24314c" stroke-width="1.5"/>
+          <text x="20" y="28" fill="#f8fafc" font-size="13" font-weight="800" font-family="system-ui,sans-serif">🏷️ ${t('Synchronized Flag ↔ Team / Sponsor Logo Alternation (Single Clock)', 'Alternancia Sincronizada Bandera ↔ Logo de Equipo/Sponsor (Reloj Único)')}</text>
+          <!-- Box 1: Player Tag -->
+          <rect x="20" y="46" width="210" height="106" rx="9" fill="#131c31" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="34" y="69" fill="#7dd3fc" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">1. ${t('Player Sponsor / Tag', 'Tag / Sponsor del Jugador')}</text>
+          <rect x="34" y="80" width="182" height="24" rx="5" fill="#090d17" stroke="#263452"/>
+          <text x="44" y="96" fill="#fde047" font-size="11" font-weight="800" font-family="Consolas,monospace">[UYU] · UYU | · Red Bull | UYU</text>
+          <text x="34" y="122" fill="#cbd5e1" font-size="10" font-family="system-ui,sans-serif">${t('Normalized automatically:', 'Se normaliza automáticamente:')}</text>
+          <text x="34" y="139" fill="#86efac" font-size="10.5" font-weight="800" font-family="Consolas,monospace">→ key: "uyu" (≥2 chars)</text>
+          <!-- Arrow 1 -->
+          <path d="M236 99 L264 99" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+          <polygon points="264,93 276,99 264,105" fill="#60a5fa"/>
+          <!-- Box 2: data/branding/ -->
+          <rect x="280" y="46" width="224" height="106" rx="9" fill="#131c31" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="294" y="69" fill="#ddd6fe" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">2. ${t('Local Branding Folder', 'Carpeta Local de Logos')}</text>
+          <rect x="294" y="80" width="196" height="24" rx="5" fill="#090d17" stroke="#263452"/>
+          <text x="302" y="96" fill="#c4b5fd" font-size="10.5" font-family="Consolas,monospace">data/branding/team_uyu.png</text>
+          <text x="294" y="122" fill="#cbd5e1" font-size="10" font-family="system-ui,sans-serif">${t('Also matches uyu.png / .webp / .svg', 'También detecta uyu.png / .webp / .svg')}</text>
+          <text x="294" y="139" fill="#94a3b8" font-size="10" font-family="system-ui,sans-serif">${t('Event logos (event_*) are ignored', 'Logos de torneo (event_*) se ignoran')}</text>
+          <!-- Arrow 2 -->
+          <path d="M510 99 L538 99" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+          <polygon points="538,93 550,99 538,105" fill="#60a5fa"/>
+          <!-- Box 3: Synced Flag Slot -->
+          <rect x="554" y="46" width="246" height="106" rx="9" fill="#131c31" stroke="#22c55e" stroke-width="1.5"/>
+          <text x="568" y="69" fill="#86efac" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">3. ${t('Synced Crossfade (2–30s)', 'Alternancia Sincronizada (2–30s)')}</text>
+          <rect x="568" y="82" width="76" height="38" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+          <text x="587" y="106" fill="#f8fafc" font-size="12" font-weight="800" font-family="system-ui,sans-serif">🏳️ ${t('Flag', 'Bandera')}</text>
+          <text x="653" y="106" fill="#fde047" font-size="15" font-weight="900">⇄</text>
+          <rect x="676" y="82" width="110" height="38" rx="6" fill="#0f172a" stroke="#a78bfa"/>
+          <text x="690" y="106" fill="#e9d5ff" font-size="11.5" font-weight="800" font-family="system-ui,sans-serif">🏷️ ${t('Team Logo', 'Logo Equipo')}</text>
+          <text x="568" y="139" fill="#cbd5e1" font-size="10" font-family="system-ui,sans-serif">${t('P1 & P2 switch together in lockstep', 'J1 y J2 cambian a la vez al unísono')}</text>
+          <!-- Footer safety strip -->
+          <rect x="20" y="168" width="780" height="42" rx="7" fill="rgba(34,197,94,0.12)" stroke="rgba(34,197,94,0.4)"/>
+          <text x="34" y="186" fill="#86efac" font-size="10.8" font-weight="800" font-family="system-ui,sans-serif">🛡️ ${t('Zero-Risk Fallback & Deterministic PNG Export:', 'Fallback Sin Riesgos y Exportación PNG Determinista:')}</text>
+          <text x="34" y="202" fill="#e2e8f0" font-size="10.2" font-family="system-ui,sans-serif">${t('No tag, no matching logo, or broken image → stays cleanly on the normal flag. Static 1:1 PNG exports always lock crisp on the flag (never mid-fade).', 'Sin tag, sin logo o imagen rota → muestra siempre la bandera normal. Los PNG estáticos 1:1 siempre capturan nítidos sobre la bandera (nunca a medio fade).')}</text>
+        </svg>
+        <figcaption>${t('Configure inside Scorebars → Style Studio → Flag Fade → Flag ↔ Team / Sponsor Logo (OFF by default).', 'Se configura en Marcadores → Style Studio → Fundido Bandera → Bandera ↔ Logo de Equipo/Sponsor (desactivado por defecto).')}</figcaption>
+      </figure>`;
+  }
+
+  function bracketsCarouselDiagram(lang) {
+    const t = (en, es) => L(lang, en, es);
+    const slides = [
+      { x: 20,  c: '#38bdf8', num: '#1', title: t('Entrants', 'Inscritos'), sub: t('Wait for auto-scroll', 'Espera fin de scroll') },
+      { x: 218, c: '#a78bfa', num: '#2', title: t('Pools', 'Grupos'), sub: t('Current / All / Selected', 'Actual / Todas / Elegidas') },
+      { x: 416, c: '#fbbf24', num: '#3', title: t('Standings', 'Clasificación'), sub: t('Wait for auto-scroll', 'Espera fin de scroll') },
+      { x: 614, c: '#4ade80', num: '#4', title: t('Bracket', 'Bracket'), sub: t('Top 8 / 16 / 32 live', 'Top 8 / 16 / 32 vivo') }
+    ];
+    return `
+      <figure class="tut-diagram">
+        <svg viewBox="0 0 820 226" role="img" aria-label="${t('Autonomous Brackets Presentation Carousel Flow', 'Flujo del Carrusel Autónomo de Presentación en Brackets')}">
+          <rect width="820" height="226" rx="12" fill="#0b101d" stroke="#24314c" stroke-width="1.5"/>
+          <text x="20" y="28" fill="#f8fafc" font-size="13" font-weight="800" font-family="system-ui,sans-serif">🎬 ${t('Brackets Presentation Mode / Carousel (Runs Autonomously Inside OBS)', 'Modo Presentación / Carrusel de Brackets (Corre Autónomo en OBS)')}</text>
+          ${slides.map((s, idx) => `
+            <rect x="${s.x}" y="46" width="182" height="76" rx="8" fill="#131c31" stroke="${s.c}" stroke-width="1.5"/>
+            <rect x="${s.x + 10}" y="55" width="32" height="18" rx="9" fill="${s.c}" fill-opacity="0.22"/>
+            <text x="${s.x + 18}" y="68" fill="${s.c}" font-size="10" font-weight="900" font-family="system-ui,sans-serif">${s.num}</text>
+            <text x="${s.x + 50}" y="69" fill="#ffffff" font-size="12" font-weight="800" font-family="system-ui,sans-serif">${s.title}</text>
+            <text x="${s.x + 12}" y="94" fill="#cbd5e1" font-size="10" font-family="system-ui,sans-serif">${s.sub}</text>
+            <text x="${s.x + 12}" y="111" fill="#64748b" font-size="9.5" font-family="system-ui,sans-serif">${t('Auto-skips if empty', 'Se salta si está vacía')}</text>
+            ${idx < 3 ? `<path d="M${s.x + 186} 84 L${s.x + 196} 84" stroke="#60a5fa" stroke-width="2"/><polygon points="${s.x + 194},79 ${s.x + 202},84 ${s.x + 194},89" fill="#60a5fa"/>` : ''}
+          `).join('')}
+          <!-- Bottom controls & guarantees -->
+          <rect x="20" y="138" width="380" height="72" rx="8" fill="#111827" stroke="#334155"/>
+          <text x="34" y="159" fill="#93c5fd" font-size="11" font-weight="800" font-family="system-ui,sans-serif">⚡ ${t('1-Click Presets & Live Transport Controls', 'Presets en 1 Clic y Controles en Vivo')}</text>
+          <text x="34" y="178" fill="#e2e8f0" font-size="10.2" font-family="system-ui,sans-serif">${t('• Presets: Pre-Show · Group Stage · Finals Stage', '• Presets: Previa · Fase de Grupos · Fase Final')}</text>
+          <text x="34" y="196" fill="#cbd5e1" font-size="10.2" font-family="system-ui,sans-serif">${t('• Live Play / Pause / Prev / Next / Jump from Panel & OBS Dock', '• Play / Pausa / Anterior / Sig. / Saltar desde Panel y OBS Dock')}</text>
+
+          <rect x="414" y="138" width="386" height="72" rx="8" fill="#111827" stroke="#334155"/>
+          <text x="428" y="159" fill="#86efac" font-size="11" font-weight="800" font-family="system-ui,sans-serif">🛡️ ${t('Safe OBS & 15s Auto-Sync Rules', 'Reglas Seguras en OBS y Auto-Sync 15s')}</text>
+          <text x="428" y="178" fill="#e2e8f0" font-size="10.2" font-family="system-ui,sans-serif">${t('• 15s background sync refreshes data without resetting slide timer', '• El auto-sync 15s actualiza datos sin reiniciar el temporizador')}</text>
+          <text x="428" y="196" fill="#cbd5e1" font-size="10.2" font-family="system-ui,sans-serif">${t('• Explicit ?mode=... URL stays pinned unless ?carousel=1 is added', '• URLs con ?mode=... siguen fijas salvo que pongas ?carousel=1')}</text>
+        </svg>
+        <figcaption>${t('Configure your playlist in Brackets → Presentation Mode / Carousel, then switch to your OBS Brackets scene during intermissions.', 'Configura tu lista en Brackets → Modo Presentación / Carrusel y pon tu escena de Brackets en OBS durante los descansos.')}</figcaption>
+      </figure>`;
+  }
+
   window.FGC_TUTORIAL_DIAGRAMS = {
     liveBroadcastTimeline,
     broadcastModesMatrix,
@@ -549,6 +631,8 @@
     audioRoutingDiagram,
     vsModesDiagram,
     bracketsFlowDiagram,
+    bracketsCarouselDiagram,
+    flagSponsorCycleDiagram,
     resultsFormatsDiagram,
     overlayStudioAnatomyDiagram,
     overlayStudioWorkflowDiagram,

@@ -93,16 +93,75 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const WEB_DIR = path.join(ROOT_DIR, 'app', 'web');
 const ASSETS_STATIC_DIR = path.join(ROOT_DIR, 'assets');
 
-export const APP_VERSION = '3.1.5';
+export const APP_VERSION = '3.4.1';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
 
-// Curated offline-ready bilingual highlights for installed versions (shown in Version & What's New modal)
+// Curated offline-ready multi-locale highlights for installed versions (shown in Version & What's New modal)
 const RELEASE_HIGHLIGHTS = {
+  '3.4.1': {
+    title: {
+      en: 'Brackets Carousel, Flag ↔ Team Logo, 7 Full Languages (incl. PT-PT) & v3.1–v3.4 Upgrade',
+      es: 'Carrusel de Brackets, Bandera ↔ Logo de Equipo, 7 Idiomas (incl. PT-PT) y Salto v3.1–v3.4',
+      ja: 'トーナメント表カルーセル・国旗↔チームロゴ切替・7言語完全対応（欧州ポルトガル語含む）',
+      de: 'Bracket-Karussell, Flagge ↔ Team-Logo, 7 volle Sprachen (inkl. PT-PT) & v3.1–v3.4 Upgrade',
+      fr: 'Carrousel Brackets, Drapeau ↔ Logo d’équipe, 7 langues complètes (dont PT-PT)',
+      it: 'Carosello Bracket, Bandiera ↔ Logo Team, 7 lingue complete (incl. PT-PT)',
+      pt: 'Carrossel de Brackets, Bandeira ↔ Logo de Equipa e 7 Idiomas Completos (PT-PT)'
+    },
+    items: {
+      en: [
+        'Autonomous Brackets Presentation Carousel: auto-rotates Bracket, Pools, Standings & Entrants Roster in OBS with configurable timers and smart wait-until-scroll-ends support.',
+        'Live Flag ↔ Team/Sponsor Logo Alternation: syncs a player’s sponsor tag with local branding logos + live Zoom, X/Y offset, Tilt & Padding framing controls, size/weight limits, and silent flag fallback.',
+        '7 Full Languages (EN, ES, JA, DE, FR, IT, PT-PT): complete Control Panel, OBS Live Dock, Interactive Tutorials, 15 SVG diagrams & Spotlight Tours with zero Beta badges.',
+        'Includes all v3.1.x milestones: full Parry.gg unification, 15s live Brackets/Roster auto-sync, 15 new Scorebars (DBFZ, UMvC3, GGST — 108 total), Character Packs in Scorebars, universal long-name Auto-Fit, VS Career/History & Global Both-Chars framing, Simple/Full Mode & 60s Quick Start.'
+      ],
+      es: [
+        'Carrusel Autónomo de Presentación en Brackets: rota automáticamente en OBS entre Bracket, Pools, Clasificación e Inscritos con tiempos configurables y espera inteligente al fin del scroll.',
+        'Alternancia en vivo Bandera ↔ Logo de Equipo/Sponsor: vincula el tag del jugador con logos locales e incluye controles de Zoom, Posición X/Y, Inclinación, Margen, límites recomendados y fallback silencioso.',
+        '7 Idiomas Completos (EN, ES, JA, DE, FR, IT, PT-PT): Panel, OBS Live Dock, Tutoriales interactivos, 15 diagramas SVG y Tour Spotlight traducidos al 100 % sin etiquetas Beta.',
+        'Incluye todo el salto v3.1.x: integración total con Parry.gg, auto-sync 15s en Brackets/Inscritos, 15 nuevos Scorebars (DBFZ, UMvC3, GGST — 108 en 10 juegos), Packs en Scorebars, Auto-Fit universal, Palmarés/Historial y Ambos Personajes en VS, Modo Simple y Quick Start 60s.'
+      ],
+      ja: [
+        'トーナメント表 自律カルーセル：OBS上で Bracket / Pools / 順位表 / 参加者一覧をタイマーやスクロール完了待ち付きで自動ローテーション表示。',
+        '国旗 ↔ チーム/スポンサーロゴ自動切替：プレイヤータグとローカルロゴを同期切替し、ズーム・X/Y位置・傾き・余白調整やサイズ推奨チェックにも対応。',
+        '7言語完全対応（EN / ES / JA / DE / FR / IT / PT-PT）：管理パネル、OBSライブドック、チュートリアル、15種のSVG図解、スポットライトツアーを全訳（Beta表示なし）。',
+        'v3.1.xの全機能も収録：Parry.gg完全統合、15秒ごとの表/参加者自動同期、15種の新スコアバー（DBFZ/UMvC3/GGST・計108種）、スコアバー用キャラパック、長名Auto-Fit、VS実績/履歴＆両キャラ一括調整、シンプル/60秒クイックスタート。'
+      ],
+      de: [
+        'Autonomes Bracket-Präsentationskarussell: rotiert Bracket, Pools, Platzierungen & Teilnehmerliste automatisch in OBS inkl. konfigurierbarer Timer und Smart-Scroll-Wartezeit.',
+        'Live-Wechsel Flagge ↔ Team-/Sponsor-Logo: verknüpft Spielertags mit lokalen Logos inkl. Zoom-, X/Y-, Neigungs-, Abstandsreglern, Größenlimits & leisem Fallback.',
+        '7 vollständige Sprachen (EN, ES, JA, DE, FR, IT, PT-PT): Control Panel, OBS Live Dock, Tutorials, 15 SVG-Diagramme & Spotlight-Tour komplett ohne Beta-Badges übersetzt.',
+        'Inkl. aller v3.1.x-Meilensteine: volle Parry.gg-Integration, 15s Live-Brackets/Teilnehmer-Sync, 15 neue Scorebars (DBFZ, UMvC3, GGST — 108 gesamt), Character-Packs in Scorebars, universelles Auto-Fit, VS Karriere/Verlauf & Dual-Framing, Einfach-Modus & 60s Schnellstart.'
+      ],
+      fr: [
+        'Carrousel autonome de présentation Brackets : alterne automatiquement Bracket, Pools, Classement et Inscrits dans OBS avec minuteurs et attente intelligente de fin de défilement.',
+        'Alternance en direct Drapeau ↔ Logo d’équipe : associe le tag du joueur aux logos locaux avec contrôles Zoom, X/Y, Inclinaison, Marge, limites recommandées et repli silencieux.',
+        '7 langues complètes (EN, ES, JA, DE, FR, IT, PT-PT) : panneau, OBS Live Dock, tutoriels, 15 schémas SVG et tour Spotlight intégralement traduits sans badge Beta.',
+        'Inclut toutes les avancées v3.1.x : unification Parry.gg, auto-sync 15 s Brackets/Inscrits, 15 nouveaux Scorebars (DBFZ, UMvC3, GGST — 108 au total), Packs de persos dans Scorebars, Auto-Fit universel, Palmarès/Historique & cadrage global VS, mode Simple et Démarrage rapide 60 s.'
+      ],
+      it: [
+        'Carosello autonomo di presentazione Bracket: ruota automaticamente Bracket, Pools, Classifica e Iscritti su OBS con timer configurabili e attesa intelligente a fine scorrimento.',
+        'Alternanza live Bandiera ↔ Logo Team/Sponsor: collega il tag del giocatore ai loghi locali con controlli di Zoom, Posizione X/Y, Inclinazione, Margine, limiti consigliati e fallback silenzioso.',
+        '7 lingue complete (EN, ES, JA, DE, FR, IT, PT-PT): pannello, OBS Live Dock, tutorial, 15 diagrammi SVG e tour Spotlight tradotti al 100% senza badge Beta.',
+        'Include tutte le novità v3.1.x: integrazione completa Parry.gg, auto-sync 15s Bracket/Iscritti, 15 nuovi Scorebar (DBFZ, UMvC3, GGST — 108 totali), Pack personaggi in Scorebar, Auto-Fit universale, Palmarès/Cronologia & inquadratura globale VS, Modalità Semplice e Avvio rapido 60s.'
+      ],
+      pt: [
+        'Carrossel Autónomo de Apresentação em Brackets: alterna automaticamente entre Bracket, Pools, Classificação e Inscritos no OBS com temporizadores configuráveis e espera inteligente até ao fim da deslocação.',
+        'Alternância em direto Bandeira ↔ Logo de Equipa/Patrocinador: associa a tag do jogador a logótipos locais com controlos de Zoom, Deslocação X/Y, Inclinação, Margem, limites recomendados e retorno silencioso à bandeira.',
+        '7 Idiomas Completos (EN, ES, JA, DE, FR, IT, PT-PT): Painel de Controlo, OBS Live Dock, Tutoriais interativos, 15 diagramas SVG e Visitas Guiadas traduzidos a 100% em Português Europeu sem etiquetas Beta.',
+        'Inclui todos os marcos da v3.1.x: unificação total do Parry.gg, sincronização automática a cada 15 s em Brackets/Inscritos, 15 novos Scorebars (DBFZ, UMvC3, GGST — 108 no total), Packs de Personagens em Scorebars, Auto-Fit universal, Palmarés/Histórico e enquadramento global em VS, Modo Simples e Início Rápido 60 s.'
+      ]
+    }
+  },
   '3.1.5': {
     title: {
       en: 'Full Japanese UI, 15 New Presets, Parry.gg & Live Brackets Upgrade',
       es: 'Interfaz en Japonés, 15 Nuevos Presets, Parry.gg y Brackets en Tiempo Real',
-      ja: '日本語UI完全対応・新プリセット15種・Parry.gg＆トーナメント表リアルタイム更新'
+      ja: '日本語UI完全対応・新プリセット15種・Parry.gg＆トーナメント表リアルタイム更新',
+      de: 'Japanische & Deutsche UI, 15 neue Presets, Parry.gg & Live-Brackets',
+      fr: 'Interfaces JP/DE/FR, 15 nouveaux presets, Parry.gg et Brackets en direct',
+      it: 'Interfacce JP/DE/FR/IT, 15 nuovi preset, Parry.gg e Brackets in tempo reale',
+      pt: 'Interfaces multi-idioma, 15 novos presets, Parry.gg e Brackets em tempo real'
     },
     items: {
       en: [
@@ -128,6 +187,38 @@ const RELEASE_HIGHLIGHTS = {
         '新作スコアバー15種（DBFZ / UMvC3 / GGST 各5種）とオーバーレイスタジオ用ゲーム背景を追加。',
         '長いプレイヤー名の自動フィット（スコアバー・カスタム・VS・リザルト・トーナメント表）と、VS 1v1の両キャラ一括ズーム/X軸ミラー/Y位置調整を追加。',
         'シンプル/フルモード切替、60秒クイックスタート、および17項目のUX/UI改善を実装。'
+      ],
+      de: [
+        'Parry.gg vollständig mit Start.gg & Challonge vereint: OBS-Übernahme, Brackets/Pools/Platzierungen/Teilnehmer ohne DEMO, deduplizierte Seeds, offizielles Logo-/Avatar-Caching und _manage-URL-Support.',
+        'Echtzeit-Brackets & Teilnehmer-Sync: Live-Ergebnisse und neue Anmeldungen aktualisieren OBS automatisch alle 15 s ohne Flackern (Auto-15s-Anzeige) + schärfere 100-%-Textskala (bis 180 %).',
+        'Vollständige Lokalisierung (EN / ES / JA / DE / FR) für Control Panel, OBS Live Dock, Tutorials & SVG-Diagramme + skalierbares Sprach-Dropdown.',
+        '15 neue Scorebar-Presets (Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3 & Guilty Gear -Strive-) inkl. Hintergründen im Overlay Studio.',
+        'Universelles Auto-Fit für lange Namen in Scorebars (nativ, Smash & Custom), VS Splash, Ergebnissen & Brackets + globales Framing für beide Charaktere in VS 1v1 (Zoom, gespiegeltes X, Y & Spiegeln).',
+        'Einfach-/Vollständig-Modus, Schnellstart 60s und 17 UX/UI-Verbesserungen (OBS-Dock, mobiles LAN-Remote, Hotkeys & Sicherheitsabfragen).'
+      ],
+      fr: [
+        'Parry.gg entièrement unifié avec Start.gg et Challonge : envoi vers OBS, Brackets/Pools/Classement/Inscrits sans DEMO, Seeds dédupliqués, cache officiel des logos/avatars et prise en charge des URL _manage.',
+        'Synchronisation en temps réel des Brackets et Inscrits : les résultats et nouveaux inscrits se mettent à jour automatiquement dans OBS toutes les 15 s sans scintillement (badge Auto 15 s) + échelle de texte 100 % plus nette (jusqu’à 180 %).',
+        'Localisation complète (EN / ES / JA / DE / FR) du panneau de contrôle, de l’OBS Live Dock, des tutoriels et des schémas SVG + menu déroulant des langues.',
+        '15 nouveaux presets de Scorebars (Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3 et Guilty Gear -Strive-) avec leurs arrière-plans dans Overlay Studio.',
+        'Auto-Fit universel pour les pseudos longs dans les Scorebars (natifs, Smash et personnalisés), VS Splash, Résultats et Brackets + cadrage global des deux personnages en VS 1v1 (Zoom, X miroir, Y et retournement).',
+        'Bascule Simple/Complet, Démarrage rapide 60 s et 17 améliorations UX/UI (OBS Live Dock, télécommande mobile LAN, raccourcis et confirmations de sécurité).'
+      ],
+      it: [
+        'Parry.gg completamente unificato con Start.gg e Challonge: invio a OBS, Brackets/Pools/Classifica/Iscritti senza DEMO, Seed deduplicati, cache ufficiale di loghi/avatar e supporto URL _manage.',
+        'Sincronizzazione in tempo reale di Brackets e Iscritti: risultati e nuovi iscritti si aggiornano automaticamente in OBS ogni 15 s senza sfarfallii (badge Auto 15s) + scala testo 100% più nitida (fino a 180%).',
+        'Localizzazione completa (EN / ES / JA / DE / FR / IT) di pannello di controllo, OBS Live Dock, tutorial e schemi SVG + menu a discesa delle lingue.',
+        '15 nuovi preset di Scorebar (Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3 e Guilty Gear -Strive-) con relativi sfondi in Overlay Studio.',
+        'Auto-Fit universale per nomi lunghi in Scorebar (native, Smash e personalizzate), VS Splash, Risultati e Brackets + inquadratura globale di entrambi i personaggi in VS 1v1 (Zoom, X specchiato, Y e rifletti).',
+        'Modalità Semplice/Completo, Avvio rapido 60s e 17 miglioramenti UX/UI (OBS Live Dock, telecomando mobile LAN, scorciatoie e conferme di sicurezza).'
+      ],
+      pt: [
+        'Parry.gg totalmente unificado com Start.gg e Challonge: envio para OBS, Brackets/Pools/Classificação/Inscritos sem DEMO, Seeds sem duplicados, cache oficial de logótipos/avatares e suporte de URLs _manage.',
+        'Sincronização em tempo real de Brackets e Inscritos: resultados e novos inscritos atualizam automaticamente no OBS a cada 15 s sem cintilação (indicador Auto 15 s) + escala de texto 100% mais nítida (até 180%).',
+        'Localização completa (EN / ES / JA / DE / FR / IT / PT) no Painel de Controlo, OBS Live Dock, tutoriais e diagramas SVG + menu pendente de idiomas.',
+        '15 novos presets de Scorebars (Dragon Ball FighterZ, Ultimate Marvel vs. Capcom 3 e Guilty Gear -Strive-) com fundos no Overlay Studio.',
+        'Auto-Fit universal para nomes longos em Scorebars (nativos, Smash e personalizados), VS Splash, Resultados e Brackets + enquadramento global de ambos os personagens em VS 1v1 (Zoom, X em espelho, Y e inverter).',
+        'Modo Simples/Completo, assistente Início Rápido 60 s e 17 melhorias UX/UI (OBS Live Dock, comando móvel LAN, atalhos e confirmações de segurança).'
       ]
     }
   },
@@ -135,7 +226,11 @@ const RELEASE_HIGHLIGHTS = {
     title: {
       en: 'OBS Live Dock, VS Splash Career & History, Parry.gg & Top 12 Teams',
       es: 'OBS Live Dock, Palmarés e Historial VS, Parry.gg y Equipos Top 12',
-      ja: 'OBS ライブドック・VS画面 大会実績/対戦履歴・Parry.gg・Top 12 チーム対応'
+      ja: 'OBS ライブドック・VS画面 大会実績/対戦履歴・Parry.gg・Top 12 チーム対応',
+      de: 'OBS Live Dock, VS-Karriere & Verlauf, Parry.gg & Top-12-Teams',
+      fr: 'OBS Live Dock, Palmarès et Historique VS, Parry.gg et équipes Top 12',
+      it: 'OBS Live Dock, Palmarès e Cronologia VS, Parry.gg e team Top 12',
+      pt: 'OBS Live Dock, Palmarés e Histórico VS, Parry.gg e Equipas Top 12'
     },
     items: {
       en: [
@@ -158,6 +253,34 @@ const RELEASE_HIGHLIGHTS = {
         'Top 8 / Top 12 リザルト: マルチキャラチーム表示 (2v2 / KOF 3v3)、不透明度調整付きの国旗カード背景、見切れ防止の Top 12 フレーミングに対応。',
         'Start.gg・Challonge に加え、ゼロ依存の Parry.gg 大会連携をネイティブ実装。',
         'マイプリセットの共有エクスポート/インポート (.fgcpreset.json / .fgcpack.json)、海賊旗・ミーム旗、バージョン更新内容モーダルと日本語UIを追加。'
+      ],
+      de: [
+        'Anpassbares OBS Live Dock (/dock.html) + Live-Konfigurator in OBS & LAN mit Echtzeit-Turnier-Queue, gespeicherter Spielerliste, @Handle und Regionsflaggen.',
+        'VS Splash Pro: Karriere-Ergebnisse mit offiziellen Start.gg-Event-Logos, aktueller Turnier-Match-Verlauf, adaptives Theme-Styling, freies 2D-Verschieben und zentriertes Event-Logo.',
+        'Top-8-/Top-12-Ergebnisse: Multi-Charakter-Teams (2v2 / 3v3 KOF), Länder-/Meme-Flaggen als Kartenhintergrund mit Deckkraft-Regler und unbeschnittenes Top-12-Framing.',
+        'Native, abhängigkeitsfreie Parry.gg-Turnierintegration neben Start.gg & Challonge.',
+        'Teilbarer Export/Import in „Meine Presets“ (.fgcpreset.json / .fgcpack.json), Piraten-/Meme-Flaggen und „Neuigkeiten“-Versionsübersicht.'
+      ],
+      fr: [
+        'OBS Live Dock personnalisable (/dock.html) + configurateur en direct dans OBS et LAN avec file de tournoi en temps réel, liste déroulante des joueurs enregistrés, @handle et drapeaux régionaux.',
+        'VS Splash Pro : Palmarès avec logos officiels Start.gg, historique des matchs du tournoi en cours, style adaptatif, déplacement 2D libre et logo d’événement centré en bas.',
+        'Résultats Top 8 / Top 12 : équipes multi-personnages (2v2 / 3v3 KOF), drapeaux nationaux/mèmes en fond de carte avec opacité réglable et cadrage Top 12 sans rognage.',
+        'Intégration native sans dépendance de Parry.gg aux côtés de Start.gg et Challonge.',
+        'Export/import partageable dans « Mes Presets » (.fgcpreset.json / .fgcpack.json), drapeaux pirate/mèmes et fenêtre « Nouveautés » par version.'
+      ],
+      it: [
+        'OBS Live Dock personalizzabile (/dock.html) + configuratore live in OBS e LAN con coda torneo in tempo reale, menu giocatori salvati, @handle e bandiere regionali.',
+        'VS Splash Pro: Palmarès con loghi ufficiali Start.gg, cronologia match del torneo in corso, stile adattivo al tema, spostamento 2D libero e logo evento centrato in basso.',
+        'Risultati Top 8 / Top 12: supporto team multi-personaggio (2v2 / 3v3 KOF), bandiere nazionali/meme come sfondo scheda con controllo opacità e inquadratura Top 12 senza tagli.',
+        'Integrazione nativa senza dipendenze con Parry.gg insieme a Start.gg e Challonge.',
+        'Esportazione/importazione condivisibile in «I miei preset» (.fgcpreset.json / .fgcpack.json), bandiere pirata/meme e finestra «Novità» per versione.'
+      ],
+      pt: [
+        'OBS Live Dock personalizável (/dock.html) + configurador em direto em OBS e LAN com fila de torneio em tempo real, lista pendente de jogadores guardados, @handle e bandeiras regionais.',
+        'VS Splash Pro: Palmarés com logótipos oficiais do Start.gg, histórico de combates do torneio atual, estilo adaptável ao tema, movimento 2D livre e logótipo do evento centrado em baixo.',
+        'Resultados Top 8 / Top 12: suporte de equipas multipersonagem (2v2 / 3v3 KOF), bandeiras nacionais/meme como fundo de cartão com controlo de opacidade e enquadramento Top 12 sem cortes.',
+        'Integração nativa sem dependências com Parry.gg a par de Start.gg e Challonge.',
+        'Exportação/importação partilhável em «Os Meus Presets» (.fgcpreset.json / .fgcpack.json), bandeiras pirata/meme e janela «Novidades» por versão.'
       ]
     }
   },
@@ -165,7 +288,11 @@ const RELEASE_HIGHLIGHTS = {
     title: {
       en: 'Overlay Studio, Live Piece Recoloring & Broadcast Suite v3.0',
       es: 'Overlay Studio, Recoloreado en Vivo y Suite de Retransmisión v3.0',
-      ja: 'オーバーレイスタジオ・リアルタイムパーツ色変更＆配信スイート v3.0'
+      ja: 'オーバーレイスタジオ・リアルタイムパーツ色変更＆配信スイート v3.0',
+      de: 'Overlay Studio, Live-Umfärbung & Broadcast-Suite v3.0',
+      fr: 'Overlay Studio, recoloration en direct et suite broadcast v3.0',
+      it: 'Overlay Studio, ricolorazione live e suite broadcast v3.0',
+      pt: 'Overlay Studio, Recoloração em Direto e Suite Broadcast v3.0'
     },
     items: {
       en: [
@@ -182,6 +309,26 @@ const RELEASE_HIGHLIGHTS = {
         'FGC オーバーレイスタジオ: PNG/SVGパーツでカスタムスコアバーを視覚的に作成。リアルタイム色変更、グループドラッグ、1クリック保存・復元に対応。',
         '主要格闘ゲーム向け93種のスコアバー、48種のVS画面、38種のリザルトデザイン、ライブトーナメント表を搭載。',
         '1クリックで共有できる .fgcpack.zip の書き出し/読み込みと Adobe Photoshop 自動書き出しスクリプトを同梱。'
+      ],
+      de: [
+        'FGC Overlay Studio: Erstelle eigene PNG-/SVG-Scorebars visuell mit reaktiver Live-Umfärbung, Gruppen-Drag und 1-Klick-Speichern/-Wiederherstellen.',
+        '93 integrierte, HUD-kalibrierte Multi-Game-Scorebars, 48 VS-Splash-Designs, 38 Ergebnis-Layouts und Live-Brackets.',
+        'Portabler 1-Klick-.fgcpack.zip-Export/-Import und Auto-Exporter-Skript für Adobe Photoshop.'
+      ],
+      fr: [
+        'FGC Overlay Studio : créez vos propres Scorebars PNG/SVG visuellement avec recoloration réactive en direct, déplacement groupé et sauvegarde/restauration en 1 clic.',
+        '93 Scorebars multi-jeux calibrées sur les HUD, 48 designs VS Splash, 38 mises en page de Résultats et Brackets en direct.',
+        'Export/import portable .fgcpack.zip en 1 clic et script d’export automatique pour Adobe Photoshop.'
+      ],
+      it: [
+        'FGC Overlay Studio: crea le tue Scorebar PNG/SVG visivamente con ricolorazione reattiva live, trascinamento di gruppo e salvataggio/ripristino in 1 clic.',
+        '93 Scorebar multi-gioco calibrate sugli HUD, 48 design VS Splash, 38 layout Risultati e Brackets in tempo reale.',
+        'Esportazione/importazione portatile .fgcpack.zip in 1 clic e script di esportazione automatica per Adobe Photoshop.'
+      ],
+      pt: [
+        'FGC Overlay Studio: cria os teus próprios Scorebars PNG/SVG visualmente com recoloração reativa em direto, arrasto em grupo e guardar/repor num só clique.',
+        '93 Scorebars multijogo calibrados para HUD, 48 designs VS Splash, 38 esquemas de Resultados e Brackets em tempo real.',
+        'Exportação/importação portátil .fgcpack.zip num só clique e script de exportação automática para Adobe Photoshop.'
       ]
     }
   }
@@ -243,7 +390,7 @@ function summarizeReleaseNotesMarkdown(raw, maxItems = 6) {
 }
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+const DATA_DIR = process.env.FGC_DATA_DIR ? path.resolve(process.env.FGC_DATA_DIR) : path.join(ROOT_DIR, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const PLAYERS_FILE = path.join(DATA_DIR, 'players.json');
 const PRESETS_FILE = path.join(DATA_DIR, 'presets.json');
@@ -574,6 +721,16 @@ export const DEFAULT_STYLE = {
   flagSaturation: 100,       // 30..160 % flag color vibrancy
   flagBrightness: 96,        // 50..135 % flag brightness match
   showIsoCode: 'theme',      // 'theme' | 'on' | 'off' (PHL/ESP/MAD tag)
+  // Flag <-> Team / Sponsor Logo alternation (default OFF)
+  flagSponsorAlternate: false,
+  flagSponsorIntervalSec: 5, // 2..30 s per phase
+  flagSponsorTransition: 'fade', // 'fade' | 'instant'
+  flagSponsorFit: 'contain', // 'contain' | 'cover'
+  flagSponsorZoom: 100,      // 50..240 % logo scale inside flag slot
+  flagSponsorShiftX: 0,      // -60..60 % horizontal offset (auto-mirrored on P2)
+  flagSponsorShiftY: 0,      // -60..60 % vertical alignment
+  flagSponsorAngle: 0,       // -25..25 deg level/tilt angle (auto-mirrored on P2)
+  flagSponsorPad: 4,         // 0..24 % internal padding (0% = flush edge-to-edge)
   // Colors, Surfaces & Gradients
   customColors: false,
   fillMode: 'gradient',      // 'gradient' | 'solid' | 'glass' | 'metallic' | 'theme'
@@ -749,6 +906,8 @@ export const DEFAULT_BRACKETS = {
   visible: true,
   mode: 'top8-de',                  // 'top8-de' | 'pools-groups' | 'pool-tree' | 'top16-table'
   design: 'bk-cpt-combo-breaker',
+  game: '',                         // Synced game ID (e.g. 'tekken8', 'sf6', 'riotpl'); '' falls back to vs.game
+  gameLabel: '',                    // Clean display/badge label (blank = auto from game)
   title: 'FGC OPEN CHAMPIONSHIP — TOP 8',
   subtitle: 'DOUBLE ELIMINATION FINALS',
   badgeText: '',
@@ -844,6 +1003,96 @@ export const DEFAULT_BRACKETS = {
   rosterCompact: false
 };
 
+export const DEFAULT_BRACKETS_CAROUSEL = {
+  enabled: false,
+  paused: false,
+  transition: 'fade',      // 'fade' | 'none'
+  transitionMs: 380,       // 150..800 ms
+  slides: [
+    {
+      id: 'slide-entrants',
+      enabled: true,
+      view: 'entrants',
+      durationSec: 15,
+      waitForScroll: true
+    },
+    {
+      id: 'slide-pools',
+      enabled: true,
+      view: 'pools',
+      durationSec: 15,
+      poolsMode: 'all',    // 'current' | 'all' | 'selected'
+      poolDurationSec: 12,
+      selectedPools: []
+    },
+    {
+      id: 'slide-standings',
+      enabled: true,
+      view: 'standings',
+      durationSec: 15,
+      waitForScroll: true
+    },
+    {
+      id: 'slide-bracket',
+      enabled: true,
+      view: 'bracket',
+      durationSec: 18
+    }
+  ]
+};
+
+const VALID_CAROUSEL_VIEWS = new Set(['entrants', 'pools', 'standings', 'bracket']);
+const VALID_CAROUSEL_POOLS_MODES = new Set(['current', 'all', 'selected']);
+
+function clampNum(v, min, max, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+export function normalizeBracketsCarouselSlide(raw, idx = 0) {
+  const s = (raw && typeof raw === 'object') ? raw : {};
+  const view = VALID_CAROUSEL_VIEWS.has(String(s.view || '').toLowerCase())
+    ? String(s.view).toLowerCase()
+    : 'bracket';
+  const idRaw = String(s.id || '').trim();
+  const base = {
+    id: idRaw || `slide-${idx + 1}`,
+    enabled: s.enabled !== false,
+    view,
+    durationSec: clampNum(s.durationSec, 4, 120, 15)
+  };
+  if (view === 'entrants' || view === 'standings') {
+    base.waitForScroll = s.waitForScroll !== false;
+  } else if (view === 'pools') {
+    const pm = String(s.poolsMode || 'current').toLowerCase();
+    base.poolsMode = VALID_CAROUSEL_POOLS_MODES.has(pm) ? pm : 'current';
+    base.poolDurationSec = clampNum(s.poolDurationSec ?? s.durationSec, 4, 120, 12);
+    base.selectedPools = Array.isArray(s.selectedPools)
+      ? [...new Set(s.selectedPools.map(x => String(x || '').trim()).filter(Boolean))].slice(0, 64)
+      : [];
+  }
+  return base;
+}
+
+export function normalizeBracketsCarousel(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return structuredClone(DEFAULT_BRACKETS_CAROUSEL);
+  }
+  const transition = String(raw.transition || 'fade').toLowerCase() === 'none' ? 'none' : 'fade';
+  const transitionMs = clampNum(raw.transitionMs, 150, 800, 380);
+  const slides = Array.isArray(raw.slides)
+    ? raw.slides.slice(0, 24).map((s, i) => normalizeBracketsCarouselSlide(s, i))
+    : structuredClone(DEFAULT_BRACKETS_CAROUSEL.slides);
+  return {
+    enabled: Boolean(raw.enabled),
+    paused: Boolean(raw.paused),
+    transition,
+    transitionMs,
+    slides
+  };
+}
+
 export const DEFAULT_DOCK_CONFIG = {
   preset: 'simple',       // 'simple' | 'operator' | 'full-dock' | 'custom'
   showScores: true,       // Big +1 / -1 & Reset 0-0
@@ -855,6 +1104,7 @@ export const DEFAULT_DOCK_CONFIG = {
   showObsActions: false,  // Show/Hide Overlay + Replay OBS Intro
   showQueue: false,       // Tournament Queue (Next Set + Sync + Report)
   showScenes: false,      // Quick Show/Hide toggles for VS / Brackets / Top 8
+  showCarousel: false,    // Quick Brackets Presentation / Carousel controls
   safeReset: true         // 2-click safety arming on Reset 0-0 when score > 0
 };
 
@@ -1021,6 +1271,7 @@ export const DEFAULT_STATE = {
   results: structuredClone(DEFAULT_RESULTS),
   top8: structuredClone(DEFAULT_TOP8),
   brackets: structuredClone(DEFAULT_BRACKETS),
+  bracketsCarousel: structuredClone(DEFAULT_BRACKETS_CAROUSEL),
   audio: structuredClone(DEFAULT_AUDIO_STATE),
   dockConfig: structuredClone(DEFAULT_DOCK_CONFIG),
   teamBattleLive: {
@@ -1112,6 +1363,20 @@ export function migrateState(raw) {
   next.tweaks = { ...DEFAULT_STATE.tweaks, ...(src.tweaks && typeof src.tweaks === 'object' ? src.tweaks : {}) };
   next.layoutPos = { ...DEFAULT_STATE.layoutPos, ...(src.layoutPos && typeof src.layoutPos === 'object' ? src.layoutPos : {}) };
   next.style = { ...DEFAULT_STYLE, ...(src.style && typeof src.style === 'object' ? src.style : {}) };
+  next.style.flagSponsorAlternate = Boolean(next.style.flagSponsorAlternate);
+  const rawFsInt = Number(next.style.flagSponsorIntervalSec);
+  next.style.flagSponsorIntervalSec = Number.isFinite(rawFsInt) ? Math.max(2, Math.min(30, Math.round(rawFsInt))) : 5;
+  next.style.flagSponsorTransition = String(next.style.flagSponsorTransition || 'fade').toLowerCase() === 'instant' ? 'instant' : 'fade';
+  next.style.flagSponsorFit = String(next.style.flagSponsorFit || 'contain').toLowerCase() === 'cover' ? 'cover' : 'contain';
+  const clampNum = (v, min, max, def) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : def;
+  };
+  next.style.flagSponsorZoom = clampNum(next.style.flagSponsorZoom, 50, 240, 100);
+  next.style.flagSponsorShiftX = clampNum(next.style.flagSponsorShiftX, -60, 60, 0);
+  next.style.flagSponsorShiftY = clampNum(next.style.flagSponsorShiftY, -60, 60, 0);
+  next.style.flagSponsorAngle = clampNum(next.style.flagSponsorAngle, -25, 25, 0);
+  next.style.flagSponsorPad = clampNum(next.style.flagSponsorPad, 0, 24, 4);
   next.audio = normalizeAudioState(src.audio);
   const srcVs = (src.vs && typeof src.vs === 'object') ? src.vs : {};
   const validVsModes = ['1v1', 'matchup-2x2', 'team-battle'];
@@ -1191,6 +1456,11 @@ export function migrateState(raw) {
     availablePhases: Array.isArray(srcBk.availablePhases) ? srcBk.availablePhases : structuredClone(DEFAULT_BRACKETS.availablePhases),
     top16Rows: Array.isArray(srcBk.top16Rows) ? (srcBk.top16Rows.length || keepEmptyPools ? srcBk.top16Rows : structuredClone(DEFAULT_BRACKETS.top16Rows)) : structuredClone(DEFAULT_BRACKETS.top16Rows),
     entrants: Array.isArray(srcBk.entrants) ? srcBk.entrants : structuredClone(DEFAULT_BRACKETS.entrants)
+  };
+  next.bracketsCarousel = normalizeBracketsCarousel(src.bracketsCarousel);
+  next.dockConfig = {
+    ...structuredClone(DEFAULT_DOCK_CONFIG),
+    ...(src.dockConfig && typeof src.dockConfig === 'object' ? src.dockConfig : {})
   };
   if (!next.lastEvent || typeof next.lastEvent !== 'object') {
     next.lastEvent = { type: 'init', side: null, ts: Date.now() };
@@ -2009,6 +2279,48 @@ function broadcastAudio(audioEv) {
   sseWriteAll(`event: audio\ndata: ${JSON.stringify(audioEv)}\n\n`);
 }
 
+function broadcastBranding() {
+  try {
+    sseWriteAll(`event: branding\ndata: ${JSON.stringify(assets.listTeamSponsorLogos())}\n\n`);
+  } catch {}
+}
+
+// Ephemeral RAM-only runtime status reported by autonomous brackets.html carousel (never written to disk!)
+let bracketsCarouselRuntime = {
+  active: false,
+  enabled: false,
+  paused: false,
+  fallbackEmpty: false,
+  slideId: '',
+  slideIndex: -1,
+  totalSlides: 0,
+  view: '',
+  poolId: '',
+  poolName: '',
+  poolIndex: -1,
+  totalPools: 0,
+  waitingForScroll: false,
+  updatedAt: 0
+};
+let bracketsCarouselCmdSeq = 0;
+
+function broadcastBracketsCarouselCmd(cmd) {
+  if (!cmd) return;
+  sseWriteAll(`event: brackets-carousel-cmd\ndata: ${JSON.stringify(cmd)}\n\n`);
+}
+
+function broadcastBracketsCarouselStatus() {
+  const payload = `event: brackets-carousel-status\ndata: ${JSON.stringify(bracketsCarouselRuntime)}\n\n`;
+  for (const [res, meta] of sseSessions) {
+    if (meta?.client !== 'panel') continue;
+    try {
+      res.write(payload);
+    } catch {
+      sseSessions.delete(res);
+    }
+  }
+}
+
 // Broadcast centralized tournament sync updates ONLY to Control Panel & OBS Dock clients (NEVER to OBS overlays!)
 function broadcastTournamentSync() {
   const payload = `event: tournament\ndata: ${JSON.stringify(tournamentSyncStore)}\n\n`;
@@ -2397,6 +2709,15 @@ function deepMergeState(prev, patch) {
     results: nextResults,
     top8: nextTop8,
     brackets: nextBrackets,
+    bracketsCarousel: patch.bracketsCarousel
+      ? normalizeBracketsCarousel({
+          ...normalizeBracketsCarousel(prev.bracketsCarousel),
+          ...patch.bracketsCarousel,
+          ...(patch.bracketsCarousel.slides === undefined
+            ? { slides: normalizeBracketsCarousel(prev.bracketsCarousel).slides }
+            : {})
+        })
+      : normalizeBracketsCarousel(prev.bracketsCarousel),
     scorebarMode: patch.scorebarMode !== undefined
       ? (patch.scorebarMode === 'team-battle' ? 'team-battle' : 'normal')
       : (prev.scorebarMode === 'team-battle' ? 'team-battle' : 'normal'),
@@ -2742,6 +3063,7 @@ const server = http.createServer(async (req, res) => {
       res.write(`event: tournament-active\ndata: ${JSON.stringify(getTournamentActivePayload())}\n\n`);
       res.write(`event: players\ndata: ${JSON.stringify(playersDb)}\n\n`);
       res.write(`event: teambattle\ndata: ${JSON.stringify(tbMgr.getState())}\n\n`);
+      res.write(`event: brackets-carousel-status\ndata: ${JSON.stringify(bracketsCarouselRuntime)}\n\n`);
     }
     scheduleSessionsBroadcast();
     const cleanup = () => {
@@ -2845,6 +3167,152 @@ const server = http.createServer(async (req, res) => {
         return sendBodyError(res, err);
       }
     }
+  }
+
+  // --- API: Brackets Presentation / Carousel Live Controls (play/pause/toggle/next/prev/jump — zero Layer 1 touch) ---
+  if (pathname === '/api/brackets/carousel/control' && req.method === 'POST') {
+    try {
+      const body = await readBody(req).catch(() => ({}));
+      const rawAction = String(body.action || '').trim().toLowerCase();
+      const validActions = new Set(['play', 'pause', 'toggle', 'next', 'prev', 'jump']);
+      if (!validActions.has(rawAction)) {
+        return sendJson(res, 400, { error: 'Invalid carousel action. Use play, pause, toggle, next, prev, or jump.' });
+      }
+      const curCar = normalizeBracketsCarousel(currentState.bracketsCarousel);
+      let stateChanged = false;
+
+      if (rawAction === 'play') {
+        const nextEnabled = body.enableIfOff === true ? true : curCar.enabled;
+        if (curCar.paused !== false || curCar.enabled !== nextEnabled) {
+          currentState = deepMergeState(currentState, {
+            bracketsCarousel: { enabled: nextEnabled, paused: false }
+          });
+          stateChanged = true;
+        }
+      } else if (rawAction === 'pause') {
+        if (curCar.paused !== true) {
+          currentState = deepMergeState(currentState, {
+            bracketsCarousel: { paused: true }
+          });
+          stateChanged = true;
+        }
+      } else if (rawAction === 'toggle') {
+        if (!curCar.enabled) {
+          currentState = deepMergeState(currentState, {
+            bracketsCarousel: { enabled: true, paused: false }
+          });
+        } else {
+          currentState = deepMergeState(currentState, {
+            bracketsCarousel: { paused: !curCar.paused }
+          });
+        }
+        stateChanged = true;
+      }
+
+      if (stateChanged) {
+        scheduleStatePersist();
+        broadcastState();
+      }
+
+      const resolvedAction = rawAction === 'toggle'
+        ? (currentState.bracketsCarousel?.paused ? 'pause' : 'play')
+        : rawAction;
+
+      const cmd = {
+        cmdId: ++bracketsCarouselCmdSeq,
+        action: resolvedAction,
+        slideId: body.slideId != null ? String(body.slideId).trim() : '',
+        slideIndex: Number.isInteger(Number(body.slideIndex)) && body.slideIndex !== '' && body.slideIndex != null
+          ? Number(body.slideIndex)
+          : null,
+        poolId: body.poolId != null ? String(body.poolId).trim() : '',
+        ts: Date.now()
+      };
+      broadcastBracketsCarouselCmd(cmd);
+      return sendJson(res, 200, {
+        ok: true,
+        cmd,
+        bracketsCarousel: currentState.bracketsCarousel
+      });
+    } catch (err) {
+      return sendBodyError(res, err);
+    }
+  }
+
+  // --- API: Brackets Carousel Ephemeral Runtime Status (RAM-only heartbeat from autonomous brackets.html) ---
+  if (pathname === '/api/brackets/carousel/status') {
+    if (req.method === 'GET') {
+      return sendJson(res, 200, { ok: true, status: bracketsCarouselRuntime });
+    }
+    if (req.method === 'POST') {
+      try {
+        const body = await readBody(req, 32 * 1024).catch(() => ({}));
+        bracketsCarouselRuntime = {
+          active: Boolean(body.active),
+          enabled: Boolean(body.enabled),
+          paused: Boolean(body.paused),
+          fallbackEmpty: Boolean(body.fallbackEmpty),
+          slideId: String(body.slideId || '').slice(0, 64),
+          slideIndex: Number.isFinite(Number(body.slideIndex)) ? Number(body.slideIndex) : -1,
+          totalSlides: Number.isFinite(Number(body.totalSlides)) ? Math.max(0, Number(body.totalSlides)) : 0,
+          view: String(body.view || '').slice(0, 32),
+          poolId: String(body.poolId || '').slice(0, 64),
+          poolName: String(body.poolName || '').slice(0, 80),
+          poolIndex: Number.isFinite(Number(body.poolIndex)) ? Number(body.poolIndex) : -1,
+          totalPools: Number.isFinite(Number(body.totalPools)) ? Math.max(0, Number(body.totalPools)) : 0,
+          waitingForScroll: Boolean(body.waitingForScroll),
+          updatedAt: Date.now()
+        };
+        broadcastBracketsCarouselStatus();
+        return sendJson(res, 200, { ok: true, status: bracketsCarouselRuntime });
+      } catch (err) {
+        return sendBodyError(res, err);
+      }
+    }
+  }
+
+  // --- API: Read-only cache-first Pool Detail lookup for autonomous Brackets Carousel ---
+  if (pathname === '/api/brackets/pool-detail' && req.method === 'GET') {
+    const poolId = String(urlObj.searchParams.get('poolId') || '').trim();
+    if (!poolId) return sendJson(res, 400, { error: 'Missing poolId parameter' });
+    const bk = currentState.brackets || {};
+    const livePools = Array.isArray(bk.pools) ? bk.pools : [];
+    const poolObj = livePools.find(p => String(p.id) === poolId) || null;
+    const origin = String(bk.dataOrigin || '').toLowerCase();
+
+    let treeData = null;
+    let poolTitle = poolObj ? `${poolObj.name}${poolObj.subtitle ? ` — ${poolObj.subtitle}` : ''}` : '';
+
+    if (String(bk.poolTreePoolId || '') === poolId && bk.poolTreeData) {
+      treeData = bk.poolTreeData;
+      poolTitle = bk.poolTreeTitle || poolTitle;
+    }
+    if (!treeData && tournamentSyncStore?.data?.pools?.treesByPoolId?.[poolId]) {
+      const syncProv = String(tournamentSyncStore.data.provider || '').toLowerCase();
+      if (!origin || origin === syncProv) {
+        treeData = tournamentSyncStore.data.pools.treesByPoolId[poolId];
+      }
+    }
+    if (!treeData && origin && tournamentSnapshots[origin]?.pools?.treesByPoolId?.[poolId]) {
+      treeData = tournamentSnapshots[origin].pools.treesByPoolId[poolId];
+    }
+    if (!treeData && (origin === 'demo' || poolId.startsWith('pool-'))) {
+      try {
+        const demoGame = resolveDemoGameId(tournamentSnapshots.demo?.gameId || currentState.vs?.game || 'tekken8');
+        const demoRes = getDemoPoolTreeData(demoGame, poolId);
+        if (demoRes?.poolTreeData) {
+          treeData = demoRes.poolTreeData;
+          poolTitle = demoRes.poolTreeTitle || poolTitle;
+        }
+      } catch { }
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      poolId,
+      poolTreeTitle: poolTitle,
+      poolTreeData: treeData,
+      pool: poolObj
+    });
   }
 
   // --- API: Reset to defaults ---
@@ -3333,7 +3801,31 @@ const server = http.createServer(async (req, res) => {
   }
 
   // --- API: Centralized Tournament Sync Store (Start.gg & Challonge — Strictly isolated from data/state.json & OBS!) ---
+  const enrichTournamentDetectedGame = (snap) => {
+    if (!snap || typeof snap !== 'object') return null;
+    const events = Array.isArray(snap.events) ? snap.events : [];
+    for (const ev of events) {
+      if (!ev || typeof ev !== 'object') continue;
+      ev.detectedGame = assets.resolveGameFromTournament({
+        gameId: ev.gameId || '',
+        gameName: ev.game || '',
+        eventName: ev.name || '',
+        videogameId: ev.videogameId || ''
+      });
+    }
+    const selEv = events.find(e => String(e.id) === String(snap.selectedEventId || '')) || null;
+    const detected = assets.resolveGameFromTournament({
+      gameId: snap.gameId || snap.demoGame || selEv?.gameId || '',
+      gameName: snap.gameName || selEv?.game || '',
+      eventName: snap.selectedEventName || selEv?.name || '',
+      videogameId: snap.selectedEventVideogameId || selEv?.videogameId || ''
+    });
+    snap.detectedGame = detected;
+    return detected;
+  };
+
   const commitSyncedStore = (provider, synced, attemptTs) => {
+    const detectedGame = enrichTournamentDetectedGame(synced);
     const caps = synced.capabilities || computeTournamentCapabilities({
       entrantsCount: synced.entrantsCount,
       phases: synced.phases,
@@ -3356,6 +3848,8 @@ const server = http.createServer(async (req, res) => {
         tournamentSlug: String(synced.tournament?.slug || ''),
         eventId: String(synced.selectedEventId || ''),
         eventName: String(synced.selectedEventName || ''),
+        gameName: String(synced.gameName || detectedGame?.name || ''),
+        detectedGame: detectedGame || null,
         entrantsCount: Number(synced.entrantsCount || (synced.entrants || []).length || 0),
         lifecycleState: String(synced.lifecycle?.state || ''),
         lifecycleLabel: String(synced.lifecycle?.label || ''),
@@ -3409,6 +3903,9 @@ const server = http.createServer(async (req, res) => {
         ...currentState.brackets,
         linkedTournamentSlug: syncedSlug || currentState.brackets.linkedTournamentSlug || '',
         linkedEventId: syncedEvId || currentState.brackets.linkedEventId || '',
+        ...((!currentState.brackets.game && !currentState.brackets.gameLabel && detectedGame)
+          ? { game: detectedGame.id || '', gameLabel: detectedGame.id ? '' : (detectedGame.badge || detectedGame.name || '') }
+          : {}),
         bracketPhaseId: String(slice.selectedPhaseId || slice.phaseId || currentState.brackets.bracketPhaseId || ''),
         bracketPhaseName: slice.selectedPhaseName || slice.phaseName || currentState.brackets.bracketPhaseName || '',
         bracketTree: slice.bracketTree || currentState.brackets.bracketTree || null,
@@ -3480,6 +3977,10 @@ const server = http.createServer(async (req, res) => {
   };
 
   if (pathname === '/api/tournament/sync' && req.method === 'GET') {
+    if (tournamentSyncStore?.data && tournamentSyncStore.data.detectedGame === undefined) {
+      const dg = enrichTournamentDetectedGame(tournamentSyncStore.data);
+      if (tournamentSyncStore.syncMeta) tournamentSyncStore.syncMeta.detectedGame = dg || null;
+    }
     return sendJson(res, 200, { ok: true, ...tournamentSyncStore });
   }
 
@@ -3662,6 +4163,7 @@ const server = http.createServer(async (req, res) => {
       if (provider === 'demo') {
         const demoGame = resolveDemoGameId(body.demoGame || body.game || currentState.vs?.game || 'tekken8');
         const snap = await attachCachedTournamentLogo(getDemoSyncedSnapshot(demoGame, 64));
+        enrichTournamentDetectedGame(snap);
         tournamentSnapshots.demo = snap;
         // If Demo is taking over as active (not isolated behind a live Start.gg/Challonge/Parry.gg), clear stale Layer 1 real store so old real events never leak into Demo!
         if (!isolated && !tournamentSnapshots.startgg && !tournamentSnapshots.challonge && !tournamentSnapshots.parrygg && tournamentSyncStore?.data) {
@@ -3703,6 +4205,7 @@ const server = http.createServer(async (req, res) => {
         if (myGen !== syncGeneration) {
           return sendJson(res, 409, { error: 'Connection aborted because tournament was cleared.' });
         }
+        enrichTournamentDetectedGame(data);
         tournamentSnapshots.startgg = data;
         if (!isolated && data?.bracket) {
           commitSyncedStore('startgg', data, Date.now());
@@ -3734,6 +4237,7 @@ const server = http.createServer(async (req, res) => {
         if (myGen !== syncGeneration) {
           return sendJson(res, 409, { error: 'Connection aborted because tournament was cleared.' });
         }
+        enrichTournamentDetectedGame(data);
         tournamentSnapshots.challonge = data;
         if (!isolated) commitSyncedStore('challonge', data, Date.now());
         return sendJson(res, 200, {
@@ -3767,6 +4271,7 @@ const server = http.createServer(async (req, res) => {
         if (myGen !== syncGeneration) {
           return sendJson(res, 409, { error: 'Connection aborted because tournament was cleared.' });
         }
+        enrichTournamentDetectedGame(data);
         tournamentSnapshots.parrygg = data;
         if (!isolated) commitSyncedStore('parrygg', data, Date.now());
         return sendJson(res, 200, {
@@ -3897,13 +4402,25 @@ const server = http.createServer(async (req, res) => {
         } catch { }
         if (provSnap) {
           provSnap.selectedEventId = String(body.eventId);
+          const evMeta2 = provSnap.events?.find(e => String(e.id) === String(body.eventId));
+          if (evMeta2) {
+            provSnap.selectedEventName = evMeta2.name || provSnap.selectedEventName;
+            provSnap.gameName = evMeta2.game || '';
+            provSnap.selectedEventVideogameId = evMeta2.videogameId || '';
+          }
+          enrichTournamentDetectedGame(provSnap);
           provSnap.sets = sets;
           provSnap.phases = seeding.phases;
           provSnap.selectedPhaseId = seeding.selectedPhaseId;
           provSnap.seedingAvailable = seeding.seedingAvailable;
           provSnap.seeds = seeding.seeds;
         }
-        return sendJson(res, 200, { sets, ...seeding });
+        return sendJson(res, 200, {
+          sets,
+          ...seeding,
+          selectedEventId: String(body.eventId),
+          detectedGame: provSnap?.detectedGame || null
+        });
       }
       if (provider === 'challonge') {
         const data = await connectChallonge(integrationsCfg.challongeUrl, getAuthToken('challonge'));
@@ -5075,7 +5592,18 @@ const server = http.createServer(async (req, res) => {
         dataUrl: body.dataUrl,
         game: body.game
       });
-      return sendJson(res, 200, { ok: true, url: saved.url, filename: saved.filename || '', name: saved.name || '', label: saved.label || '' });
+      if (body.kind === 'team-logo' || body.kind === 'logo' || body.kind === 'branding') {
+        broadcastBranding();
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        url: saved.url,
+        filename: saved.filename || '',
+        name: saved.name || '',
+        label: saved.label || '',
+        tag: saved.tag || '',
+        ...(saved.width !== undefined ? { width: saved.width, height: saved.height, vector: Boolean(saved.vector), size: saved.size, health: saved.health || 'ok', limits: saved.limits } : {})
+      });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
     }
@@ -5122,10 +5650,20 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/media/team-logos' && req.method === 'GET') {
+    try {
+      const data = assets.listTeamSponsorLogos();
+      return sendJson(res, 200, { ok: true, ...data });
+    } catch (err) {
+      return sendJson(res, 500, { error: err.message });
+    }
+  }
+
   if (pathname === '/api/media/logos/delete' && req.method === 'POST') {
     try {
       const body = await readBody(req);
       const out = assets.deleteBrandingLogo(body.filename);
+      broadcastBranding();
       return sendJson(res, 200, out);
     } catch (err) {
       return sendJson(res, 400, { error: err.message });

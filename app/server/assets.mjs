@@ -108,6 +108,244 @@ function isCustomPackId(id) {
   return /^custom_[a-z0-9_-]{1,64}$/i.test(String(id || '').trim());
 }
 
+export const GAME_SHORT_BADGES = Object.freeze({
+  tekken8: 'TEKKEN 8',
+  sf6: 'SF6',
+  ggst: 'GGST',
+  riotpl: '2XKO',
+  ffcotw: 'COTW',
+  kofxv: 'KOF XV',
+  gbvsr: 'GBVSR',
+  uni2: 'UNI2',
+  mk1: 'MK1',
+  ssbu: 'SSBU',
+  roa2: 'ROA2',
+  mtfs: 'MARVEL TŌKON',
+  hxhnxi: 'HXH',
+  invs: 'INVINCIBLE VS',
+  vf6: 'VF6',
+  altfg: 'AVATAR',
+  sg: 'SKULLGIRLS',
+  mbtl: 'MBTL',
+  bbcf: 'BBCF',
+  bbtag: 'BBTAG',
+  dbfz: 'DBFZ',
+  umvc3: 'UMVC3',
+  dnfduel: 'DNF DUEL',
+  sc6: 'SC6',
+  samsho2019: 'SAMSHO',
+  killerinstinct: 'KI',
+  p4au: 'P4AU',
+  doa6: 'DOA6',
+  pbrave: 'POCKET BRAVERY',
+  idols: 'IDOL SHOWDOWN',
+  prbftg: 'BFTG',
+  bh: 'BRAWLHALLA',
+  sf3ts: '3RD STRIKE',
+  mvc2: 'MVC2',
+  ssf2x: 'ST',
+  usfiv: 'USF4',
+  ssbm: 'SSBM',
+  kof02um: 'KOF 02UM',
+  kof98umfe: 'KOF 98UM',
+  kofxiii: 'KOF XIII',
+  garoumotw: 'GAROU',
+  ggxrd2: 'GG XRD',
+  ggxxacpr: '+R',
+  vsav: 'VSAV',
+  mbaacc: 'MBAACC',
+  tekken7: 'TEKKEN 7'
+});
+
+const STARTGG_VIDEOGAME_ID_MAP = Object.freeze({
+  '1': 'ssbm',
+  '17': 'tekken7',
+  '18': 'umvc3',
+  '24': 'sc6',
+  '287': 'dbfz',
+  '1386': 'ssbu',
+  '33945': 'ggst',
+  '39281': 'kofxv',
+  '43868': 'sf6',
+  '48548': 'mk1',
+  '48599': 'gbvsr',
+  '49783': 'tekken8',
+  '50203': 'uni2'
+});
+
+const GAME_MATCH_RULES = [
+  { id: 'tekken8',        re: /\b(tekken\s*8|tekken8|t8)\b/ },
+  { id: 'tekken7',        re: /\b(tekken\s*7|tekken7|t7)\b/ },
+  { id: 'sf6',            re: /\b(street\s*fighter\s*6|street\s*fighter\s*vi|sf\s*6|sf6)\b/ },
+  { id: 'ggst',           re: /\b(guilty\s*gear\s*strive|gg\s*strive|ggst)\b/ },
+  { id: 'riotpl',         re: /\b(2xko|project\s*l|riotpl)\b/ },
+  { id: 'mtfs',           re: /\b(marvel\s*tokon|tokon\s*fighting\s*souls|mtfs)\b/ },
+  { id: 'ffcotw',         re: /\b(fatal\s*fury\s*city\s*of\s*the\s*wolves|city\s*of\s*the\s*wolves|ffcotw|cotw)\b/ },
+  { id: 'kofxv',          re: /\b(king\s*of\s*fighters\s*(xv|15)|kof\s*(xv|15)|kofxv)\b/ },
+  { id: 'gbvsr',          re: /\b(granblue\s*fantasy\s*versus\s*rising|granblue\s*rising|gbvsr)\b/ },
+  { id: 'uni2',           re: /\b(under\s*night\s*in\s*birth\s*(ii|2)|sys\s*celes|uni\s*2|uni2)\b/ },
+  { id: 'mk1',            re: /\b(mortal\s*kombat\s*1|mk\s*1|mk1)\b/ },
+  { id: 'ssbu',           re: /\b(super\s*smash\s*bros\s*ultimate|smash\s*ultimate|ssbu)\b/ },
+  { id: 'ssbm',           re: /\b(super\s*smash\s*bros\s*melee|smash\s*melee|ssbm)\b/ },
+  { id: 'roa2',           re: /\b(rivals\s*of\s*aether\s*(ii|2)|rivals\s*2|roa2)\b/ },
+  { id: 'hxhnxi',         re: /\b(hunter\s*x\s*hunter\s*nen\s*impact|nen\s*impact|hxhnxi)\b/ },
+  { id: 'invs',           re: /\b(invincible\s*vs|invs)\b/ },
+  { id: 'vf6',            re: /\b(virtua\s*fighter\s*(6|crossroads)|vf\s*6|vf6)\b/ },
+  { id: 'altfg',          re: /\b(avatar\s*legends\s*the\s*fighting\s*game|avatar\s*legends|altfg)\b/ },
+  { id: 'sg',             re: /\b(skullgirls)\b/ },
+  { id: 'mbtl',           re: /\b(melty\s*blood\s*type\s*lumina|type\s*lumina|mbtl)\b/ },
+  { id: 'mbaacc',         re: /\b(melty\s*blood\s*actress\s*again|mbaacc)\b/ },
+  { id: 'bbtag',          re: /\b(blazblue\s*cross\s*tag|bbtag)\b/ },
+  { id: 'bbcf',           re: /\b(blazblue\s*central\s*fiction|bbcf)\b/ },
+  { id: 'dbfz',           re: /\b(dragon\s*ball\s*fighterz|dbfz)\b/ },
+  { id: 'umvc3',          re: /\b(ultimate\s*marvel\s*vs\s*capcom\s*3|umvc3)\b/ },
+  { id: 'mvc2',           re: /\b(marvel\s*vs\s*capcom\s*2|mvc2)\b/ },
+  { id: 'dnfduel',        re: /\b(dnf\s*duel|dnfduel)\b/ },
+  { id: 'sc6',            re: /\b(soul\s*calibur\s*(vi|6)|soulcalibur\s*(vi|6)|sc\s*6|sc6)\b/ },
+  { id: 'samsho2019',     re: /\b(samurai\s*shodown|samsho)\b/ },
+  { id: 'killerinstinct', re: /\b(killer\s*instinct)\b/ },
+  { id: 'p4au',           re: /\b(persona\s*4\s*arena\s*ultimax|p4au)\b/ },
+  { id: 'doa6',           re: /\b(dead\s*or\s*alive\s*6|doa\s*6|doa6)\b/ },
+  { id: 'pbrave',         re: /\b(pocket\s*bravery|pbrave)\b/ },
+  { id: 'idols',          re: /\b(idol\s*showdown)\b/ },
+  { id: 'prbftg',         re: /\b(power\s*rangers\s*battle\s*for\s*the\s*grid|battle\s*for\s*the\s*grid|prbftg)\b/ },
+  { id: 'bh',             re: /\b(brawlhalla)\b/ },
+  { id: 'sf3ts',          re: /\b(street\s*fighter\s*(iii|3)\s*3rd\s*strike|3rd\s*strike|third\s*strike|sf3ts|sf3)\b/ },
+  { id: 'ssf2x',          re: /\b(super\s*street\s*fighter\s*(ii|2)\s*turbo|super\s*turbo|ssf2x|ssf2t)\b/ },
+  { id: 'usfiv',          re: /\b(ultra\s*street\s*fighter\s*(iv|4)|usf\s*4|usf4|usfiv)\b/ },
+  { id: 'kof02um',        re: /\b(king\s*of\s*fighters\s*2002|kof\s*2002|kof02um)\b/ },
+  { id: 'kof98umfe',      re: /\b(king\s*of\s*fighters\s*98|kof\s*98|kof98umfe)\b/ },
+  { id: 'kofxiii',        re: /\b(king\s*of\s*fighters\s*(xiii|13)|kof\s*(xiii|13)|kofxiii)\b/ },
+  { id: 'garoumotw',      re: /\b(garou\s*mark\s*of\s*the\s*wolves|garou\s*motw|garoumotw)\b/ },
+  { id: 'ggxrd2',         re: /\b(guilty\s*gear\s*xrd|ggxrd2|ggxrd)\b/ },
+  { id: 'ggxxacpr',       re: /\b(guilty\s*gear\s*xx|accent\s*core\s*plus\s*r|ggxxacpr|acpr)\b/ },
+  { id: 'vsav',           re: /\b(vampire\s*savior|darkstalkers\s*3|vsav)\b/ }
+];
+
+const NON_GAME_EVENT_RE = /^(free\s*plays?|casuals?|friendlies|open\s*play|spectators?|venue(\s*pass)?|pass|registration|check\s*in|side\s*events?|miscellaneous|misc|other|general|community|unknown|tournament|fighting\s*games?)$/;
+
+function formatShortGameBadge(gameId, fallbackName = '') {
+  const id = String(gameId || '').trim().toLowerCase();
+  if (id && GAME_SHORT_BADGES[id]) return GAME_SHORT_BADGES[id];
+  let txt = String(fallbackName || gameId || '').trim().replace(/\s+/g, ' ');
+  if (txt.length > 24 && txt.includes(':')) {
+    const head = txt.split(':')[0].trim();
+    if (head.length >= 2 && head.length <= 24) txt = head;
+  }
+  if (txt.length > 24) {
+    const cut = txt.slice(0, 24);
+    const lastSpace = cut.lastIndexOf(' ');
+    txt = (lastSpace >= 6 ? cut.slice(0, lastSpace) : cut).trim();
+  }
+  return txt.toUpperCase();
+}
+
+export function resolveGameFromTournament(input = {}, catalogIndex = null, customPacks = []) {
+  const rawGameId = String(input?.gameId || input?.demoGame || '').trim();
+  const rawGameName = String(input?.gameName || input?.game || '').trim();
+  const rawEventName = String(input?.eventName || input?.selectedEventName || '').trim();
+  const rawVgId = String(input?.videogameId || input?.selectedEventVideogameId || '').trim();
+
+  const normEv = norm(rawEventName);
+  const normGm = norm(rawGameName);
+
+  // Never force a game change on non-competitive venue/free-play entries (e.g. "Free plays")
+  if (!rawGameId && normEv && NON_GAME_EVENT_RE.test(normEv)) {
+    return null;
+  }
+
+  const featuredById = new Map(FEATURED_GAMES.map(g => [g.id, g]));
+  const customById = new Map((Array.isArray(customPacks) ? customPacks : []).map(p => [p.id, p]));
+  const buildCatalogResult = (id, source) => {
+    const feat = featuredById.get(id);
+    if (feat) {
+      return { id: feat.id, name: feat.name, badge: formatShortGameBadge(feat.id, feat.name), catalogMatch: true, source };
+    }
+    const cust = customById.get(id);
+    if (cust) {
+      return { id: cust.id, name: cust.name, badge: formatShortGameBadge('', cust.name), catalogMatch: true, source };
+    }
+    const rem = catalogIndex && !id.startsWith('_') ? catalogIndex[id] : null;
+    if (rem) {
+      const rName = rem.name || id.toUpperCase();
+      return { id, name: rName, badge: formatShortGameBadge(id, rName), catalogMatch: true, source };
+    }
+    return null;
+  };
+
+  // 0. Explicit asset gameId (e.g. Demo mode or saved mapping)
+  if (rawGameId) {
+    const direct = buildCatalogResult(rawGameId.toLowerCase(), 'gameId') || buildCatalogResult(rawGameId, 'gameId');
+    if (direct) return direct;
+  }
+
+  // 1. Curated rules against official gameName first (most authoritative: handles "SF Nocturno" -> "Street Fighter 6")
+  if (normGm && !NON_GAME_EVENT_RE.test(normGm)) {
+    for (const rule of GAME_MATCH_RULES) {
+      if (rule.re.test(normGm)) {
+        const res = buildCatalogResult(rule.id, 'gameName');
+        if (res) return res;
+      }
+    }
+  }
+
+  // 2. Known Start.gg numeric videogameId
+  if (rawVgId && STARTGG_VIDEOGAME_ID_MAP[rawVgId]) {
+    const res = buildCatalogResult(STARTGG_VIDEOGAME_ID_MAP[rawVgId], 'videogameId');
+    if (res) return res;
+  }
+
+  // 3. Curated rules against eventName (e.g. "TEKKEN 8 StarFest26", "Marvel Tokon StarFest26", "2XKO StarFest26")
+  if (normEv) {
+    for (const rule of GAME_MATCH_RULES) {
+      if (rule.re.test(normEv)) {
+        const res = buildCatalogResult(rule.id, 'eventName');
+        if (res) return res;
+      }
+    }
+  }
+
+  // 4. Exact/normalized match against all 189+ cached StreamHelperAssets games & custom packs
+  const lookupTargets = [normGm, normEv].filter(t => t && t.length >= 2 && !NON_GAME_EVENT_RE.test(t));
+  if (lookupTargets.length && catalogIndex && typeof catalogIndex === 'object') {
+    for (const target of lookupTargets) {
+      for (const key of Object.keys(catalogIndex)) {
+        if (key.startsWith('_')) continue;
+        const g = catalogIndex[key];
+        const gNorm = norm(g?.name || '');
+        const kNorm = norm(key);
+        if ((gNorm && (gNorm === target || (gNorm.length >= 5 && target.includes(gNorm)))) || (kNorm.length >= 3 && kNorm === target)) {
+          const res = buildCatalogResult(key, 'catalog');
+          if (res) return res;
+        }
+      }
+    }
+  }
+  if (lookupTargets.length && customById.size) {
+    for (const target of lookupTargets) {
+      for (const pack of customById.values()) {
+        const pNorm = norm(pack.name || '');
+        if (pNorm && (pNorm === target || (pNorm.length >= 5 && target.includes(pNorm)))) {
+          return buildCatalogResult(pack.id, 'customPack');
+        }
+      }
+    }
+  }
+
+  // 5. Real non-catalog game name fallback (lets Brackets show accurate game badge without breaking asset packs)
+  if (rawGameName && normGm && !NON_GAME_EVENT_RE.test(normGm)) {
+    return {
+      id: '',
+      name: rawGameName,
+      badge: formatShortGameBadge('', rawGameName),
+      catalogMatch: false,
+      source: 'gameName-raw'
+    };
+  }
+
+  return null;
+}
+
 export function createAssetManager(dataDir) {
   const ASSETS_DIR = path.join(dataDir, 'assets');
   const AVATARS_DIR = path.join(dataDir, 'avatars');
@@ -1126,6 +1364,117 @@ export function createAssetManager(dataDir) {
     return false;
   }
 
+  const TEAM_LOGO_LIMITS = Object.freeze({
+    maxBytes: 1024 * 1024, // 1 MB max per team/sponsor logo
+    minWidth: 48,
+    minHeight: 48,
+    maxWidth: 1024,
+    maxHeight: 1024,
+    recMinPx: 256,
+    recMaxPx: 512,
+    maxAspectRatio: 4
+  });
+
+  function readImageDimensions(buf, ext) {
+    if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
+    const e = String(ext || '').toLowerCase();
+    try {
+      if (e === '.png') {
+        if (buf.length >= 24 && buf.subarray(12, 16).toString('ascii') === 'IHDR') {
+          const width = buf.readUInt32BE(16);
+          const height = buf.readUInt32BE(20);
+          if (width > 0 && height > 0) return { width, height, vector: false };
+        }
+        return null;
+      }
+      if (e === '.webp') {
+        if (buf.length < 30 || buf.subarray(0, 4).toString('ascii') !== 'RIFF' || buf.subarray(8, 12).toString('ascii') !== 'WEBP') return null;
+        const chunk = buf.subarray(12, 16).toString('ascii');
+        if (chunk === 'VP8X' && buf.length >= 30) {
+          const width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+          const height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+          if (width > 0 && height > 0) return { width, height, vector: false };
+        } else if (chunk === 'VP8 ' && buf.length >= 30 && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+          const width = buf.readUInt16LE(26) & 0x3fff;
+          const height = buf.readUInt16LE(28) & 0x3fff;
+          if (width > 0 && height > 0) return { width, height, vector: false };
+        } else if (chunk === 'VP8L' && buf.length >= 25 && buf[20] === 0x2f) {
+          const bits = buf.readUInt32LE(21);
+          const width = (bits & 0x3fff) + 1;
+          const height = ((bits >>> 14) & 0x3fff) + 1;
+          if (width > 0 && height > 0) return { width, height, vector: false };
+        }
+        return null;
+      }
+      if (e === '.jpg' || e === '.jpeg') {
+        let pos = 2;
+        while (pos + 9 < buf.length) {
+          if (buf[pos] !== 0xff) { pos++; continue; }
+          while (pos < buf.length && buf[pos] === 0xff) pos++;
+          if (pos >= buf.length) break;
+          const marker = buf[pos++];
+          if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+          if (marker === 0xd9 || marker === 0xda) break;
+          if (pos + 2 > buf.length) break;
+          const segLen = buf.readUInt16BE(pos);
+          if (segLen < 2 || pos + segLen > buf.length) break;
+          const isSof = (marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) || (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf);
+          if (isSof && pos + 7 <= buf.length) {
+            const height = buf.readUInt16BE(pos + 3);
+            const width = buf.readUInt16BE(pos + 5);
+            if (width > 0 && height > 0) return { width, height, vector: false };
+          }
+          pos += segLen;
+        }
+        return null;
+      }
+      if (e === '.svg') {
+        const head = buf.subarray(0, Math.min(buf.length, 4096)).toString('utf8');
+        const svgTag = head.match(/<svg\b[^>]*>/i)?.[0] || '';
+        const vb = svgTag.match(/\bviewBox\s*=\s*["']\s*[-+.\d]+\s+[-+.\d]+\s+([+.\d]+)\s+([+.\d]+)\s*["']/i);
+        if (vb) {
+          const w = Math.round(parseFloat(vb[1]));
+          const h = Math.round(parseFloat(vb[2]));
+          if (w > 0 && h > 0) return { width: w, height: h, vector: true };
+        }
+        const wm = svgTag.match(/\bwidth\s*=\s*["']\s*([.\d]+)(?:px)?\s*["']/i);
+        const hm = svgTag.match(/\bheight\s*=\s*["']\s*([.\d]+)(?:px)?\s*["']/i);
+        const w = wm ? Math.round(parseFloat(wm[1])) : 0;
+        const h = hm ? Math.round(parseFloat(hm[1])) : 0;
+        return { width: w, height: h, vector: true };
+      }
+    } catch {}
+    return null;
+  }
+
+  function readFileHeadBytes(fp, maxLen = 65536) {
+    let fd = null;
+    try {
+      fd = fs.openSync(fp, 'r');
+      const st = fs.fstatSync(fd);
+      const len = Math.min(st.size, maxLen);
+      const buf = Buffer.alloc(len);
+      fs.readSync(fd, buf, 0, len, 0);
+      return buf;
+    } catch {
+      return null;
+    } finally {
+      if (fd !== null) { try { fs.closeSync(fd); } catch {} }
+    }
+  }
+
+  function evaluateTeamLogoHealth(dims, sizeBytes) {
+    if (sizeBytes > TEAM_LOGO_LIMITS.maxBytes) return 'warn-heavy';
+    if (!dims || dims.vector) return 'ok';
+    const { width, height } = dims;
+    if (!width || !height) return 'ok';
+    if (width < TEAM_LOGO_LIMITS.minWidth || height < TEAM_LOGO_LIMITS.minHeight) return 'warn-small';
+    if (width > TEAM_LOGO_LIMITS.maxWidth || height > TEAM_LOGO_LIMITS.maxHeight) return 'warn-large';
+    const ratio = width / height;
+    if (ratio > TEAM_LOGO_LIMITS.maxAspectRatio || ratio < (1 / TEAM_LOGO_LIMITS.maxAspectRatio)) return 'warn-ratio';
+    return 'ok';
+  }
+
   function sanitizeSvgBuffer(buf) {
     const clean = buf.toString('utf8')
       .replace(/<script[\s\S]*?<\/script>/gi, '')
@@ -1171,6 +1520,55 @@ export function createAssetManager(dataDir) {
       const fp = path.join(BRANDING_DIR, fname);
       fs.writeFileSync(fp, buf);
       return { url: `/media/branding/${encodeURIComponent(fname)}`, filename: fname, filePath: fp };
+    }
+
+    if (kind === 'team-logo') {
+      const tagNorm = normalizeSponsorTagKey(name || '');
+      if (!tagNorm.compact || tagNorm.compact.length < 2) {
+        throw new Error('Please enter a valid team/sponsor tag (at least 2 alphanumeric characters, e.g. UYU).');
+      }
+      if (buf.length > TEAM_LOGO_LIMITS.maxBytes) {
+        const mb = (buf.length / (1024 * 1024)).toFixed(2);
+        throw new Error(`Team logo exceeds the 1 MB limit (${mb} MB). Recommended: PNG, WebP, or SVG under 1 MB (256×256 to 512×512 px).`);
+      }
+      const dims = readImageDimensions(buf, ext);
+      if (ext !== '.svg') {
+        if (!dims || !dims.width || !dims.height) {
+          throw new Error('Could not read logo pixel dimensions. Please upload a valid PNG, WebP, JPG, or SVG.');
+        }
+        if (dims.width < TEAM_LOGO_LIMITS.minWidth || dims.height < TEAM_LOGO_LIMITS.minHeight) {
+          throw new Error(`Team logo is too small (${dims.width}×${dims.height} px). Minimum allowed is ${TEAM_LOGO_LIMITS.minWidth}×${TEAM_LOGO_LIMITS.minHeight} px (recommended: 256×256 to 512×512 px).`);
+        }
+        if (dims.width > TEAM_LOGO_LIMITS.maxWidth || dims.height > TEAM_LOGO_LIMITS.maxHeight) {
+          throw new Error(`Team logo is too large (${dims.width}×${dims.height} px). Maximum allowed is ${TEAM_LOGO_LIMITS.maxWidth}×${TEAM_LOGO_LIMITS.maxHeight} px (recommended: 256×256 to 512×512 px).`);
+        }
+      }
+      const health = evaluateTeamLogoHealth(dims, buf.length);
+      const slug = tagNorm.slug.slice(0, 36);
+      for (const oldExt of ['.png', '.jpg', '.jpeg', '.webp', '.svg']) {
+        const oldFp = path.join(BRANDING_DIR, `team_${slug}${oldExt}`);
+        if (fs.existsSync(oldFp)) { try { fs.unlinkSync(oldFp); } catch {} }
+      }
+      const fname = `team_${slug}${ext}`;
+      const fp = path.join(BRANDING_DIR, fname);
+      const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmp, buf);
+      fs.renameSync(tmp, fp);
+      const displayTag = String(name || slug).trim().replace(/^[\[\(\{\s]+|[\]\)\}\s|\/.,:;]+$/g, '').slice(0, 24) || slug.toUpperCase();
+      return {
+        url: `/media/branding/${encodeURIComponent(fname)}?v=${Date.now()}`,
+        filename: fname,
+        tag: tagNorm.compact,
+        name: displayTag,
+        label: displayTag,
+        width: dims?.width || 0,
+        height: dims?.height || 0,
+        vector: Boolean(dims?.vector),
+        size: buf.length,
+        health,
+        limits: TEAM_LOGO_LIMITS,
+        filePath: fp
+      };
     }
 
     if (kind === 'character') {
@@ -1309,6 +1707,118 @@ export function createAssetManager(dataDir) {
       } catch { }
     }
     return items.sort((a, b) => b.mtime - a.mtime);
+  }
+
+  function normalizeSponsorTagKey(raw) {
+    const cleaned = String(raw || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/^[\[\(\{<«"'`.\-_|\/\\\s]+|[\]\)\}>»"'`.\-_|\/\\\s]+$/g, '')
+      .trim();
+    const slug = cleaned.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const compact = cleaned.replace(/[^a-z0-9]+/g, '');
+    return { compact, slug };
+  }
+
+  function extractBrandingTagMeta(filename) {
+    const stem = String(filename || '').replace(/\.[^.]+$/, '');
+    if (!stem) return null;
+    // Never hijack cached tournament event logos or unnamed generic tournament uploads
+    if (/^event_/i.test(stem) || /^tournament_logo_/i.test(stem)) return null;
+
+    let priority = 2;
+    let explicit = false;
+    let rawTag = stem;
+    if (/^team_/i.test(stem)) {
+      rawTag = stem.slice(5);
+      priority = 3;
+      explicit = true;
+    } else if (/^sponsor_/i.test(stem)) {
+      rawTag = stem.slice(8);
+      priority = 3;
+      explicit = true;
+    } else if (/^custom_/i.test(stem)) {
+      rawTag = stem.slice(7).replace(/_[a-z0-9]{6,10}$/i, '');
+      priority = 1;
+    }
+    const normKey = normalizeSponsorTagKey(rawTag);
+    if (!normKey.compact || normKey.compact.length < 2) return null;
+    const displayTag = rawTag.replace(/[_-]+/g, ' ').trim().toUpperCase();
+    return {
+      compact: normKey.compact,
+      slug: normKey.slug,
+      displayTag: displayTag || normKey.compact.toUpperCase(),
+      priority,
+      explicit
+    };
+  }
+
+  function listTeamSponsorLogos() {
+    const allowedExts = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg']);
+    if (!fs.existsSync(BRANDING_DIR)) return { logos: [], map: {}, version: 0, limits: TEAM_LOGO_LIMITS };
+    const entries = [];
+    let maxMtime = 0;
+    for (const entry of fs.readdirSync(BRANDING_DIR, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const fname = entry.name;
+      if (fname.startsWith('.') || fname.endsWith('.tmp') || fname.endsWith('.json')) continue;
+      const ext = path.extname(fname).toLowerCase();
+      if (!allowedExts.has(ext)) continue;
+      const meta = extractBrandingTagMeta(fname);
+      if (!meta) continue;
+      const fp = path.join(BRANDING_DIR, fname);
+      try {
+        const st = fs.statSync(fp);
+        const mtime = Math.round(st.mtimeMs);
+        if (mtime > maxMtime) maxMtime = mtime;
+        const headBuf = readFileHeadBytes(fp, 65536);
+        const dims = headBuf ? readImageDimensions(headBuf, ext) : null;
+        const health = evaluateTeamLogoHealth(dims, st.size);
+        entries.push({
+          filename: fname,
+          url: `/media/branding/${encodeURIComponent(fname)}?v=${mtime}`,
+          tag: meta.compact,
+          slug: meta.slug,
+          displayTag: meta.displayTag,
+          label: meta.displayTag,
+          explicit: meta.explicit,
+          priority: meta.priority,
+          ext: ext.slice(1).toUpperCase(),
+          size: st.size,
+          width: dims?.width || 0,
+          height: dims?.height || 0,
+          vector: Boolean(dims?.vector),
+          health,
+          mtime
+        });
+      } catch {}
+    }
+    entries.sort((a, b) => (b.priority - a.priority) || (b.mtime - a.mtime));
+    const map = {};
+    const dedupLogos = [];
+    for (const item of entries) {
+      if (!map[item.tag]) {
+        map[item.tag] = {
+          url: item.url,
+          tag: item.tag,
+          displayTag: item.displayTag,
+          filename: item.filename,
+          explicit: item.explicit,
+          width: item.width,
+          height: item.height,
+          vector: item.vector,
+          size: item.size,
+          health: item.health,
+          mtime: item.mtime
+        };
+        dedupLogos.push(item);
+      }
+      if (item.slug && item.slug !== item.tag && !map[item.slug]) {
+        map[item.slug] = map[item.tag];
+      }
+    }
+    return { logos: dedupLogos, map, version: maxMtime, limits: TEAM_LOGO_LIMITS };
   }
 
   function deleteBrandingLogo(filename) {
@@ -1519,8 +2029,15 @@ export function createAssetManager(dataDir) {
     }
   }
 
+  function resolveGame(input = {}) {
+    const idx = remoteCatalogCache || readJsonFile(INDEX_CACHE_FILE) || null;
+    const customs = listCustomPacks();
+    return resolveGameFromTournament(input, idx, customs);
+  }
+
   return {
     listGames,
+    resolveGameFromTournament: resolveGame,
     listCustomPacks,
     createCustomPack,
     renameCustomPack,
@@ -1540,6 +2057,7 @@ export function createAssetManager(dataDir) {
     saveUploadedImage,
     cacheRemoteBrandingLogo,
     listBrandingLogos,
+    listTeamSponsorLogos,
     deleteBrandingLogo,
     listVsCustomImages,
     deleteVsCustomImage,
