@@ -21,6 +21,8 @@ import {
   computeUpsetInfo,
   mapLocationToFlags,
   consolidateTournamentEntrants,
+  reconcileStandingsWithEntrants,
+  reconcileSinglePoolWithEntrants,
   annotatePhaseRoles,
   computeTournamentLifecycle,
   computeTournamentCapabilities,
@@ -990,6 +992,8 @@ export async function syncParryggTournament({
     rows: standingsRows,
     placements: standingsRows.slice(0, 12)
   };
+  reconcileSinglePoolWithEntrants(poolsPayload, consolidatedEntrants);
+  reconcileStandingsWithEntrants(standings, consolidatedEntrants, 64);
   const lifecycle = computeTournamentLifecycle({
     eventState: eventStateStr,
     phases: annotatedPhases,

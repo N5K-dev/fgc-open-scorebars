@@ -1233,6 +1233,146 @@ export function consolidateTournamentEntrants({
   return unique;
 }
 
+/**
+ * Ensures EVERY registered entrant appears in provisional Standings (up to maxRows)
+ * and enriches existing standing rows with missing flag/region/sponsor/avatar/record from consolidatedEntrants.
+ */
+export function reconcileStandingsWithEntrants(standings, consolidatedEntrants = [], maxRows = 64) {
+  if (!standings || typeof standings !== 'object') return standings;
+  const entrants = Array.isArray(consolidatedEntrants) ? consolidatedEntrants : [];
+  if (!entrants.length) return standings;
+
+  const existing = Array.isArray(standings.rows) ? standings.rows.map(r => ({ ...r })) : [];
+  const byEntrantId = new Map();
+  const byName = new Map();
+  for (const e of entrants) {
+    if (e?.entrantId != null && String(e.entrantId).trim()) byEntrantId.set(String(e.entrantId).trim(), e);
+    if (e?.name) byName.set(norm(e.name), e);
+  }
+
+  const seenIds = new Set();
+  const seenNames = new Set();
+  for (const row of existing) {
+    const eid = row?.entrantId != null && String(row.entrantId).trim() ? String(row.entrantId).trim() : '';
+    const nm = row?.name ? norm(row.name) : '';
+    if (eid) seenIds.add(eid);
+    if (nm) seenNames.add(nm);
+    const match = (eid && byEntrantId.get(eid)) || (nm && byName.get(nm)) || null;
+    if (match) {
+      if (!row.entrantId && match.entrantId) row.entrantId = match.entrantId;
+      if (!row.sponsor && match.sponsor) row.sponsor = match.sponsor;
+      if (!row.flag && match.flag) row.flag = match.flag;
+      if (!row.region && match.region) row.region = match.region;
+      if (!row.avatar && match.avatar) row.avatar = match.avatar;
+      if (!row.handle && match.handle) row.handle = match.handle;
+      if (row.seed == null && match.seed != null) row.seed = match.seed;
+      if (row.initialSeed == null && match.initialSeed != null) row.initialSeed = match.initialSeed;
+      if ((!row.record || !String(row.record).trim()) && match.record) row.record = match.record;
+      if (row.wins == null && match.wins != null && (match.wins > 0 || match.losses > 0)) {
+        row.wins = match.wins;
+        row.losses = match.losses ?? 0;
+      }
+    }
+  }
+
+  // Append any newly registered entrants missing from provisional/partial platform standings (up to maxRows)
+  const cap = Math.max(8, Math.min(64, Number(maxRows || 64)));
+  if (existing.length < cap) {
+    for (const ent of entrants) {
+      if (existing.length >= cap) break;
+      const eid = ent?.entrantId != null && String(ent.entrantId).trim() ? String(ent.entrantId).trim() : '';
+      const nm = ent?.name ? norm(ent.name) : '';
+      if (!nm || nm === 'tbd') continue;
+      if ((eid && seenIds.has(eid)) || seenNames.has(nm)) continue;
+      if (eid) seenIds.add(eid);
+      seenNames.add(nm);
+      const nextPlace = existing.length + 1;
+      existing.push({
+        entrantId: eid || null,
+        place: Number(ent.placement || nextPlace),
+        name: ent.name,
+        sponsor: ent.sponsor || '',
+        flag: ent.flag || '',
+        region: ent.region || '',
+        seed: ent.initialSeed ?? ent.seed ?? nextPlace,
+        initialSeed: ent.initialSeed ?? ent.seed ?? nextPlace,
+        character: ent.character || '',
+        avatar: ent.avatar || '',
+        handle: ent.handle || '',
+        wins: Number(ent.wins || 0),
+        losses: Number(ent.losses || 0),
+        record: ent.record || `${Number(ent.wins || 0)}-${Number(ent.losses || 0)}`,
+        status: ent.status === 'eliminated' || ent.status === 'dq' ? 'out' : (ent.status === 'winners' || ent.status === 'losers' ? ent.status : 'alive'),
+        isFinal: Boolean(standings.isCompleted && ent.isPlacementFinal)
+      });
+    }
+  }
+
+  standings.rows = existing.slice(0, cap);
+  standings.entrantsCount = Math.max(Number(standings.entrantsCount || 0), entrants.length, standings.rows.length);
+  if (Array.isArray(standings.placements)) {
+    standings.placements = standings.rows.slice(0, 12);
+  }
+  return standings;
+}
+
+/**
+ * When a tournament has a single pool (e.g. 1 group / small event), ensures newly registered entrants
+ * missing from stale platform phaseGroup seeds are immediately reflected inside that pool card.
+ */
+export function reconcileSinglePoolWithEntrants(poolsPayload, consolidatedEntrants = []) {
+  const list = Array.isArray(poolsPayload?.list) ? poolsPayload.list : [];
+  const entrants = Array.isArray(consolidatedEntrants) ? consolidatedEntrants : [];
+  if (list.length !== 1 || !entrants.length) return poolsPayload;
+  const pool = list[0];
+  if (!pool || pool.lazy) return poolsPayload;
+
+  const players = Array.isArray(pool.players) ? [...pool.players] : [];
+  const seenIds = new Set();
+  const seenNames = new Set();
+  for (const pl of players) {
+    if (pl?.entrantId != null && String(pl.entrantId).trim()) seenIds.add(String(pl.entrantId).trim());
+    if (pl?.name) seenNames.add(norm(pl.name));
+  }
+
+  let added = false;
+  for (const ent of entrants) {
+    const eid = ent?.entrantId != null && String(ent.entrantId).trim() ? String(ent.entrantId).trim() : '';
+    const nm = ent?.name ? norm(ent.name) : '';
+    if (!nm || nm === 'tbd') continue;
+    if ((eid && seenIds.has(eid)) || seenNames.has(nm)) continue;
+    if (eid) seenIds.add(eid);
+    seenNames.add(nm);
+    players.push({
+      entrantId: eid || null,
+      name: ent.name,
+      sponsor: ent.sponsor || '',
+      flag: ent.flag || '',
+      region: ent.region || '',
+      seed: ent.initialSeed ?? ent.seed ?? '',
+      poolSeed: cleanSeedNum(ent.phaseSeed ?? ent.initialSeed ?? ent.seed) || (players.length + 1),
+      character: ent.character || '',
+      wins: Number(ent.wins || 0),
+      losses: Number(ent.losses || 0),
+      gamesWon: 0,
+      gamesLost: 0,
+      gameDiff: 0,
+      placement: ent.placement ?? null,
+      inActiveSet: false,
+      inLosersSet: false,
+      status: ent.status === 'eliminated' || ent.status === 'dq' ? 'out' : (ent.status === 'winners' || ent.status === 'losers' ? ent.status : 'alive'),
+      rank: players.length + 1
+    });
+    added = true;
+  }
+
+  if (added) {
+    pool.players = players;
+    pool.playerCount = players.length;
+  }
+  return poolsPayload;
+}
+
 export async function fetchStartGGStandings(eventId, token, limit = 12) {
   if (!eventId) throw new Error('Connect a start.gg event first.');
   const maxRows = Math.max(8, Math.min(64, Number(limit || 12)));
@@ -1345,7 +1485,7 @@ export async function fetchStartGGStandings(eventId, token, limit = 12) {
     });
   } else {
     try {
-      const seeding = await fetchStartGGEventSeeds(eventId, token, null, null, false);
+      const seeding = await fetchStartGGEventSeeds(eventId, token, null, null, true);
       placements = (seeding.seeds || []).slice(0, maxRows).map((s, idx) => ({
         entrantId: s.entrantId || null,
         place: idx + 1,
@@ -4320,7 +4460,7 @@ async function fetchStartGGSinglePhaseGroupDetails(groupMeta, phaseName, token) 
   let pgState = groupMeta.state;
   let pgBracketType = groupMeta.bracketType;
 
-  for (let page = 1; page <= 2; page++) {
+  for (let page = 1; page <= 6; page++) {
     const d = await fetchSeedsPage(page, 32, true);
     const pg = d?.phaseGroup;
     if (!pg) break;
@@ -4841,21 +4981,26 @@ export async function syncStartGGTournament({
   if (poolsPhase) {
     try {
       const groups = Array.isArray(poolsPhase.phaseGroups) ? poolsPhase.phaseGroups : [];
-      const singleGroupSameAsFinals = groups.length === 1 && mainFinalsPhase && String(poolsPhase.id) === String(mainFinalsPhase.id) && finalsSetsRaw.length > 0;
+      const singleGroupSameAsFinals = groups.length === 1 && mainFinalsPhase && String(poolsPhase.id) === String(mainFinalsPhase.id);
 
       const poolsList = [];
       const treesByPoolId = {};
 
       if (singleGroupSameAsFinals) {
-        // Zero extra Start.gg API calls: reuse already-fetched single-phase seeds & sets!
+        // Zero extra Start.gg API calls: reuse already-fetched single-phase seeds, entrants & sets!
         const g0 = groups[0];
+        const mergedSeeds = consolidateTournamentEntrants({
+          entrants: rawEntrants,
+          seeds: seeding.seeds,
+          sets: finalsSetsRaw
+        });
         const built = summarizePoolFromSeedsAndSets({
           poolId: g0.id,
           poolName: g0.displayIdentifier ? `POOL ${g0.displayIdentifier}` : poolsPhase.name.toUpperCase(),
           subtitle: poolsPhase.name.toUpperCase(),
           bracketType: g0.bracketType || poolsPhase.bracketType || '',
           poolState: g0.state,
-          seeds: seeding.seeds,
+          seeds: mergedSeeds,
           sets: finalsSetsRaw,
           advanceWinners: 1,
           advanceLosers: 1
@@ -4953,6 +5098,10 @@ export async function syncStartGGTournament({
     standings: standings.rows,
     sets: [...sets, ...finalsSetsRaw]
   });
+
+  // Ensure newly registered entrants appear immediately in single-pool cards and provisional Standings
+  reconcileSinglePoolWithEntrants(poolsPayload, consolidatedEntrants);
+  reconcileStandingsWithEntrants(standings, consolidatedEntrants, 64);
 
   const lifecycle = computeTournamentLifecycle({
     eventState: detailedEventState || (standings.isCompleted ? 'COMPLETED' : ''),
@@ -5542,6 +5691,8 @@ export function buildChallongeSyncedSnapshotFromRaw(slug, t, { selectedPoolId = 
     standings: standingsRows,
     sets: allSetsWithPlayers
   });
+  reconcileSinglePoolWithEntrants(poolsPayload, consolidatedEntrants);
+  reconcileStandingsWithEntrants(standings, consolidatedEntrants, 64);
 
   const lifecycle = computeTournamentLifecycle({
     eventState: isCompleted ? 'COMPLETED' : (tState === 'underway' ? 'ACTIVE' : 'CREATED'),

@@ -93,11 +93,66 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const WEB_DIR = path.join(ROOT_DIR, 'app', 'web');
 const ASSETS_STATIC_DIR = path.join(ROOT_DIR, 'assets');
 
-export const APP_VERSION = '3.4.1';
+export const APP_VERSION = '3.4.5';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
 
 // Curated offline-ready multi-locale highlights for installed versions (shown in Version & What's New modal)
 const RELEASE_HIGHLIGHTS = {
+  '3.4.5': {
+    title: {
+      en: 'VS History Pro Studio, VS Carousel, Smart Pack Link, Bar Geometry & 4 New Avatar HUDs',
+      es: 'Historial VS Pro Studio, Carrusel VS, Pack Vinculado, Geometría de Barras y 4 HUDs de Avatar',
+      ja: 'VS実績プロスタジオ・VSカルーセル・デザイン連動パック・バー形状調整＆Avatar新HUD4種',
+      de: 'VS-Verlauf Pro Studio, VS-Karussell, Design-Paket-Link, Balkengeometrie & 4 neue Avatar-HUDs',
+      fr: 'Historique VS Pro Studio, Carrousel VS, Lien Design-Pack, Géométrie & 4 nouveaux HUDs Avatar',
+      it: 'Cronologia VS Pro Studio, Carosello VS, Pack Collegato, Geometria Barre & 4 nuovi HUD Avatar',
+      pt: 'Histórico VS Pro Studio, Carrossel VS, Pack Associado, Geometria de Barras e 4 novos HUDs Avatar'
+    },
+    items: {
+      en: [
+        'VS Splash History Pro Studio (?mode=history) & Autonomous VS Carousel: all 48 VS designs adapted across 12 unique archetypes, WYSIWYG editing, preview-only safe guides & automatic OBS slide rotation.',
+        'Smart Design ↔ Character Pack Linking: Main, Support, Match Preview & Results stay synced to your selected game design (with per-game Custom Pack memory and 1-click Manual Pin).',
+        'Complete Wing & Bar Geometry: new Center Gap & Vertical Thickness controls (real bar height — zero text, flag or score-circle distortion) plus Wing Offset Y and live vertical preview grip.',
+        '4 New Avatar Legends Scorebars (9 total): Spirit Medallion HUD, Order of the White Lotus, Republic City Deco & Blood Moon Eclipse, plus collapsible Designs sidebars, smooth 1v1 VS drag/zoom, team logo renaming & live Brackets auto-refresh fixes.'
+      ],
+      es: [
+        'Estudio Pro de Historial VS (?mode=history) y Carrusel VS Autónomo: los 48 diseños VS adaptados en 12 arquetipos únicos, edición WYSIWYG, guías solo-preview y rotación automática en OBS.',
+        'Vinculación inteligente Diseño ↔ Pack de Personajes: Main, Support, Preview de Combate y Resultados sincronizados con el diseño elegido (con memoria de Custom Packs por juego y Fijado manual en 1 clic).',
+        'Geometría completa de Alas y Barras: nuevos controles de Separación Central y Altura / Grosor Vertical (altura real sin deformar textos, banderas ni círculos), Desplazamiento Y y tirador vertical en preview.',
+        '4 nuevos Scorebars de Avatar Legends (9 en total): Spirit Medallion HUD, Order of the White Lotus, Republic City Deco y Blood Moon Eclipse; además de barras de diseños plegables, drag/zoom fluido en VS 1v1, renombrado de logos de equipo y mejoras de auto-sync en Brackets.'
+      ],
+      ja: [
+        'VS実績プロスタジオ（?mode=history）＆自律VSカルーセル：全48種のVSデザインを12系統の独自構成で最適化。WYSIWYG編集、プレビュー専用ガイド、OBS自動ローテーション対応。',
+        'デザイン ↔ キャラパック自動連動：メイン・サポート・対戦プレビュー・リザルトを選択中ゲームに統一（ゲーム別カスタムパック記憶＆手動固定切替対応）。',
+        'ウィング・バー形状拡張：中央間隔（センターギャップ）と縦の厚み（文字・国旗・円を歪めない実高さ調整）、縦オフセットY、プレビュー縦リサイズハンドルを追加。',
+        'Avatar Legends新スコアバー4種（計9種）：Spirit Medallion HUD / Order of the White Lotus / Republic City Deco / Blood Moon Eclipse＋折りたたみデザインバー、VS 1v1滑らか操作、ロゴ名変更、トーナメント表自動更新修正。'
+      ],
+      de: [
+        'VS-Verlauf Pro Studio (?mode=history) & Autonomes VS-Karussell: alle 48 VS-Designs in 12 eigenen Archetypen, WYSIWYG-Editor, Vorschau-Hilfslinien & automatische OBS-Rotation.',
+        'Intelligente Verknüpfung Design ↔ Charakterpaket: Main, Support, Match-Vorschau & Ergebnisse bleiben mit dem gewählten Spiel-Design synchron (inkl. Custom-Pack-Speicher & manuellem Anheften).',
+        'Erweiterte Flügel- & Balkengeometrie: neuer Mittelabstand & vertikale Höhe (echte Höhe ohne Verzerrung von Text, Flaggen oder Punktekreisen), Flügel-Y-Versatz & vertikaler Vorschau-Griff.',
+        '4 neue Avatar-Legends-Scorebars (9 gesamt): Spirit Medallion HUD, Order of the White Lotus, Republic City Deco & Blood Moon Eclipse, plus einklappbare Design-Leisten, flüssiges VS-1v1-Drag/Zoom, Team-Logo-Umbenennung & Live-Bracket-Sync-Fixes.'
+      ],
+      fr: [
+        'Studio Pro Historique VS (?mode=history) & Carrousel VS autonome : les 48 designs VS adaptés en 12 archétypes uniques, édition WYSIWYG, guides aperçu uniquement & rotation automatique OBS.',
+        'Lien intelligent Design ↔ Pack de personnages : Main, Support, Aperçu de match et Résultats restent synchronisés avec le design choisi (mémoire de Custom Packs par jeu + épinglage manuel en 1 clic).',
+        'Géométrie complète des Ailes et Barres : nouveaux réglages Écart central et Épaisseur verticale (hauteur réelle sans déformer textes, drapeaux ni cercles), Décalage Y et poignée verticale en aperçu.',
+        '4 nouveaux Scorebars Avatar Legends (9 au total) : Spirit Medallion HUD, Order of the White Lotus, Republic City Deco et Blood Moon Eclipse, plus barres de designs pliables, drag/zoom VS 1v1 fluide, renommage des logos d’équipe et correctifs d’auto-sync Brackets.'
+      ],
+      it: [
+        'Cronologia VS Pro Studio (?mode=history) e Carosello VS autonomo: tutti i 48 design VS adattati in 12 archetipi unici, modifica WYSIWYG, guide solo anteprima e rotazione automatica su OBS.',
+        'Collegamento intelligente Design ↔ Pack personaggi: Main, Support, Anteprima match e Risultati sempre allineati al design scelto (con memoria Custom Pack per gioco e blocco manuale in 1 clic).',
+        'Geometria completa Ali e Barre: nuovi controlli Distanza centrale e Spessore verticale (altezza reale senza distorcere testi, bandiere o cerchi punteggio), Offset Y ali e maniglia verticale in anteprima.',
+        '4 nuovi Scorebar Avatar Legends (9 totali): Spirit Medallion HUD, Order of the White Lotus, Republic City Deco e Blood Moon Eclipse, più barre design richiudibili, drag/zoom VS 1v1 fluido, rinomina loghi team e fix auto-aggiornamento Bracket.'
+      ],
+      pt: [
+        'Estúdio Pro de Histórico VS (?mode=history) e Carrossel VS Autónomo: os 48 designs VS adaptados em 12 arquétipos únicos, edição WYSIWYG, guias apenas na pré-visualização e rotação automática no OBS.',
+        'Associação inteligente Design ↔ Pack de Personagens: Main, Support, Pré-visualização e Resultados sincronizados com o design escolhido (com memória de Custom Packs por jogo e fixação manual num clique).',
+        'Geometria completa de Alas e Barras: novos controlos de Separação Central e Espessura Vertical (altura real sem distorcer textos, bandeiras nem discos), Deslocamento Y e pega vertical na pré-visualização.',
+        '4 novos Scorebars Avatar Legends (9 no total): Spirit Medallion HUD, Order of the White Lotus, Republic City Deco e Blood Moon Eclipse, mais barras de designs retráteis, drag/zoom VS 1v1 fluido, renomeação de logótipos de equipa e correções de auto-sync em Brackets.'
+      ]
+    }
+  },
   '3.4.1': {
     title: {
       en: 'Brackets Carousel, Flag ↔ Team Logo, 7 Full Languages (incl. PT-PT) & v3.1–v3.4 Upgrade',
@@ -411,7 +466,7 @@ const customOvMgr = createCustomOverlayManager(DATA_DIR);
 
 export const DEFAULT_VS = {
   visible: true,
-  viewMode: '1v1',             // '1v1' | 'matchup-2x2' | 'team-battle'
+  viewMode: '1v1',             // '1v1' | 'matchup-2x2' | 'team-battle' | 'history'
   modeProfiles: {},            // Independent saved visual profiles for '1v1' vs 'matchup-2x2' so switching modes never overwrites the other!
   matchupTheme: 'sync-vs',     // 'sync-vs' (follows active VS Splash Design + Custom Colors!) | 'matchup-battle-coliseum' | 'matchup-editorial-light' | 'matchup-obsidian-pro' | 'matchup-evo-blue' | 'matchup-neon-clash'
   matchupBoardPreset: 'opening', // 'opening' | 'quarters' | 'finals' | 'custom'
@@ -434,6 +489,9 @@ export const DEFAULT_VS = {
   design: 'arcade-pop',        // 42 built-in broadcast designs from vs-designs.js
   game: 'tekken8',
   pack: 'full',
+  autoSyncPackToDesign: true,
+  packPinnedManually: false,
+  preferredPackByGame: {},
   avatarMode: 'hero-fallback', // 'badge' | 'hero-fallback' | 'portrait-hero' | 'off'
   bgMode: 'theme',             // 'theme' | 'custom' | 'transparent'
   bgColor1: '#f5b800',
@@ -491,6 +549,7 @@ export const DEFAULT_VS = {
   headerOrder: 'eyebrow-top',  // 'eyebrow-top' | 'eyebrow-bottom' | 'inline'
   headerFormatPos: 'right',    // 'right' | 'left' | 'hidden'
   showEyebrow: true,
+  showSubtitle: true,
   // Center Divider Studio (with animated scrolling contents!)
   dividerStyle: 'theme',       // 'theme' | 'x-tape' | 'chevron-stream' | 'hazard-scroll' | 'energy-beam' | 'lightning-crack' | 'scan-rail' | 'ticker-vs' | 'solid-glow' | 'hairline' | 'none'
   dividerAnim: 'theme',        // 'theme' | 'scroll-down' | 'scroll-up' | 'pulse' | 'shimmer' | 'static'
@@ -665,6 +724,30 @@ export const DEFAULT_VS = {
     updatedAt: 0,
     palmares: [],
     matchHistory: []
+  },
+  historyView: {
+    design: '',                // '' = follow active vs.design (all 48 VS designs have unique recipes!), or explicit design id
+    headerMode: 'scorebar',    // 'scorebar' (active Scorebar embedded on top) | 'minimal' (native VS Dossier header)
+    styleMode: 'adaptive',     // 'adaptive' (uses full 48-design unique recipe) | legacy: 'minimal-editorial' | 'broadcast-split' | 'compact-ledger'
+    layoutMode: 'stacked',     // 'stacked' | 'palmares-only' | 'history-only' | 'side-by-side' | 'top3-list'
+    heroPeak: false,           // Highlight top career placement as oversized Hero Peak Result card
+    showSummaryBar: false,     // Real-data summary & H2H strip (hides metrics without real data)
+    mirrorLock: true,          // Mirror Lock J1 <-> J2 for symmetric layout/drag edits
+    showPalmares: true,        // Show Career Results (Palmarés) block
+    showMatchHistory: true,    // Show Current Tournament Match History block
+    showSectionTitles: true,   // Show section header labels
+    showEventLogos: true,      // Fixed-size event logo slot with neutral SVG fallback
+    showEntrantCount: true,    // Show event entrant count when available
+    showDates: true,           // Show event dates (e.g. MAY 2025)
+    showGame: false,           // Show game title when available
+    palmaresMode: 'best',      // 'best' (1st->2nd->3rd) | 'recent' (newest first)
+    maxRows: 6,                // 0 = Auto (all rows), or 3..12
+    autoScroll: true,          // Smooth GPU vertical auto-scroll when column overflows
+    bgOpacity: 88,             // 0..100 % (0 = transparent over gameplay/stream in OBS)
+    logoSize: 44,              // 32..60 px (overrideable in Pro Studio)
+    textScale: 100,            // 80..130 %
+    rowGap: 8,                 // 4..18 px
+    overrides: {}              // Non-destructive Pro Studio overrides on top of active design recipe
   }
 };
 
@@ -1093,6 +1176,74 @@ export function normalizeBracketsCarousel(raw) {
   };
 }
 
+export const DEFAULT_VS_CAROUSEL = {
+  enabled: false,
+  paused: false,
+  transition: 'fade',      // 'fade' | 'none'
+  transitionMs: 380,       // 150..800 ms
+  slides: [
+    {
+      id: 'vs-slide-1v1',
+      enabled: true,
+      view: '1v1',
+      durationSec: 15
+    },
+    {
+      id: 'vs-slide-history',
+      enabled: true,
+      view: 'history',
+      durationSec: 18,
+      waitForScroll: true,
+      skipIfEmpty: false
+    }
+  ]
+};
+
+const VALID_VS_CAROUSEL_VIEWS = new Set([
+  '1v1',
+  'history',
+  'matchup-2x2',
+  'team-battle-overview',
+  'team-battle-match'
+]);
+
+export function normalizeVsCarouselSlide(raw, idx = 0) {
+  const s = (raw && typeof raw === 'object') ? raw : {};
+  const view = VALID_VS_CAROUSEL_VIEWS.has(String(s.view || '').toLowerCase())
+    ? String(s.view).toLowerCase()
+    : '1v1';
+  const idRaw = String(s.id || '').trim();
+  const base = {
+    id: idRaw || `vs-slide-${idx + 1}`,
+    enabled: s.enabled !== false,
+    view,
+    durationSec: clampNum(s.durationSec, 4, 120, 15)
+  };
+  if (view === 'history') {
+    base.waitForScroll = s.waitForScroll !== false;
+    base.skipIfEmpty = Boolean(s.skipIfEmpty);
+  }
+  return base;
+}
+
+export function normalizeVsCarousel(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return structuredClone(DEFAULT_VS_CAROUSEL);
+  }
+  const transition = String(raw.transition || 'fade').toLowerCase() === 'none' ? 'none' : 'fade';
+  const transitionMs = clampNum(raw.transitionMs, 150, 800, 380);
+  const slides = Array.isArray(raw.slides)
+    ? raw.slides.slice(0, 24).map((s, i) => normalizeVsCarouselSlide(s, i))
+    : structuredClone(DEFAULT_VS_CAROUSEL.slides);
+  return {
+    enabled: Boolean(raw.enabled),
+    paused: Boolean(raw.paused),
+    transition,
+    transitionMs,
+    slides
+  };
+}
+
 export const DEFAULT_DOCK_CONFIG = {
   preset: 'simple',       // 'simple' | 'operator' | 'full-dock' | 'custom'
   showScores: true,       // Big +1 / -1 & Reset 0-0
@@ -1238,6 +1389,11 @@ export const DEFAULT_STATE = {
     offsetY: 0,
     scale: 100,
     wingSpread: 0,
+    centerGap: 0,
+    barHeightDelta: 0,
+    barScaleContent: false,
+    linkCenterHeight: false,
+    wingOffsetY: 0,
     opacity: 100,
     customColors: false,
     p1Color: '#ff6a1a',
@@ -1272,6 +1428,7 @@ export const DEFAULT_STATE = {
   top8: structuredClone(DEFAULT_TOP8),
   brackets: structuredClone(DEFAULT_BRACKETS),
   bracketsCarousel: structuredClone(DEFAULT_BRACKETS_CAROUSEL),
+  vsCarousel: structuredClone(DEFAULT_VS_CAROUSEL),
   audio: structuredClone(DEFAULT_AUDIO_STATE),
   dockConfig: structuredClone(DEFAULT_DOCK_CONFIG),
   teamBattleLive: {
@@ -1356,11 +1513,20 @@ export function migrateState(raw) {
     ...src,
     version: STATE_SCHEMA_VERSION
   };
+  const clampNum = (v, min, max, def) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : def;
+  };
   next.p1 = { ...DEFAULT_STATE.p1, ...(src.p1 && typeof src.p1 === 'object' ? src.p1 : {}) };
   next.p2 = { ...DEFAULT_STATE.p2, ...(src.p2 && typeof src.p2 === 'object' ? src.p2 : {}) };
   next.commentators = { ...DEFAULT_STATE.commentators, ...(src.commentators && typeof src.commentators === 'object' ? src.commentators : {}) };
   next.eventBar = { ...DEFAULT_STATE.eventBar, ...(src.eventBar && typeof src.eventBar === 'object' ? src.eventBar : {}) };
   next.tweaks = { ...DEFAULT_STATE.tweaks, ...(src.tweaks && typeof src.tweaks === 'object' ? src.tweaks : {}) };
+  next.tweaks.centerGap = clampNum(next.tweaks.centerGap, -160, 160, 0);
+  next.tweaks.barHeightDelta = clampNum(next.tweaks.barHeightDelta, -20, 48, 0);
+  next.tweaks.barScaleContent = Boolean(next.tweaks.barScaleContent);
+  next.tweaks.linkCenterHeight = Boolean(next.tweaks.linkCenterHeight);
+  next.tweaks.wingOffsetY = clampNum(next.tweaks.wingOffsetY, -40, 60, 0);
   next.layoutPos = { ...DEFAULT_STATE.layoutPos, ...(src.layoutPos && typeof src.layoutPos === 'object' ? src.layoutPos : {}) };
   next.style = { ...DEFAULT_STYLE, ...(src.style && typeof src.style === 'object' ? src.style : {}) };
   next.style.flagSponsorAlternate = Boolean(next.style.flagSponsorAlternate);
@@ -1368,10 +1534,6 @@ export function migrateState(raw) {
   next.style.flagSponsorIntervalSec = Number.isFinite(rawFsInt) ? Math.max(2, Math.min(30, Math.round(rawFsInt))) : 5;
   next.style.flagSponsorTransition = String(next.style.flagSponsorTransition || 'fade').toLowerCase() === 'instant' ? 'instant' : 'fade';
   next.style.flagSponsorFit = String(next.style.flagSponsorFit || 'contain').toLowerCase() === 'cover' ? 'cover' : 'contain';
-  const clampNum = (v, min, max, def) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : def;
-  };
   next.style.flagSponsorZoom = clampNum(next.style.flagSponsorZoom, 50, 240, 100);
   next.style.flagSponsorShiftX = clampNum(next.style.flagSponsorShiftX, -60, 60, 0);
   next.style.flagSponsorShiftY = clampNum(next.style.flagSponsorShiftY, -60, 60, 0);
@@ -1379,7 +1541,7 @@ export function migrateState(raw) {
   next.style.flagSponsorPad = clampNum(next.style.flagSponsorPad, 0, 24, 4);
   next.audio = normalizeAudioState(src.audio);
   const srcVs = (src.vs && typeof src.vs === 'object') ? src.vs : {};
-  const validVsModes = ['1v1', 'matchup-2x2', 'team-battle'];
+  const validVsModes = ['1v1', 'matchup-2x2', 'team-battle', 'history'];
   next.scorebarMode = src.scorebarMode === 'team-battle' ? 'team-battle' : 'normal';
   next.teamBattleLive = {
     scorebarPublishedAt: Number(src.teamBattleLive?.scorebarPublishedAt || 0) || 0,
@@ -1411,9 +1573,21 @@ export function migrateState(raw) {
       palmaresShowLogo: true
     } : {}),
     viewMode: validVsModes.includes(srcVs.viewMode) ? srcVs.viewMode : '1v1',
+    autoSyncPackToDesign: srcVs.autoSyncPackToDesign !== false,
+    packPinnedManually: Boolean(srcVs.packPinnedManually),
+    preferredPackByGame: (srcVs.preferredPackByGame && typeof srcVs.preferredPackByGame === 'object' && !Array.isArray(srcVs.preferredPackByGame))
+      ? structuredClone(srcVs.preferredPackByGame)
+      : {},
     matchupArtPos: (srcVs.matchupArtPos && typeof srcVs.matchupArtPos === 'object' && !Array.isArray(srcVs.matchupArtPos)) ? srcVs.matchupArtPos : {},
     p1Stats: normalizeSideStats(srcVs.p1Stats),
     p2Stats: normalizeSideStats(srcVs.p2Stats),
+    historyView: {
+      ...structuredClone(DEFAULT_VS.historyView),
+      ...(srcVs.historyView && typeof srcVs.historyView === 'object' ? srcVs.historyView : {}),
+      overrides: (srcVs.historyView?.overrides && typeof srcVs.historyView.overrides === 'object' && !Array.isArray(srcVs.historyView.overrides))
+        ? structuredClone(srcVs.historyView.overrides)
+        : {}
+    },
     customMatch: {
       ...structuredClone(DEFAULT_VS.customMatch),
       ...(srcVs.customMatch && typeof srcVs.customMatch === 'object' ? srcVs.customMatch : {}),
@@ -1458,6 +1632,7 @@ export function migrateState(raw) {
     entrants: Array.isArray(srcBk.entrants) ? srcBk.entrants : structuredClone(DEFAULT_BRACKETS.entrants)
   };
   next.bracketsCarousel = normalizeBracketsCarousel(src.bracketsCarousel);
+  next.vsCarousel = normalizeVsCarousel(src.vsCarousel);
   next.dockConfig = {
     ...structuredClone(DEFAULT_DOCK_CONFIG),
     ...(src.dockConfig && typeof src.dockConfig === 'object' ? src.dockConfig : {})
@@ -1494,6 +1669,7 @@ let integrationsCfg = {
   parryggKey: '',
   parryggUrl: '',
   persistTokens: false,
+  autoSync: true,
   ...readJsonSafe(INTEGRATIONS_FILE, {})
 };
 // Keep active API tokens in RAM by default; only persist to local gitignored data/integrations.json if user opts in
@@ -1516,6 +1692,7 @@ function saveIntegrationsSafe() {
     challongeUrl: integrationsCfg.challongeUrl || '',
     parryggUrl: integrationsCfg.parryggUrl || '',
     persistTokens: Boolean(integrationsCfg.persistTokens),
+    autoSync: integrationsCfg.autoSync !== false,
     startggToken: integrationsCfg.persistTokens ? (sessionTokens.startgg || '') : '',
     challongeKey: integrationsCfg.persistTokens ? (sessionTokens.challonge || '') : '',
     parryggKey: integrationsCfg.persistTokens ? (sessionTokens.parrygg || '') : ''
@@ -1721,6 +1898,8 @@ function refreshVsMatchHistoryOnSync(snap) {
     }
   }
   if (changed) {
+    currentState._cid = '';
+    currentState._seq = 0;
     scheduleStatePersist();
     broadcastState();
   }
@@ -2321,6 +2500,39 @@ function broadcastBracketsCarouselStatus() {
   }
 }
 
+// Ephemeral RAM-only runtime status reported by autonomous vs.html carousel (never written to disk!)
+let vsCarouselRuntime = {
+  active: false,
+  enabled: false,
+  paused: false,
+  fallbackEmpty: false,
+  slideId: '',
+  slideIndex: -1,
+  totalSlides: 0,
+  view: '',
+  waitingForScroll: false,
+  updatedAt: 0
+};
+let vsCarouselCmdSeq = 0;
+
+function broadcastVsCarouselCmd(cmd) {
+  if (!cmd) return;
+  sseWriteAll(`event: vs-carousel-cmd\ndata: ${JSON.stringify(cmd)}\n\n`);
+}
+
+function broadcastVsCarouselStatus() {
+  const hasLiveOverlay = Array.from(sseSessions.values()).some(s => s.client === 'vs');
+  const payload = `event: vs-carousel-status\ndata: ${JSON.stringify({ ...vsCarouselRuntime, hasLiveOverlay })}\n\n`;
+  for (const [res, meta] of sseSessions) {
+    if (meta?.client !== 'panel') continue;
+    try {
+      res.write(payload);
+    } catch {
+      sseSessions.delete(res);
+    }
+  }
+}
+
 // Broadcast centralized tournament sync updates ONLY to Control Panel & OBS Dock clients (NEVER to OBS overlays!)
 function broadcastTournamentSync() {
   const payload = `event: tournament\ndata: ${JSON.stringify(tournamentSyncStore)}\n\n`;
@@ -2597,7 +2809,7 @@ function deepMergeState(prev, patch) {
         }
       }
     }
-    const validVsModes = ['1v1', 'matchup-2x2', 'team-battle'];
+    const validVsModes = ['1v1', 'matchup-2x2', 'team-battle', 'history'];
     const mergedViewMode = patch.vs.viewMode !== undefined
       ? (validVsModes.includes(patch.vs.viewMode) ? patch.vs.viewMode : '1v1')
       : (validVsModes.includes(nextVs.viewMode) ? nextVs.viewMode : '1v1');
@@ -2605,8 +2817,42 @@ function deepMergeState(prev, patch) {
       ...nextVs,
       ...patch.vs,
       viewMode: mergedViewMode,
+      preferredPackByGame: patch.vs.preferredPackByGame && typeof patch.vs.preferredPackByGame === 'object' && !Array.isArray(patch.vs.preferredPackByGame)
+        ? { ...(nextVs.preferredPackByGame || {}), ...patch.vs.preferredPackByGame }
+        : (nextVs.preferredPackByGame || {}),
       matchupArtPos: nextMuArtPos,
       nextMatch: nextMatchVal,
+      historyView: patch.vs.historyView
+        ? (() => {
+            const prevHv = nextVs.historyView || structuredClone(DEFAULT_VS.historyView);
+            const incHv = patch.vs.historyView;
+            let nextOv = (prevHv.overrides && typeof prevHv.overrides === 'object') ? { ...prevHv.overrides } : {};
+            if (incHv.overrides === null) {
+              nextOv = {};
+            } else if (incHv.overrides && typeof incHv.overrides === 'object') {
+              if (incHv.overrides.__replace) {
+                const clean = structuredClone(incHv.overrides);
+                delete clean.__replace;
+                nextOv = clean;
+              } else {
+                for (const [k, v] of Object.entries(incHv.overrides)) {
+                  if (v === undefined) continue;
+                  if (v === null) delete nextOv[k];
+                  else if (typeof v === 'object' && !Array.isArray(v) && nextOv[k] && typeof nextOv[k] === 'object' && !Array.isArray(nextOv[k])) {
+                    nextOv[k] = { ...nextOv[k], ...v };
+                  } else {
+                    nextOv[k] = v;
+                  }
+                }
+              }
+            }
+            return {
+              ...prevHv,
+              ...incHv,
+              overrides: nextOv
+            };
+          })()
+        : (nextVs.historyView || structuredClone(DEFAULT_VS.historyView)),
       p1Stats: patch.vs.p1Stats
         ? {
           ...(nextVs.p1Stats || structuredClone(DEFAULT_VS.p1Stats)),
@@ -2718,6 +2964,15 @@ function deepMergeState(prev, patch) {
             : {})
         })
       : normalizeBracketsCarousel(prev.bracketsCarousel),
+    vsCarousel: patch.vsCarousel
+      ? normalizeVsCarousel({
+          ...normalizeVsCarousel(prev.vsCarousel),
+          ...patch.vsCarousel,
+          ...(patch.vsCarousel.slides === undefined
+            ? { slides: normalizeVsCarousel(prev.vsCarousel).slides }
+            : {})
+        })
+      : normalizeVsCarousel(prev.vsCarousel),
     scorebarMode: patch.scorebarMode !== undefined
       ? (patch.scorebarMode === 'team-battle' ? 'team-battle' : 'normal')
       : (prev.scorebarMode === 'team-battle' ? 'team-battle' : 'normal'),
@@ -3064,6 +3319,8 @@ const server = http.createServer(async (req, res) => {
       res.write(`event: players\ndata: ${JSON.stringify(playersDb)}\n\n`);
       res.write(`event: teambattle\ndata: ${JSON.stringify(tbMgr.getState())}\n\n`);
       res.write(`event: brackets-carousel-status\ndata: ${JSON.stringify(bracketsCarouselRuntime)}\n\n`);
+      const hasLiveVs = Array.from(sseSessions.values()).some(s => s.client === 'vs');
+      res.write(`event: vs-carousel-status\ndata: ${JSON.stringify({ ...vsCarouselRuntime, hasLiveOverlay: hasLiveVs })}\n\n`);
     }
     scheduleSessionsBroadcast();
     const cleanup = () => {
@@ -3210,6 +3467,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (stateChanged) {
+        currentState._cid = '';
+        currentState._seq = 0;
         scheduleStatePersist();
         broadcastState();
       }
@@ -3242,7 +3501,8 @@ const server = http.createServer(async (req, res) => {
   // --- API: Brackets Carousel Ephemeral Runtime Status (RAM-only heartbeat from autonomous brackets.html) ---
   if (pathname === '/api/brackets/carousel/status') {
     if (req.method === 'GET') {
-      return sendJson(res, 200, { ok: true, status: bracketsCarouselRuntime });
+      const hasLiveOverlay = Array.from(sseSessions.values()).some(s => s.client === 'brackets');
+      return sendJson(res, 200, { ok: true, status: { ...bracketsCarouselRuntime, hasLiveOverlay } });
     }
     if (req.method === 'POST') {
       try {
@@ -3265,6 +3525,106 @@ const server = http.createServer(async (req, res) => {
         };
         broadcastBracketsCarouselStatus();
         return sendJson(res, 200, { ok: true, status: bracketsCarouselRuntime });
+      } catch (err) {
+        return sendBodyError(res, err);
+      }
+    }
+  }
+
+  // --- API: VS Splash Presentation / Carousel Live Controls (play/pause/toggle/next/prev/jump — zero Layer 1 touch) ---
+  if (pathname === '/api/vs/carousel/control' && req.method === 'POST') {
+    try {
+      const body = await readBody(req).catch(() => ({}));
+      const rawAction = String(body.action || '').trim().toLowerCase();
+      const validActions = new Set(['play', 'pause', 'toggle', 'next', 'prev', 'jump']);
+      if (!validActions.has(rawAction)) {
+        return sendJson(res, 400, { error: 'Invalid carousel action. Use play, pause, toggle, next, prev, or jump.' });
+      }
+      const curCar = normalizeVsCarousel(currentState.vsCarousel);
+      let stateChanged = false;
+
+      if (rawAction === 'play') {
+        const nextEnabled = body.enableIfOff === true ? true : curCar.enabled;
+        if (curCar.paused !== false || curCar.enabled !== nextEnabled) {
+          currentState = deepMergeState(currentState, {
+            vsCarousel: { enabled: nextEnabled, paused: false }
+          });
+          stateChanged = true;
+        }
+      } else if (rawAction === 'pause') {
+        if (curCar.paused !== true) {
+          currentState = deepMergeState(currentState, {
+            vsCarousel: { paused: true }
+          });
+          stateChanged = true;
+        }
+      } else if (rawAction === 'toggle') {
+        if (!curCar.enabled) {
+          currentState = deepMergeState(currentState, {
+            vsCarousel: { enabled: true, paused: false }
+          });
+        } else {
+          currentState = deepMergeState(currentState, {
+            vsCarousel: { paused: !curCar.paused }
+          });
+        }
+        stateChanged = true;
+      }
+
+      if (stateChanged) {
+        currentState._cid = '';
+        currentState._seq = 0;
+        scheduleStatePersist();
+        broadcastState();
+      }
+
+      const resolvedAction = rawAction === 'toggle'
+        ? (currentState.vsCarousel?.paused ? 'pause' : 'play')
+        : rawAction;
+
+      const cmd = {
+        cmdId: ++vsCarouselCmdSeq,
+        action: resolvedAction,
+        slideId: body.slideId != null ? String(body.slideId).trim() : '',
+        slideIndex: Number.isInteger(Number(body.slideIndex)) && body.slideIndex !== '' && body.slideIndex != null
+          ? Number(body.slideIndex)
+          : null,
+        ts: Date.now()
+      };
+      broadcastVsCarouselCmd(cmd);
+      return sendJson(res, 200, {
+        ok: true,
+        cmd,
+        vsCarousel: currentState.vsCarousel
+      });
+    } catch (err) {
+      return sendBodyError(res, err);
+    }
+  }
+
+  // --- API: VS Splash Carousel Ephemeral Runtime Status (RAM-only heartbeat from autonomous vs.html) ---
+  if (pathname === '/api/vs/carousel/status') {
+    if (req.method === 'GET') {
+      const hasLiveOverlay = Array.from(sseSessions.values()).some(s => s.client === 'vs');
+      return sendJson(res, 200, { ok: true, status: { ...vsCarouselRuntime, hasLiveOverlay } });
+    }
+    if (req.method === 'POST') {
+      try {
+        const body = await readBody(req, 32 * 1024).catch(() => ({}));
+        vsCarouselRuntime = {
+          active: Boolean(body.active),
+          enabled: Boolean(body.enabled),
+          paused: Boolean(body.paused),
+          fallbackEmpty: Boolean(body.fallbackEmpty),
+          slideId: String(body.slideId || '').slice(0, 64),
+          slideIndex: Number.isFinite(Number(body.slideIndex)) ? Number(body.slideIndex) : -1,
+          totalSlides: Number.isFinite(Number(body.totalSlides)) ? Math.max(0, Number(body.totalSlides)) : 0,
+          view: String(body.view || '').slice(0, 32),
+          waitingForScroll: Boolean(body.waitingForScroll),
+          updatedAt: Date.now()
+        };
+        broadcastVsCarouselStatus();
+        return sendJson(res, 200, { ok: true, status: vsCarouselRuntime });
       } catch (err) {
         return sendBodyError(res, err);
       }
@@ -3352,7 +3712,7 @@ const server = http.createServer(async (req, res) => {
           );
           if (idx >= 0) playersDb[idx] = entry;
           else playersDb.unshift(entry);
-          playersDb = playersDb.slice(0, 300);
+          playersDb = playersDb.slice(0, 400);
         }
         writeJsonAtomic(PLAYERS_FILE, playersDb);
         broadcastPlayers();
@@ -3569,7 +3929,8 @@ const server = http.createServer(async (req, res) => {
         hasChallongeKey: Boolean(getAuthToken('challonge')),
         parryggUrl: integrationsCfg.parryggUrl || '',
         hasParryggKey: Boolean(getAuthToken('parrygg')),
-        persistTokens: Boolean(integrationsCfg.persistTokens)
+        persistTokens: Boolean(integrationsCfg.persistTokens),
+        autoSync: integrationsCfg.autoSync !== false
       });
     }
     if (req.method === 'POST') {
@@ -3600,6 +3961,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (body.provider) integrationsCfg.provider = body.provider;
         if (body.persistTokens !== undefined) integrationsCfg.persistTokens = Boolean(body.persistTokens);
+        if (body.autoSync !== undefined) integrationsCfg.autoSync = Boolean(body.autoSync);
         if (body.startggUrl !== undefined) integrationsCfg.startggUrl = String(body.startggUrl).trim();
         if (body.startggToken !== undefined && body.startggToken !== '__KEEP__') {
           sessionTokens.startgg = String(body.startggToken).trim();
@@ -3618,7 +3980,8 @@ const server = http.createServer(async (req, res) => {
           hasStartggToken: Boolean(getAuthToken('startgg')),
           hasChallongeKey: Boolean(getAuthToken('challonge')),
           hasParryggKey: Boolean(getAuthToken('parrygg')),
-          persistTokens: Boolean(integrationsCfg.persistTokens)
+          persistTokens: Boolean(integrationsCfg.persistTokens),
+          autoSync: integrationsCfg.autoSync !== false
         });
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
@@ -3898,6 +4261,7 @@ const server = http.createServer(async (req, res) => {
       const nextSub = /\b\d+\s+ENTRANTS\b/i.test(prevSub)
         ? prevSub.replace(/\b\d+\s+ENTRANTS\b/i, `${syncedEntCount} ENTRANTS`)
         : prevSub;
+      const nextFullCount = Number(caps?.fullBracketCap || syncedEntCount || currentState.brackets.bracketFullCount || 0);
 
       currentState.brackets = {
         ...currentState.brackets,
@@ -3906,9 +4270,10 @@ const server = http.createServer(async (req, res) => {
         ...((!currentState.brackets.game && !currentState.brackets.gameLabel && detectedGame)
           ? { game: detectedGame.id || '', gameLabel: detectedGame.id ? '' : (detectedGame.badge || detectedGame.name || '') }
           : {}),
+        bracketFullCount: nextFullCount,
         bracketPhaseId: String(slice.selectedPhaseId || slice.phaseId || currentState.brackets.bracketPhaseId || ''),
         bracketPhaseName: slice.selectedPhaseName || slice.phaseName || currentState.brackets.bracketPhaseName || '',
-        bracketTree: slice.bracketTree || currentState.brackets.bracketTree || null,
+        bracketTree: slice.bracketTree !== undefined ? slice.bracketTree : (currentState.brackets.bracketTree || null),
         availablePhases: Array.isArray(synced.phases) ? synced.phases : (currentState.brackets.availablePhases || []),
         pools: syncedPools,
         poolsPhaseId: String(synced.pools?.selectedPhaseId || synced.pools?.phaseId || currentState.brackets.poolsPhaseId || ''),
@@ -3927,7 +4292,7 @@ const server = http.createServer(async (req, res) => {
       if (top8Slots) {
         currentState.top8 = {
           ...(currentState.top8 || {}),
-          sourceSlots: top8Slots,
+          sourceSlots: { ...top8Slots },
           lastBracketSyncAt: Number(synced.syncedAt || Date.now())
         };
       }
@@ -3970,6 +4335,9 @@ const server = http.createServer(async (req, res) => {
       liveObsChanged = true;
     }
     if (liveObsChanged) {
+      // Clear _cid/_seq so EVERY connected client (including the Panel that last edited state) accepts this server push!
+      currentState._cid = '';
+      currentState._seq = 0;
       currentState.lastEvent = { type: 'tournament-live-refresh', provider, ts: Date.now() };
       scheduleStatePersist();
       broadcastState();
@@ -5659,6 +6027,17 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/media/team-logos/rename' && req.method === 'POST') {
+    try {
+      const body = await readBody(req);
+      const out = assets.renameTeamSponsorLogo(body.filename, body.tag);
+      broadcastBranding();
+      return sendJson(res, 200, out);
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
   if (pathname === '/api/media/logos/delete' && req.method === 'POST') {
     try {
       const body = await readBody(req);
@@ -6256,6 +6635,10 @@ const server = http.createServer(async (req, res) => {
           const bSlug = String(tbNow?.teamB?.abbr || tbNow?.teamB?.name || 'teamb').toLowerCase().replace(/[^a-z0-9]+/g, '-');
           const subSlug = tbNow?.style?.vsSubMode === 'active-match' ? 'active-match' : 'overview';
           slug = `vs-team-battle-${aSlug}-vs-${bSlug}-${subSlug}`.slice(0, 76);
+        } else if (effMode === 'history') {
+          const hvBg = Number(v.historyView?.bgOpacity ?? 88);
+          transparent = hvBg === 0 || v.bgMode === 'transparent';
+          slug = `vs-history-${(currentState.p1?.name || 'p1')}-vs-${(currentState.p2?.name || 'p2')}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
         } else {
           transparent = effMode === '1v1' && v.bgMode === 'transparent';
           slug = effMode === '1v1'
@@ -6792,8 +7175,44 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+let serverAutoSyncTimer = null;
+function startServerAutoSyncLoop() {
+  if (serverAutoSyncTimer || process.env.FGC_DISABLE_AUTOSYNC === '1') return;
+  serverAutoSyncTimer = setInterval(() => {
+    if (sseSessions.size === 0) return; // Zero network traffic when no overlay or panel is open
+    if (integrationsCfg.autoSync === false) return;
+    if (activeStartggSyncPromise) return;
+    const syncedProv = String(tournamentSyncStore?.data?.provider || '').toLowerCase();
+    if (!['startgg', 'challonge', 'parrygg'].includes(syncedProv)) return;
+    const isBoundLive = currentState.brackets?.dataOrigin === syncedProv
+      || currentState.results?.linkedProvider === syncedProv
+      || activeTournamentProvider === syncedProv;
+    if (!isBoundLive) return;
+    const url = syncedProv === 'challonge'
+      ? (integrationsCfg.challongeUrl || tournamentSyncStore.data?.tournament?.slug || '')
+      : (syncedProv === 'parrygg'
+        ? (integrationsCfg.parryggUrl || tournamentSyncStore.data?.tournament?.slug || '')
+        : (integrationsCfg.startggUrl || tournamentSyncStore.data?.tournament?.slug || ''));
+    if (!url) return;
+    if ((syncedProv === 'startgg' || syncedProv === 'challonge') && !getAuthToken(syncedProv)) return;
+    const lastTs = Math.max(
+      Number(tournamentSyncStore.syncMeta?.lastAttemptAt || 0),
+      Number(tournamentSyncStore.syncMeta?.lastSyncAt || 0)
+    );
+    if (Date.now() - lastTs < 14500) return;
+
+    fetch(`http://127.0.0.1:${PORT}/api/tournament/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: syncedProv, url, token: '__KEEP__', background: true })
+    }).catch(() => {});
+  }, 15000);
+  serverAutoSyncTimer.unref?.();
+}
+
 function startListening() {
   server.listen(PORT, HOST, () => {
+    startServerAutoSyncLoop();
     const ranked = getRankedNetworkInterfaces();
     const primaryLan = ranked.find(n => n.kind === 'lan') || ranked[0];
     console.log('\n=======================================================');

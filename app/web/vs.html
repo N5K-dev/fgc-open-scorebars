@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Bebas+Neue&family=Black+Ops+One&family=Chakra+Petch:ital,wght@0,700;1,700&family=Exo+2:ital,wght@0,700;0,800;1,800&family=Montserrat:ital,wght@0,700;0,800;1,800&family=Orbitron:wght@700;900&family=Oswald:wght@600;700&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/top8-unified.css" />
 <link rel="stylesheet" href="css/team-battle.css" />
+<link rel="stylesheet" href="css/vs-history.css" />
 <style>
   :root {
     --vs-bg-l: radial-gradient(circle at 50% 42%, #ffe03a 0%, #f5b800 68%, #d49200 100%);
@@ -2282,6 +2283,7 @@
   body.interactive-edit .vs-hit {
     pointer-events: auto !important;
     cursor: pointer;
+    touch-action: none;
   }
   body.interactive-edit .vs-hit:hover {
     outline: 4px dashed rgba(56, 189, 248, 0.92);
@@ -2438,11 +2440,21 @@
     letter-spacing: 0.08em;
   }
   #vs-stage[data-view-mode="matchup-2x2"] .vs-tb-next-ribbon,
-  #vs-stage[data-view-mode="team-battle"] .vs-tb-next-ribbon {
+  #vs-stage[data-view-mode="team-battle"] .vs-tb-next-ribbon,
+  #vs-stage[data-view-mode="history"] .vs-tb-next-ribbon {
     display: none !important;
   }
 
   /* (Matchups 2x2 stage layout rules live in the Multi-Mode VS Stage Switching block above) */
+  /* (Dedicated VS History Pro Studio CSS lives in css/vs-history.css) */
+
+  /* Autonomous VS Presentation / Carousel smooth crossfade */
+  #vs-stage.has-carousel-tr {
+    transition: opacity var(--vs-carousel-fade-ms, 190ms) ease-in-out;
+  }
+  #vs-stage.is-carousel-fading {
+    opacity: 0 !important;
+  }
 </style>
 </head>
 <body>
@@ -2592,6 +2604,8 @@
 
     <!-- TEAM BATTLE VIEW (Overview & Active Match — only visible when data-view-mode="team-battle") -->
     <section id="vs-tb-view" aria-live="polite"></section>
+    <!-- DEDICATED HISTORY & CAREER RESULTS VIEW (only visible when data-view-mode="history") -->
+    <section id="vs-history-view" aria-live="polite"></section>
   </div>
 </div>
 
@@ -2600,6 +2614,9 @@
 <script src="js/designs/team-battle-designs.js"></script>
 <script src="js/core/top8-engine.js"></script>
 <script src="js/core/team-battle-vs-engine.js"></script>
+<script src="js/designs/vs-history-designs.js"></script>
+<script src="js/core/vs-history-engine.js"></script>
+<script src="js/core/vs-carousel.js"></script>
 <script src="js/core/custom-fonts.js"></script>
 <script src="js/core/text-autofit.js"></script>
 <script src="js/core/audio-engine.js"></script>
@@ -2638,8 +2655,16 @@
   const isExport = qs.has('export');
   const useTbDraft = qs.get('tbDraft') === '1';
   const forcedVsMode = (qs.get('mode') || '').toLowerCase();
+  const VALID_FORCED_VS_MODES = ['1v1', 'matchup-2x2', 'team-battle', 'history'];
+  const hasValidForcedMode = VALID_FORCED_VS_MODES.includes(forcedVsMode);
+  const carouselParam = (qs.get('carousel') || '').toLowerCase();
+  const carouselBlockedByUrl = carouselParam === '0' || carouselParam === 'false'
+    || (hasValidForcedMode && carouselParam !== '1' && carouselParam !== 'true');
   const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
   const $ = (id) => document.getElementById(id);
+
+  let carouselFadeTimer = null;
+  let carouselFadeInTimer = null;
 
   let currentScale = 1;
   let interactiveEdit = isPreview;
@@ -2669,7 +2694,8 @@
     const ox = Math.max(0, (w - 1920 * currentScale) / 2);
     const oy = Math.max(0, (h - 1080 * currentScale) / 2);
     $('vs-scaler').style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px) scale(${currentScale})`;
-    const isTransparent = currentState?.vs?.bgMode === 'transparent';
+    const isTransparent = currentState?.vs?.bgMode === 'transparent'
+      || ( $('vs-stage')?.dataset?.viewMode === 'history' && Number(currentState?.vs?.historyView?.bgOpacity ?? 88) === 0 );
     document.body.classList.toggle('fitted-letterbox', !window.obsstudio && !isTransparent);
   };
   window.addEventListener('resize', rescalePreview);
@@ -3221,7 +3247,7 @@
     }
   }
 
-  function render(st) {
+  function render(st, renderMeta = {}) {
     if (!st) return;
     currentState = st;
     window.FGC_AUDIO?.syncState(st);
@@ -3245,18 +3271,53 @@
     const effAmbient = (vs.ambientAnim && vs.ambientAnim !== 'theme') ? vs.ambientAnim : (d.ambient || 'none');
     const effFont = (vs.fontDisplay && vs.fontDisplay !== 'theme') ? vs.fontDisplay : (d.font || 'Russo One');
 
-    const effViewMode = forcedVsMode === 'team-battle'
-      ? 'team-battle'
-      : (forcedVsMode === 'matchup-2x2'
-        ? 'matchup-2x2'
-        : (forcedVsMode === '1v1'
-          ? '1v1'
-          : (vs.viewMode === 'team-battle'
-            ? 'team-battle'
-            : (vs.viewMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1'))));
+    const effViewMode = (!renderMeta.isCarousel && hasValidForcedMode)
+      ? forcedVsMode
+      : (vs.viewMode === 'team-battle'
+        ? 'team-battle'
+        : (vs.viewMode === 'history'
+          ? 'history'
+          : (vs.viewMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1')));
     const isMuSync = true;
     stage.classList.toggle('is-hidden', vs.visible === false);
     stage.dataset.viewMode = effViewMode;
+    if (effViewMode !== 'history') {
+      window.FGC_VS_HISTORY_ENGINE?.stopAllScrolls?.();
+    }
+    if (effViewMode === 'history' && window.FGC_VS_HISTORY_ENGINE) {
+      const fontStack = window.FGC_CUSTOM_FONTS?.resolveCssStack
+        ? window.FGC_CUSTOM_FONTS.resolveCssStack(effFont, FONT_STACKS[effFont] || FONT_STACKS['Barlow Condensed'])
+        : (FONT_STACKS[effFont] || FONT_STACKS['Barlow Condensed']);
+      const carouselOpts = renderMeta.isCarousel
+        ? {
+            waitForScroll: Boolean(renderMeta.waitForScroll),
+            paused: Boolean(renderMeta.paused),
+            onScrollMeasured: renderMeta.onScrollMeasured,
+            onScrollCycleComplete: renderMeta.onScrollCycleComplete
+          }
+        : null;
+      const effP1 = vs.source === 'custom' && vs.customMatch ? vs.customMatch.p1 : (vs.source === 'next' && vs.nextMatch?.p1 ? vs.nextMatch.p1 : (st.p1 || {}));
+      const effP2 = vs.source === 'custom' && vs.customMatch ? vs.customMatch.p2 : (vs.source === 'next' && vs.nextMatch?.p2 ? vs.nextMatch.p2 : (st.p2 || {}));
+      const h2hData = computeH2H(effP1?.name, effP2?.name);
+      window.FGC_VS_HISTORY_ENGINE.render($('vs-history-view'), st, {
+        FLAGS_MAP,
+        design: DESIGN_MAP[vs.historyView?.design || vs.design] || d,
+        fontStack,
+        resolveAvatarSrc,
+        resolveEventLogoSrc,
+        h2h: h2hData,
+        isPreview,
+        isExport,
+        carouselOpts
+      });
+      stage.classList.remove('is-booting');
+      const incomingNonce = Number(vs.introNonce || 0);
+      if (incomingNonce && incomingNonce !== lastIntroNonce) {
+        lastIntroNonce = incomingNonce;
+        window.FGC_VS_HISTORY_ENGINE.replayEntryAnim($('vs-history-view'));
+      }
+      return;
+    }
     if (effViewMode === 'team-battle' && window.FGC_TB_VS_ENGINE) {
       window.FGC_TB_VS_ENGINE.render($('vs-tb-view'), st, null, {
         FLAGS_MAP,
@@ -3662,7 +3723,7 @@
     } else {
       logoSlot.classList.remove('active');
     }
-    $('vs-subtitle').textContent = vs.subtitle || st.tournament || '';
+    $('vs-subtitle').textContent = vs.showSubtitle === false ? '' : String(vs.subtitle || '').trim();
 
     // Team Battle -> 1v1 VS Next Match & Collective Score Ribbon
     const tbRib = $('vs-tb-next-ribbon');
@@ -3777,6 +3838,7 @@
   }
 
   if (isPreview) {
+    const root = document.documentElement;
     const hoverPill = $('vs-hover-pill');
     let dragState = null;
     let muDragState = null;
@@ -3784,8 +3846,20 @@
     let tbAmArtDrag = null;
     let tbAmWheelTimer = null;
     let muWheelTimer = null;
+    let vs1v1WheelTimer = null;
     window.__isMuInteracting = () => Boolean(muDragState || muWheelTimer);
     window.__isTbDragging = () => Boolean(tbDragState?.moved || tbAmArtDrag?.moved || tbAmWheelTimer);
+    window.__isVs1v1Interacting = () => Boolean(dragState?.moved || vs1v1WheelTimer);
+
+    // Forward global broadcast Alt+* hotkeys from preview iframe to parent Panel (never steals scroll/focus)
+    window.addEventListener('keydown', (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const k = e.key.toLowerCase();
+      if (k === '1' || e.code === 'Digit1' || k === '2' || e.code === 'Digit2' || k === 's' || k === 'r' || k === 'h' || k === 'e') {
+        e.preventDefault();
+        window.parent?.postMessage({ type: 'fgc-iframe-hotkey', key: k, code: e.code, shiftKey: Boolean(e.shiftKey) }, '*');
+      }
+    });
 
     const TB_DRAG_MAP = {
       'tb-header':     { key: 'header',   xVar: '--tb-pos-header-x',   yVar: '--tb-pos-header-y',   minX: -500, maxX: 500, minY: -80,  maxY: 450 },
@@ -3857,7 +3931,7 @@
       return direct;
     };
 
-    document.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       // Matchups 2x2 60fps Direct Character Drag (Horizontal X + Vertical Y!)
       if (muDragState) {
         const dx = Math.round((e.clientX - muDragState.startX) / (currentScale || 1));
@@ -3885,16 +3959,35 @@
       if (dragState && dragEnabled) {
         const dx = Math.round((e.clientX - dragState.startX) / (currentScale || 1));
         const dy = Math.round((e.clientY - dragState.startY) / (currentScale || 1));
-        if (!dragState.moved && Math.hypot(dx, dy) > 5) dragState.moved = true;
+        if (!dragState.moved && Math.hypot(dx, dy) > 3) dragState.moved = true;
         if (dragState.moved) {
           const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
           const patch = {};
+          let liveCssOnly = false;
           if (dragState.el === 'p1-char') {
             patch.p1OffsetX = clamp(dragState.base.p1X + dx, -450, 450);
             patch.p1OffsetY = clamp(dragState.base.p1Y + dy, -360, 360);
+            root.style.setProperty('--p1-x', `${patch.p1OffsetX}px`);
+            root.style.setProperty('--p1-y', `${patch.p1OffsetY}px`);
+            if (currentState?.vs) { currentState.vs.p1OffsetX = patch.p1OffsetX; currentState.vs.p1OffsetY = patch.p1OffsetY; }
+            const z = Number(currentState?.vs?.p1Zoom ?? 150);
+            hoverPill.textContent = `✋ P1 · X:${patch.p1OffsetX >= 0 ? '+' : ''}${patch.p1OffsetX}px  Y:${patch.p1OffsetY >= 0 ? '+' : ''}${patch.p1OffsetY}px · ${z}%`;
+            hoverPill.style.display = 'block';
+            hoverPill.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 12)}px`;
+            hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
+            liveCssOnly = true;
           } else if (dragState.el === 'p2-char') {
             patch.p2OffsetX = clamp(dragState.base.p2X + dx, -450, 450);
             patch.p2OffsetY = clamp(dragState.base.p2Y + dy, -360, 360);
+            root.style.setProperty('--p2-x', `${patch.p2OffsetX}px`);
+            root.style.setProperty('--p2-y', `${patch.p2OffsetY}px`);
+            if (currentState?.vs) { currentState.vs.p2OffsetX = patch.p2OffsetX; currentState.vs.p2OffsetY = patch.p2OffsetY; }
+            const z = Number(currentState?.vs?.p2Zoom ?? 150);
+            hoverPill.textContent = `✋ P2 · X:${patch.p2OffsetX >= 0 ? '+' : ''}${patch.p2OffsetX}px  Y:${patch.p2OffsetY >= 0 ? '+' : ''}${patch.p2OffsetY}px · ${z}%`;
+            hoverPill.style.display = 'block';
+            hoverPill.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 12)}px`;
+            hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
+            liveCssOnly = true;
           } else if (dragState.el === 'emblem') {
             patch.emblemOffsetX = clamp(dragState.base.embX + dx, -300, 300);
             patch.emblemOffsetY = clamp(dragState.base.embY + dy, -300, 300);
@@ -3921,7 +4014,9 @@
           }
           if (Object.keys(patch).length) {
             dragState.lastPatch = patch;
-            window.parent?.postMessage({ type: 'vs-drag-patch', patch, commit: false }, '*');
+            if (!liveCssOnly) {
+              window.parent?.postMessage({ type: 'vs-drag-patch', patch, commit: false }, '*');
+            }
           }
         }
         return;
@@ -4016,8 +4111,9 @@
 
     document.addEventListener('mouseleave', () => { hoverPill.style.display = 'none'; });
 
-    document.addEventListener('mousedown', (e) => {
+    document.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
+      const capEl = e.target?.closest?.('.vs-hit, .mu-char-hit, .tb-hit') || $('vs-stage');
       if ($('vs-stage')?.dataset.viewMode === 'team-battle') {
         if (!interactiveEdit) return;
         const tbHit = e.target.closest('#vs-tb-view .tb-hit');
@@ -4029,11 +4125,13 @@
           const side = dragKey === 'tb-am-p2' ? 'B' : 'A';
           const base = getTbAmArt(side);
           tbAmArtDrag = { elKey, side, label, startX: e.clientX, startY: e.clientY, moved: false, base, lastPatch: null };
+          try { capEl?.setPointerCapture?.(e.pointerId); } catch {}
         } else {
           const spec = TB_DRAG_MAP[dragKey] || null;
           if (spec && dragEnabled) {
             const base = getTbElemPos(spec.key);
             tbDragState = { elKey, dragKey, label, spec, startX: e.clientX, startY: e.clientY, moved: false, base, lastPos: base };
+            try { capEl?.setPointerCapture?.(e.pointerId); } catch {}
           } else {
             window.parent?.postMessage({ type: 'tb-select-element', element: elKey, label }, '*');
           }
@@ -4052,6 +4150,7 @@
         highlightMuHalf(key);
         muHit.classList.add('is-dragging');
         muDragState = { el: muHit, key, side, label, startX: e.clientX, startY: e.clientY, moved: false, base, lastPos: base };
+        try { muHit.setPointerCapture?.(e.pointerId); } catch {}
         e.preventDefault();
         return;
       }
@@ -4061,6 +4160,7 @@
       const elKey = hit.dataset.vsEl;
       const vs = currentState?.vs || {};
       const d = DESIGN_MAP[vs.design] || FALLBACK_DESIGN;
+      highlightSelectedEl(elKey);
       dragState = {
         el: elKey,
         label: hit.dataset.vsLabel || elKey,
@@ -4084,11 +4184,43 @@
           tb1v1Y: Number(vs.tb1v1BarOffsetY ?? 0)
         }
       };
+      try { (hit || capEl)?.setPointerCapture?.(e.pointerId); } catch {}
       e.preventDefault();
     });
 
     document.addEventListener('wheel', (e) => {
-      if ($('vs-stage')?.dataset.viewMode === 'team-battle') {
+      const viewMode = $('vs-stage')?.dataset.viewMode || '1v1';
+      if (viewMode === '1v1') {
+        if (!dragEnabled) return;
+        const hit = resolveHitTarget(e);
+        if (!hit || (hit.dataset.vsEl !== 'p1-char' && hit.dataset.vsEl !== 'p2-char')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const isP2 = hit.dataset.vsEl === 'p2-char';
+        const curZoom = Number(isP2 ? (currentState?.vs?.p2Zoom ?? 150) : (currentState?.vs?.p1Zoom ?? 150));
+        const delta = e.deltaY < 0 ? 6 : -6;
+        const nextZoom = Math.max(40, Math.min(260, Math.round(curZoom + delta)));
+        if (currentState?.vs) {
+          if (isP2) currentState.vs.p2Zoom = nextZoom;
+          else currentState.vs.p1Zoom = nextZoom;
+        }
+        root.style.setProperty(isP2 ? '--p2-zoom' : '--p1-zoom', String(nextZoom / 100));
+        const patch = isP2 ? { p2Zoom: nextZoom } : { p1Zoom: nextZoom };
+        highlightSelectedEl(hit.dataset.vsEl);
+        hoverPill.textContent = `🔍 ${isP2 ? 'P2' : 'P1'} · ${nextZoom}%`;
+        hoverPill.style.display = 'block';
+        hoverPill.style.left = `${Math.min(window.innerWidth - 220, e.clientX + 12)}px`;
+        hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
+        window.parent?.postMessage({ type: 'vs-drag-patch', patch, commit: false }, '*');
+        clearTimeout(vs1v1WheelTimer);
+        vs1v1WheelTimer = setTimeout(() => {
+          vs1v1WheelTimer = null;
+          hoverPill.style.display = 'none';
+          window.parent?.postMessage({ type: 'vs-drag-patch', patch, commit: true }, '*');
+        }, 180);
+        return;
+      }
+      if (viewMode === 'team-battle') {
         if (!interactiveEdit || !dragEnabled) return;
         const amHit = e.target.closest('#vs-tb-view .tbvs-am-art.tb-hit');
         if (!amHit) return;
@@ -4178,6 +4310,17 @@
           window.parent?.postMessage({ type: 'vs-drag-patch', patch: { tb1v1BarOffsetX: 0, tb1v1BarOffsetY: 0 }, commit: true }, '*');
           return;
         }
+        const charHit = resolveHitTarget(e);
+        if (charHit && dragEnabled && (charHit.dataset.vsEl === 'p1-char' || charHit.dataset.vsEl === 'p2-char')) {
+          const isP2 = charHit.dataset.vsEl === 'p2-char';
+          const patch = isP2 ? { p2OffsetX: 0, p2OffsetY: 0, p2Zoom: 150 } : { p1OffsetX: 0, p1OffsetY: 0, p1Zoom: 150 };
+          root.style.setProperty(isP2 ? '--p2-x' : '--p1-x', '0px');
+          root.style.setProperty(isP2 ? '--p2-y' : '--p1-y', '0px');
+          root.style.setProperty(isP2 ? '--p2-zoom' : '--p1-zoom', '1.5');
+          if (currentState?.vs) Object.assign(currentState.vs, patch);
+          window.parent?.postMessage({ type: 'vs-drag-patch', patch, commit: true }, '*');
+          return;
+        }
       }
       if ($('vs-stage')?.dataset.viewMode !== 'matchup-2x2') return;
       const muHit = e.target.closest('.mu-char-hit');
@@ -4192,7 +4335,7 @@
       window.parent?.postMessage({ type: 'vs-mu-art-patch', key, pos: resetPos, label, commit: true }, '*');
     });
 
-    window.addEventListener('mouseup', () => {
+    const finishPointerDrag = () => {
       if (tbAmArtDrag) {
         const ad = tbAmArtDrag;
         tbAmArtDrag = null;
@@ -4229,15 +4372,22 @@
       if (!dragState) return;
       const ds = dragState;
       dragState = null;
+      hoverPill.style.display = 'none';
       highlightSelectedEl(ds.el);
       if (ds.moved && ds.lastPatch) {
         window.parent?.postMessage({ type: 'vs-drag-patch', patch: ds.lastPatch, commit: true }, '*');
       }
-      window.parent?.postMessage({ type: 'vs-select-element', element: ds.el, label: ds.label }, '*');
-      if (ds.el === 'logo' && !ds.moved) {
-        window.parent?.postMessage({ type: 'open-logo-picker', scope: 'vs' }, '*');
+      if (!ds.moved) {
+        window.parent?.postMessage({ type: 'vs-select-element', element: ds.el, label: ds.label, moved: false }, '*');
+        if (ds.el === 'logo') {
+          window.parent?.postMessage({ type: 'open-logo-picker', scope: 'vs' }, '*');
+        }
+      } else {
+        window.parent?.postMessage({ type: 'vs-select-element', element: ds.el, label: ds.label, moved: true }, '*');
       }
-    });
+    };
+    window.addEventListener('pointerup', finishPointerDrag);
+    window.addEventListener('pointercancel', finishPointerDrag);
   }
 
   /* =========================================================================
@@ -4698,19 +4848,85 @@
   }
 
   /* =========================================================================
-     SYNC ENGINE: SSE + BroadcastChannel + Panel postMessage + OBS Scene Hooks
+     AUTONOMOUS VS PRESENTATION / CAROUSEL + SYNC ENGINE (SSE + BC + Panel)
      ========================================================================= */
+  function renderWithCarouselTransition(st, renderMeta = {}) {
+    clearTimeout(carouselFadeTimer);
+    clearTimeout(carouselFadeInTimer);
+    const stage = $('vs-stage');
+    if (renderMeta?.useFade && stage && !isExport) {
+      const halfMs = Math.max(75, Math.min(400, Math.round(Number(renderMeta.transitionMs || 380) / 2)));
+      stage.style.setProperty('--vs-carousel-fade-ms', `${halfMs}ms`);
+      stage.classList.add('has-carousel-tr');
+      stage.classList.add('is-carousel-fading');
+      carouselFadeTimer = setTimeout(() => {
+        render(st, renderMeta);
+        carouselFadeInTimer = setTimeout(() => {
+          stage.classList.remove('is-carousel-fading');
+        }, 24);
+      }, halfMs);
+      return;
+    }
+    if (stage) stage.classList.remove('is-carousel-fading');
+    render(st, renderMeta);
+  }
+
+  const vsCarouselCtrl = window.FGC_VS_CAROUSEL
+    ? window.FGC_VS_CAROUSEL.createController({
+        isPreview,
+        isExport,
+        hasForcedMode: carouselBlockedByUrl || useTbDraft,
+        isHttp,
+        renderView: renderWithCarouselTransition,
+        setScrollPaused: (p) => window.FGC_VS_HISTORY_ENGINE?.setScrollPaused?.(p),
+        onPreviewStatus: (snap) => {
+          if (isPreview) {
+            try { window.parent.postMessage({ type: 'vs-carousel-preview-status', status: snap }, '*'); } catch {}
+          }
+        }
+      })
+    : null;
+  window.__FGC_VS_CAROUSEL__ = vsCarouselCtrl;
+
+  function applyIncomingState(st) {
+    if (!st) return;
+    if (vsCarouselCtrl) vsCarouselCtrl.onState(st);
+    else render(st);
+  }
+
+  let receivedParentState = false;
   window.addEventListener('message', (ev) => {
     const d = ev.data;
     if (!d) return;
     if (d.type === 'state-update' && d.state) {
+      if (isPreview) receivedParentState = true;
       if (window.__isMuInteracting?.() || window.__isTbDragging?.()) { currentState = d.state; return; }
       rescalePreview();
-      render(d.state);
+      applyIncomingState(d.state);
+    }
+    else if (d.type === 'vs-carousel-cmd' && d.cmd) {
+      vsCarouselCtrl?.onCommand(d.cmd);
+    }
+    else if (d.type === 'vs-carousel-sync' && d.status && isPreview) {
+      vsCarouselCtrl?.syncFromExternalStatus(d.status);
     }
     else if (d.type === 'fonts-update' && Array.isArray(d.fonts)) {
       window.FGC_CUSTOM_FONTS?.setFonts(d.fonts);
-      if (currentState) render(currentState);
+      window.FGC_VS_HISTORY_ENGINE?.forwardEmbedAux?.($('vs-history-view'), { type: 'fonts-update', fonts: d.fonts });
+      if (vsCarouselCtrl) vsCarouselCtrl.onFontsUpdated();
+      else if (currentState) render(currentState);
+    }
+    else if (d.type === 'custom-overlays-update' && Array.isArray(d.overlays)) {
+      window.FGC_VS_HISTORY_ENGINE?.forwardEmbedAux?.($('vs-history-view'), { type: 'custom-overlays-update', overlays: d.overlays });
+    }
+    else if (d.type === 'fgc-scorebar-palette' && d.palette) {
+      const vs = currentState?.vs || {};
+      const des = DESIGN_MAP[vs.design] || FALLBACK_DESIGN;
+      const effFont = (vs.fontDisplay && vs.fontDisplay !== 'theme') ? vs.fontDisplay : (des.font || 'Russo One');
+      const fontStack = window.FGC_CUSTOM_FONTS?.resolveCssStack
+        ? window.FGC_CUSTOM_FONTS.resolveCssStack(effFont, FONT_STACKS[effFont] || FONT_STACKS['Barlow Condensed'])
+        : (FONT_STACKS[effFont] || FONT_STACKS['Barlow Condensed']);
+      window.FGC_VS_HISTORY_ENGINE?.onScorebarPalette?.(d.palette, $('vs-history-view'), currentState, { design: des, fontStack });
     }
     else if (d.type === 'history-update' && Array.isArray(d.history)) { historyDb = d.history; if (currentState) render(currentState); }
     else if (d.type === 'test-vs-entry') triggerEntryAnim(currentState?.vs?.entryAnim || 'slam-split');
@@ -4726,8 +4942,276 @@
       highlightTbEl(d.element || '');
     } else if (d.type === 'vs-mu-highlight' && isPreview) {
       window.__highlightMuHalf?.(d.key || '');
+    } else if (d.type === 'vs-history-guides' && isPreview) {
+      window.FGC_VS_HISTORY_ENGINE?.applyGuides?.($('vs-history-view'), d.guides, isPreview, isExport);
+    } else if (d.type === 'vs-history-snap' && isPreview) {
+      vshSnapEnabled = Boolean(d.snap);
+    } else if (d.type === 'vs-history-replay-entry') {
+      window.FGC_VS_HISTORY_ENGINE?.replayEntryAnim?.($('vs-history-view'));
+    } else if (d.type === 'vs-history-highlight' && isPreview) {
+      highlightVshEl(d.element || '');
     }
   });
+
+  // ── 60fps WYSIWYG Drag / Wheel Zoom / DblClick Reset for VS History Preview ──
+  let vshSelectedEl = '';
+  let vshSnapEnabled = true;
+  let vshDrag = null;
+  let vshWheelTimer = null;
+
+  function highlightVshEl(elKey) {
+    vshSelectedEl = elKey || '';
+    const host = $('vs-history-view');
+    if (!host) return;
+    host.querySelectorAll('.vsh-selected').forEach(n => n.classList.remove('vsh-selected'));
+    if (vshSelectedEl) {
+      host.querySelectorAll(`[data-vsh-el="${vshSelectedEl}"]`).forEach(n => n.classList.add('vsh-selected'));
+    }
+  }
+
+  function showVshDragPill(text) {
+    const pill = $('vsh-drag-pill');
+    if (!pill) return;
+    if (!text) { pill.classList.remove('is-visible'); pill.textContent = ''; return; }
+    pill.textContent = text;
+    pill.classList.add('is-visible');
+  }
+
+  function snapZero(v) {
+    return (vshSnapEnabled && Math.abs(v) <= 10) ? 0 : Math.round(v);
+  }
+
+  if (isPreview) {
+    const hvHost = $('vs-history-view');
+    const getOv = () => ({ ...(currentState?.vs?.historyView?.overrides || {}) });
+    const getMirror = () => currentState?.vs?.historyView?.mirrorLock !== false;
+    const postOv = (ovPatch, commit = false) => {
+      try {
+        window.parent.postMessage({
+          type: 'vs-history-drag-patch',
+          overrides: ovPatch,
+          commit: Boolean(commit)
+        }, '*');
+      } catch {}
+    };
+
+    hvHost?.addEventListener('pointerdown', (e) => {
+      if (!interactiveEdit || e.button !== 0) return;
+      const target = e.target.closest('[data-vsh-el]');
+      if (!target) return;
+      const elKey = target.dataset.vshEl;
+      highlightVshEl(elKey);
+      if (!dragEnabled) {
+        try { window.parent.postMessage({ type: 'vs-history-select', element: elKey, moved: false }, '*'); } catch {}
+        return;
+      }
+      e.preventDefault();
+      const ov = getOv();
+      target.setPointerCapture?.(e.pointerId);
+      vshDrag = {
+        elKey,
+        pointerId: e.pointerId,
+        target,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        base: {
+          hdrX: Number(ov.hdrOffsetX ?? 0), hdrY: Number(ov.hdrOffsetY ?? 0),
+          gX: Number(ov.globalLogoX ?? 0), gY: Number(ov.globalLogoY ?? 0),
+          p1X: Number(ov.p1OffsetX ?? 0), p1Y: Number(ov.p1OffsetY ?? 0),
+          p2X: Number(ov.p2OffsetX ?? 0), p2Y: Number(ov.p2OffsetY ?? 0),
+          secX: Number(ov.secOffsetX ?? 0), secY: Number(ov.secOffsetY ?? 0),
+          plmX: Number(ov.plmOffsetX ?? 0), plmY: Number(ov.plmOffsetY ?? 0),
+          mhX: Number(ov.mhOffsetX ?? 0), mhY: Number(ov.mhOffsetY ?? 0),
+          divX: Number(ov.divOffsetX ?? 0),
+          sumX: Number(ov.sumOffsetX ?? 0), sumY: Number(ov.sumOffsetY ?? 0),
+          indentOuter: Number(ov.indentOuter ?? 0)
+        },
+        lastPatch: null
+      };
+    });
+
+    hvHost?.addEventListener('pointermove', (e) => {
+      if (!vshDrag) return;
+      const scale = Math.max(0.15, currentScale || 1);
+      const dx = (e.clientX - vshDrag.startX) / scale;
+      const dy = (e.clientY - vshDrag.startY) / scale;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) vshDrag.moved = true;
+      if (!vshDrag.moved) return;
+
+      const k = vshDrag.elKey;
+      const b = vshDrag.base;
+      const mirror = getMirror();
+      let patch = {};
+      let label = '';
+
+      if (k === 'global-logo') {
+        const nx = snapZero(Math.max(-900, Math.min(900, b.gX + dx)));
+        const ny = snapZero(Math.max(-480, Math.min(480, b.gY + dy)));
+        hvHost.style.setProperty('--vsh-glogo-x', `${nx}px`);
+        hvHost.style.setProperty('--vsh-glogo-y', `${ny}px`);
+        patch = { globalLogoX: nx, globalLogoY: ny };
+        label = `🏷️ Global Logo · X ${nx}px · Y ${ny}px`;
+      } else if (k === 'header') {
+        const nx = snapZero(Math.max(-300, Math.min(300, b.hdrX + dx)));
+        const ny = snapZero(Math.max(-140, Math.min(180, b.hdrY + dy)));
+        hvHost.style.setProperty('--vsh-hdr-x', `${nx}px`);
+        hvHost.style.setProperty('--vsh-hdr-y', `${ny}px`);
+        patch = { hdrOffsetX: nx, hdrOffsetY: ny };
+        label = `🎬 Header · X ${nx}px · Y ${ny}px`;
+      } else if (k === 'p1-col' || k === 'p2-col') {
+        const sign = k === 'p2-col' ? -1 : 1;
+        if (mirror) {
+          const nx = snapZero(Math.max(-240, Math.min(240, b.p1X + dx * sign)));
+          const ny = snapZero(Math.max(-240, Math.min(240, b.p1Y + dy)));
+          hvHost.style.setProperty('--vsh-p1-x', `${nx}px`);
+          hvHost.style.setProperty('--vsh-p1-y', `${ny}px`);
+          hvHost.style.setProperty('--vsh-p2-x', `${-nx}px`);
+          hvHost.style.setProperty('--vsh-p2-y', `${ny}px`);
+          patch = { p1OffsetX: nx, p1OffsetY: ny, p2OffsetX: -nx, p2OffsetY: ny };
+          label = `🔒 Mirror Cols · X ${nx}px · Y ${ny}px`;
+        } else if (k === 'p1-col') {
+          const nx = snapZero(Math.max(-240, Math.min(240, b.p1X + dx)));
+          const ny = snapZero(Math.max(-240, Math.min(240, b.p1Y + dy)));
+          hvHost.style.setProperty('--vsh-p1-x', `${nx}px`);
+          hvHost.style.setProperty('--vsh-p1-y', `${ny}px`);
+          patch = { p1OffsetX: nx, p1OffsetY: ny };
+          label = `P1 Col · X ${nx}px · Y ${ny}px`;
+        } else {
+          const nx = snapZero(Math.max(-240, Math.min(240, b.p2X + dx)));
+          const ny = snapZero(Math.max(-240, Math.min(240, b.p2Y + dy)));
+          hvHost.style.setProperty('--vsh-p2-x', `${nx}px`);
+          hvHost.style.setProperty('--vsh-p2-y', `${ny}px`);
+          patch = { p2OffsetX: nx, p2OffsetY: ny };
+          label = `P2 Col · X ${nx}px · Y ${ny}px`;
+        }
+      } else if (k === 'sec-title') {
+        const nx = snapZero(Math.max(-180, Math.min(180, b.secX + dx)));
+        const ny = snapZero(Math.max(-120, Math.min(120, b.secY + dy)));
+        hvHost.style.setProperty('--vsh-sec-x', `${nx}px`);
+        hvHost.style.setProperty('--vsh-sec-y', `${ny}px`);
+        patch = { secOffsetX: nx, secOffsetY: ny };
+        label = `Section Title · X ${nx}px · Y ${ny}px`;
+      } else if (k === 'palmares-box') {
+        const nx = snapZero(Math.max(-240, Math.min(240, b.plmX + dx)));
+        const ny = snapZero(Math.max(-240, Math.min(240, b.plmY + dy)));
+        hvHost.style.setProperty('--vsh-plm-x', `${nx}px`);
+        hvHost.style.setProperty('--vsh-plm-y', `${ny}px`);
+        patch = { plmOffsetX: nx, plmOffsetY: ny };
+        label = `🏅 Career Box · X ${nx}px · Y ${ny}px`;
+      } else if (k === 'history-box') {
+        const nx = snapZero(Math.max(-240, Math.min(240, b.mhX + dx)));
+        const ny = snapZero(Math.max(-240, Math.min(240, b.mhY + dy)));
+        hvHost.style.setProperty('--vsh-mh-x', `${nx}px`);
+        hvHost.style.setProperty('--vsh-mh-y', `${ny}px`);
+        patch = { mhOffsetX: nx, mhOffsetY: ny };
+        label = `📋 History Box · X ${nx}px · Y ${ny}px`;
+      } else if (k === 'divider') {
+        const nx = snapZero(Math.max(-240, Math.min(240, b.divX + dx)));
+        hvHost.style.setProperty('--vsh-div-x', `${nx}px`);
+        patch = { divOffsetX: nx };
+        label = `⚡ Divider · X ${nx}px`;
+      } else if (k === 'summary-bar') {
+        const nx = snapZero(Math.max(-240, Math.min(240, b.sumX + dx)));
+        const ny = snapZero(Math.max(-120, Math.min(180, b.sumY + dy)));
+        hvHost.style.setProperty('--vsh-sum-x', `${nx}px`);
+        hvHost.style.setProperty('--vsh-sum-y', `${ny}px`);
+        patch = { sumOffsetX: nx, sumOffsetY: ny };
+        label = `📊 Summary/H2H · X ${nx}px · Y ${ny}px`;
+      } else if (k === 'row-logo') {
+        const isRight = Boolean(vshDrag.target.closest('.vsh-col.is-right'));
+        const ni = Math.max(0, Math.min(80, Math.round(b.indentOuter + dx * (isRight ? -1 : 1))));
+        hvHost.style.setProperty('--vsh-indent-outer', `${ni}px`);
+        patch = { indentOuter: ni };
+        label = `📐 Outer Logo Indent · ${ni}px`;
+      }
+      vshDrag.lastPatch = patch;
+      showVshDragPill(label);
+    });
+
+    const finishVshDrag = () => {
+      if (!vshDrag) return;
+      const d = vshDrag;
+      vshDrag = null;
+      showVshDragPill('');
+      if (d.moved && d.lastPatch) {
+        postOv(d.lastPatch, true);
+      }
+      try {
+        window.parent.postMessage({ type: 'vs-history-select', element: d.elKey, moved: d.moved }, '*');
+      } catch {}
+    };
+    hvHost?.addEventListener('pointerup', finishVshDrag);
+    hvHost?.addEventListener('pointercancel', finishVshDrag);
+
+    hvHost?.addEventListener('wheel', (e) => {
+      if (!dragEnabled || $('vs-stage')?.dataset?.viewMode !== 'history') return;
+      const target = e.target.closest('[data-vsh-el]');
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const elKey = target.dataset.vshEl;
+      const dir = e.deltaY < 0 ? 1 : -1;
+      const ov = getOv();
+      let patch = {};
+      let pillTxt = '';
+      const csHv = getComputedStyle(hvHost);
+      if (elKey === 'row-logo') {
+        const cur = Number(ov.logoSize ?? (parseInt(csHv.getPropertyValue('--vsh-logo-sz'), 10) || 44));
+        const next = Math.max(24, Math.min(96, cur + dir * 2));
+        hvHost.style.setProperty('--vsh-logo-sz', `${next}px`);
+        patch = { logoSize: next };
+        pillTxt = `🔍 Row Event Logo · ${next}px`;
+      } else if (elKey === 'global-logo') {
+        const cur = Number(ov.globalLogoSize ?? (parseInt(csHv.getPropertyValue('--vsh-glogo-sz'), 10) || 220));
+        const next = Math.max(48, Math.min(680, cur + dir * 14));
+        hvHost.style.setProperty('--vsh-glogo-sz', `${next}px`);
+        patch = { globalLogoSize: next };
+        pillTxt = `🔍 Global Logo · ${next}px`;
+      } else if (elKey === 'header') {
+        const cur = Number(ov.sbScale ?? (Math.round(parseFloat(csHv.getPropertyValue('--vsh-sb-scale') || '1') * 100) || 100));
+        const next = Math.max(65, Math.min(135, cur + dir * 3));
+        hvHost.style.setProperty('--vsh-sb-scale', (next / 100).toFixed(3));
+        patch = { sbScale: next };
+        pillTxt = `🔍 Header Scale · ${next}%`;
+      } else {
+        const cur = Number(ov.rowHeight ?? (parseInt(csHv.getPropertyValue('--vsh-row-h'), 10) || 66));
+        const next = Math.max(42, Math.min(120, cur + dir * 3));
+        hvHost.style.setProperty('--vsh-row-h', `${next}px`);
+        patch = { rowHeight: next };
+        pillTxt = `🔍 Row Height · ${next}px`;
+      }
+      if (currentState?.vs?.historyView) {
+        currentState.vs.historyView.overrides = { ...ov, ...patch };
+      }
+      showVshDragPill(pillTxt);
+      clearTimeout(vshWheelTimer);
+      vshWheelTimer = setTimeout(() => {
+        showVshDragPill('');
+        postOv(patch, true);
+      }, 180);
+    }, { passive: false });
+
+    hvHost?.addEventListener('dblclick', (e) => {
+      if (!dragEnabled) return;
+      const target = e.target.closest('[data-vsh-el]');
+      if (!target) return;
+      const k = target.dataset.vshEl;
+      const resetMap = {
+        'global-logo': { globalLogoX: 0, globalLogoY: 0, globalLogoSize: 220, globalLogoRotate: 0 },
+        'header':      { hdrOffsetX: 0, hdrOffsetY: 0, sbScale: 100, sbOffsetX: 0, sbOffsetY: 0 },
+        'p1-col':      { p1OffsetX: 0, p1OffsetY: 0, p2OffsetX: 0, p2OffsetY: 0 },
+        'p2-col':      { p1OffsetX: 0, p1OffsetY: 0, p2OffsetX: 0, p2OffsetY: 0 },
+        'sec-title':   { secOffsetX: 0, secOffsetY: 0 },
+        'palmares-box':{ plmOffsetX: 0, plmOffsetY: 0 },
+        'history-box': { mhOffsetX: 0, mhOffsetY: 0 },
+        'divider':     { divOffsetX: 0 },
+        'summary-bar': { sumOffsetX: 0, sumOffsetY: 0 },
+        'row-logo':    { indentOuter: 0, logoSize: null }
+      };
+      if (resetMap[k]) postOv(resetMap[k], true);
+    });
+  }
 
   const onSceneShow = () => {
     if (currentState?.vs?.visible !== false) triggerEntryAnim(currentState?.vs?.entryAnim || 'slam-split');
@@ -4742,10 +5226,12 @@
   try {
     bc = new BroadcastChannel('fgc_open_scorebar');
     bc.onmessage = (ev) => {
-      if (ev.data?.type === 'state' && ev.data.payload) render(ev.data.payload);
+      if (ev.data?.type === 'state' && ev.data.payload) applyIncomingState(ev.data.payload);
+      else if (ev.data?.type === 'vs-carousel-cmd' && ev.data.payload) vsCarouselCtrl?.onCommand(ev.data.payload);
       else if (ev.data?.type === 'fonts' && Array.isArray(ev.data.payload)) {
         window.FGC_CUSTOM_FONTS?.setFonts(ev.data.payload);
-        if (currentState) render(currentState);
+        if (vsCarouselCtrl) vsCarouselCtrl.onFontsUpdated();
+        else if (currentState) render(currentState);
       } else if (ev.data?.type === 'sfx' && Array.isArray(ev.data.payload)) {
         window.FGC_AUDIO?.setCustomSfx(ev.data.payload);
       } else if (ev.data?.type === 'audio' && ev.data.payload) {
@@ -4764,6 +5250,10 @@
       : Promise.resolve(null);
 
     Promise.all([fontsPromise, histPromise, statePromise, tbSnapPromise]).then(async ([_, __, st, tbSnap]) => {
+      if (isPreview && receivedParentState && currentState) {
+        applyIncomingState(currentState);
+        return;
+      }
       if (st) {
         let finalSt = st;
         if (useTbDraft && tbSnap) {
@@ -4778,10 +5268,10 @@
             teamBattleLive: { ...(st.teamBattleLive || {}), vs: tbSnap }
           };
         }
-        render(finalSt);
+        applyIncomingState(finalSt);
         if (isExport && document.fonts?.ready) {
           try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]); } catch {}
-          render(finalSt);
+          applyIncomingState(finalSt);
         }
         if (!isPreview && !isExport && finalSt?.vs?.visible !== false) triggerEntryAnim(finalSt?.vs?.entryAnim || 'slam-split');
       } else {
@@ -4811,16 +5301,31 @@
         es.addEventListener('state', (ev) => {
           try {
             const data = JSON.parse(ev.data);
-            render(data);
+            applyIncomingState(data);
             if (bc) bc.postMessage({ type: 'state', payload: data, fromSse: true });
+          } catch {}
+        });
+        es.addEventListener('vs-carousel-cmd', (ev) => {
+          try {
+            const cmd = JSON.parse(ev.data);
+            vsCarouselCtrl?.onCommand(cmd);
+            if (bc) bc.postMessage({ type: 'vs-carousel-cmd', payload: cmd, fromSse: true });
           } catch {}
         });
         es.addEventListener('fonts', (ev) => {
           try {
             const list = JSON.parse(ev.data);
             window.FGC_CUSTOM_FONTS?.setFonts(list);
-            if (currentState) render(currentState);
+            window.FGC_VS_HISTORY_ENGINE?.forwardEmbedAux?.($('vs-history-view'), { type: 'fonts-update', fonts: list });
+            if (vsCarouselCtrl) vsCarouselCtrl.onFontsUpdated();
+            else if (currentState) render(currentState);
             if (bc) bc.postMessage({ type: 'fonts', payload: list, fromSse: true });
+          } catch {}
+        });
+        es.addEventListener('custom-overlays', (ev) => {
+          try {
+            const list = JSON.parse(ev.data);
+            window.FGC_VS_HISTORY_ENGINE?.forwardEmbedAux?.($('vs-history-view'), { type: 'custom-overlays-update', overlays: list });
           } catch {}
         });
         es.addEventListener('branding', (ev) => {

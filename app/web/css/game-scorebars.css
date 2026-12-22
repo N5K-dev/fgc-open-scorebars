@@ -1707,8 +1707,8 @@ body.bg-ggst #hud-guides-ggst {
 }
 
 #scorebar-root[data-game="avatar"] .name-block {
-  min-width: 48px;
-  flex: 1 1 auto;
+  min-width: 0;
+  flex: 1 1 0%;
   overflow: hidden;
   display: inline-flex;
   align-items: baseline;
@@ -1754,6 +1754,11 @@ body.bg-ggst #hud-guides-ggst {
   color: #fde68a;
   font-size: 10px;
   padding: 1.5px 6px;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
 }
 
 #scorebar-root[data-game="avatar"] .sb-wing.p2 .variant-chip {
@@ -1769,6 +1774,11 @@ body.bg-ggst #hud-guides-ggst {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(250, 204, 21, 0.3);
   color: #f8fafc;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
 }
 
 /* Slim Center Crown Banner sitting strictly ABOVE the 41 Diamond Peak (y=0..24px!) */
@@ -2022,6 +2032,290 @@ body.bg-ggst #hud-guides-ggst {
 #scorebar-root[data-theme="avatar-air-temple-light"]:not(.custom-colors) .sb-wing.p2 .variant-chip {
   border-color: rgba(2, 132, 199, 0.72) !important;
   color: #bae6fd !important;
+}
+
+/* --- AVATAR VARIANT 6: Spirit Medallion HUD (Built for the New Patch HUD: Steel-Blue P1 / Amber-Terracotta P2 + ∞ Medallion Clearance!) --- */
+#scorebar-root[data-theme="avatar-spirit-medallion"] {
+  --bar-h: 38px;
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-wing {
+  top: 6px !important;
+  width: calc(564px + var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-wing.p1 {
+  left: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-wing.p2 {
+  right: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(16px 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 4px 100%, 0 calc(100% - 6px), 0 14px);
+  border: 1.5px solid rgba(212, 168, 75, 0.78);
+  border-bottom: 3px solid #38bdf8;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.34), inset 0 -1px 10px rgba(56, 189, 248, 0.24), 0 5px 16px rgba(0, 0, 0, 0.78);
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(6px 0, calc(100% - 16px) 0, 100% 14px, 100% calc(100% - 6px), calc(100% - 4px) 100%, 0 100%, 0 6px);
+  border: 1.5px solid rgba(212, 168, 75, 0.78);
+  border-bottom: 3px solid #f59e0b;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.34), inset 0 -1px 10px rgba(245, 158, 11, 0.24), 0 5px 16px rgba(0, 0, 0, 0.78);
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .score-box {
+  width: 48px !important;
+  min-width: 48px !important;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
+  border-left: 2px solid #d4a84b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-wing.p2 .score-box {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+  border-left: none;
+  border-right: 2px solid #d4a84b;
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-center {
+  padding: 0 22px !important;
+  border-left: 1.5px solid #d4a84b;
+  border-right: 1.5px solid #d4a84b;
+  border-bottom: 2px solid #eab308 !important;
+  border-radius: 0 0 10px 10px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 8px 100%);
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.32), 0 4px 14px rgba(0, 0, 0, 0.84) !important;
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .variant-chip {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.58);
+  color: #e0f2fe;
+}
+
+#scorebar-root[data-theme="avatar-spirit-medallion"] .sb-wing.p2 .variant-chip {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(252, 211, 77, 0.58);
+  color: #fef3c7;
+}
+
+/* --- AVATAR VARIANT 7: Order of the White Lotus (Ceremonial Pai Sho Obsidian + Ivory-Gold + Celadon/Crimson) --- */
+#scorebar-root[data-theme="avatar-white-lotus"] {
+  --bar-h: 40px;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing {
+  top: 6px !important;
+  width: calc(564px + var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p1 {
+  left: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p2 {
+  right: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(12px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 12px 100%, 0 calc(100% - 10px), 0 10px);
+  border: 1.5px solid rgba(229, 211, 163, 0.72);
+  border-bottom: 2.5px solid #5eead4;
+  box-shadow: inset 0 1px 0 rgba(254, 249, 231, 0.28), 0 5px 18px rgba(0, 0, 0, 0.8);
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(6px 0, calc(100% - 12px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 12px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  border: 1.5px solid rgba(229, 211, 163, 0.72);
+  border-bottom: 2.5px solid #f43f5e;
+  box-shadow: inset 0 1px 0 rgba(254, 249, 231, 0.28), 0 5px 18px rgba(0, 0, 0, 0.8);
+}
+
+/* Flag bezel padding so flags sit cleanly inside the lotus bevel without edge clipping */
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p1 .flags-group {
+  padding-left: 12px !important;
+}
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p2 .flags-group {
+  padding-right: 12px !important;
+}
+
+/* Pai Sho Circular Lotus Score Disc */
+#scorebar-root[data-theme="avatar-white-lotus"] .score-box {
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  align-self: center;
+  margin: 0 5px;
+  border-radius: 50% !important;
+  border: 2px solid #fef9e7;
+  box-shadow: inset 0 0 0 2px rgba(4, 47, 46, 0.55), 0 0 12px rgba(94, 234, 212, 0.65);
+  font-size: 19px !important;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .score-box::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1px dashed rgba(254, 249, 231, 0.52);
+  pointer-events: none;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p2 .score-box {
+  border-color: #fef9e7;
+  box-shadow: inset 0 0 0 2px rgba(76, 5, 25, 0.58), 0 0 12px rgba(244, 63, 94, 0.65);
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-center {
+  padding: 0 24px !important;
+  border-left: 1.5px solid #e5d3a3;
+  border-right: 1.5px solid #e5d3a3;
+  border-bottom: 2px solid #e5d3a3 !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%);
+  box-shadow: inset 0 1px 0 rgba(254, 249, 231, 0.3), 0 4px 14px rgba(0, 0, 0, 0.85) !important;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .variant-chip {
+  background: rgba(94, 234, 212, 0.14);
+  border-color: rgba(94, 234, 212, 0.52);
+  color: #ccfbf1;
+}
+
+#scorebar-root[data-theme="avatar-white-lotus"] .sb-wing.p2 .variant-chip {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(253, 164, 175, 0.54);
+  color: #ffe4e6;
+}
+
+/* --- AVATAR VARIANT 8: Republic City Deco (Pro-Bending Stepped Art Deco Brass + Panoramic Fade Flags!) --- */
+#scorebar-root[data-theme="avatar-republic-city"] {
+  --bar-h: 40px;
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .sb-wing {
+  top: 6px !important;
+  width: calc(564px + var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .sb-wing.p1 {
+  left: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .sb-wing.p2 {
+  right: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 10px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 10px 6px);
+  border: 1.5px solid rgba(229, 193, 88, 0.8);
+  border-bottom: 2.5px solid #e5c158;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.36), 0 5px 18px rgba(0, 0, 0, 0.82);
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, calc(100% - 10px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 10px) calc(100% - 6px), calc(100% - 10px) 100%, 0 100%);
+  border: 1.5px solid rgba(229, 193, 88, 0.8);
+  border-bottom: 2.5px solid #e5c158;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.36), 0 5px 18px rgba(0, 0, 0, 0.82);
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .score-box {
+  width: 50px !important;
+  min-width: 50px !important;
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+  border-left: 2px solid #e5c158;
+  box-shadow: inset 0 0 0 1px rgba(254, 240, 138, 0.34);
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .sb-wing.p2 .score-box {
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 8px, 100% 100%, 0 100%);
+  border-left: none;
+  border-right: 2px solid #e5c158;
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .sb-center {
+  padding: 0 24px !important;
+  border-left: 2px solid #e5c158;
+  border-right: 2px solid #e5c158;
+  border-bottom: 2px solid #fef08a !important;
+  clip-path: polygon(0 0, 100% 0, 100% 14px, calc(100% - 8px) 14px, calc(100% - 8px) 100%, 8px 100%, 8px 14px, 0 14px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.88) !important;
+}
+
+#scorebar-root[data-theme="avatar-republic-city"] .player-name {
+  font-family: var(--gp-font, 'Oswald', 'Barlow Condensed', sans-serif);
+  letter-spacing: 0.05em;
+}
+
+/* --- AVATAR VARIANT 9: Blood Moon Eclipse (Razor Slanted Blades + Crimson Solar vs. Silver-Indigo Lunar) --- */
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] {
+  --bar-h: 40px;
+  --blade-slant: 14px;
+  --safe-outer-pad: 22px;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing {
+  top: 6px !important;
+  width: calc(564px + var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing.p1 {
+  left: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing.p2 {
+  right: calc(236px - var(--wing-spread, 0px)) !important;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing.p1 .wing-plate {
+  clip-path: polygon(16px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  border-top: 1.5px solid rgba(252, 165, 165, 0.72);
+  border-bottom: 2.5px solid #ef4444;
+  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.38);
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing.p2 .wing-plate {
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 100%, 14px 100%);
+  border-top: 1.5px solid rgba(226, 232, 240, 0.72);
+  border-bottom: 2.5px solid #a78bfa;
+  box-shadow: 0 4px 20px rgba(167, 139, 250, 0.38);
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing.p1 .score-box {
+  width: 56px !important;
+  min-width: 56px !important;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  border-left: none;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing.p2 .score-box {
+  width: 56px !important;
+  min-width: 56px !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 14px 100%);
+  border-right: none;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-center {
+  border-radius: 0 0 16px 16px !important;
+  border: 1.5px solid rgba(248, 113, 113, 0.65);
+  border-top: none;
+  border-bottom: 2px solid #e2e8f0 !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.88), 0 0 14px rgba(239, 68, 68, 0.28) !important;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .variant-chip {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(252, 165, 165, 0.6);
+  color: #fee2e2;
+}
+
+#scorebar-root[data-theme="avatar-bloodmoon-eclipse"] .sb-wing.p2 .variant-chip {
+  background: rgba(167, 139, 250, 0.18);
+  border-color: rgba(221, 214, 254, 0.6);
+  color: #f5f3ff;
 }
 
 /* Custom Colors compatibility for Avatar Legends */
@@ -4161,8 +4455,14 @@ body.sb-interactive-edit #smash-root[data-flag-pos="fade-bg"] .sm-in-flags {
    Uses CSS standalone `translate` property so it composes cleanly alongside
    existing `transform` entry animations, centering, and scaling!
    ============================================================================ */
-#wing-p1 { translate: var(--lp-p1-wing-x, 0px) var(--lp-p1-wing-y, 0px); }
-#wing-p2 { translate: var(--lp-p2-wing-x, 0px) var(--lp-p2-wing-y, 0px); }
+#wing-p1 {
+  translate: calc(var(--lp-p1-wing-x, 0px) - var(--center-gap, 0px))
+             calc(var(--lp-p1-wing-y, 0px) + var(--wing-y, 0px));
+}
+#wing-p2 {
+  translate: calc(var(--lp-p2-wing-x, 0px) + var(--center-gap, 0px))
+             calc(var(--lp-p2-wing-y, 0px) + var(--wing-y, 0px));
+}
 #sb-center {
   translate: calc(var(--lp-center-x, 0px) + var(--c-off-x, 0px)) calc(var(--lp-center-y, 0px) + var(--c-off-y, 0px));
   scale: var(--c-scale, 1);
@@ -4181,8 +4481,79 @@ body.sb-interactive-edit #smash-root[data-flag-pos="fade-bg"] .sm-in-flags {
 #smash-root[data-info-pos="center-top"] #sm-info-box {
   transform-origin: center top;
 }
-#sm-side-p1 { translate: var(--lp-sm-p1-x, 0px) var(--lp-sm-p1-y, 0px); }
-#sm-side-p2 { translate: var(--lp-sm-p2-x, 0px) var(--lp-sm-p2-y, 0px); }
+#sm-side-p1 {
+  translate: calc(var(--lp-sm-p1-x, 0px) - var(--center-gap, 0px))
+             calc(var(--lp-sm-p1-y, 0px) + var(--wing-y, 0px));
+}
+#sm-side-p2 {
+  translate: calc(var(--lp-sm-p2-x, 0px) + var(--center-gap, 0px))
+             calc(var(--lp-sm-p2-y, 0px) + var(--wing-y, 0px));
+}
+
+/* ============================================================================
+   6B. VERTICAL THICKNESS ENGINE (Real height — ZERO scaleY distortion!)
+   Preserves crisp 1:1 text, flags, icons and circular score discs at ALL heights.
+   ============================================================================ */
+#scorebar-root[data-bar-thick-active="1"]:not([data-layout="kazuya-fists"]) .sb-wing {
+  height: var(--bar-h) !important;
+}
+#scorebar-root[data-bar-thick-active="1"] .sb-wing .wing-plate {
+  height: var(--bar-h) !important;
+}
+#scorebar-root[data-bar-thick-active="1"] .sb-wing .player-info {
+  align-items: center;
+}
+#scorebar-root[data-bar-thick-active="1"][data-game="avatar"] .mp-tag {
+  top: calc(var(--bar-h, 40px) + 5px) !important;
+}
+/* Circular score discs stay strict 1:1 circles at every bar height (never oval!) */
+#scorebar-root[data-bar-thick-active="1"][data-theme="avatar-avatar-state"] .wing-plate {
+  border-radius: 999px !important;
+}
+#scorebar-root[data-bar-thick-active="1"][data-theme="avatar-avatar-state"] .sb-art-layer {
+  display: none !important;
+}
+#scorebar-root[data-bar-thick-active="1"][data-theme="avatar-avatar-state"] .score-box,
+#scorebar-root[data-bar-thick-active="1"][data-theme="avatar-earth-kingdom"] .score-box,
+#scorebar-root[data-bar-thick-active="1"][data-theme="avatar-air-temple-light"] .score-box,
+#scorebar-root[data-bar-thick-active="1"][data-theme="avatar-white-lotus"] .score-box,
+#scorebar-root[data-bar-thick-active="1"][data-theme="avatar-fire-vs-water"] .sb-wing.p2 .score-box {
+  width: var(--bar-disc-sz, 34px) !important;
+  min-width: var(--bar-disc-sz, 34px) !important;
+  height: var(--bar-disc-sz, 34px) !important;
+  aspect-ratio: 1 / 1;
+  font-size: calc(var(--bar-disc-sz, 34px) * 0.56) !important;
+  line-height: 1 !important;
+}
+/* Non-circular score boxes keep crisp centered numerals without vertical squash */
+#scorebar-root[data-bar-thick-active="1"][data-bar-scale-content="1"] .score-box {
+  font-size: calc(24px * var(--bar-content-scale, 1)) !important;
+}
+#scorebar-root[data-bar-thick-active="1"][data-bar-scale-content="1"] .char-pill,
+#scorebar-root[data-bar-thick-active="1"][data-bar-scale-content="1"] .variant-chip,
+#scorebar-root[data-bar-thick-active="1"][data-bar-scale-content="1"] .bracket-badge,
+#scorebar-root[data-bar-thick-active="1"][data-bar-scale-content="1"] .seed-chip {
+  font-size: calc(10.5px * var(--bar-content-scale, 1)) !important;
+}
+/* Classic / Bezel flags keep strict 3:2 proportion inside thicker or thinner bars */
+#scorebar-root[data-bar-thick-active="1"][data-flag-style="classic"] .flag-box,
+#scorebar-root[data-bar-thick-active="1"][data-flag-style="bezel"] .flag-box {
+  height: min(calc(var(--bar-h, 40px) - 8px), calc(24px * var(--bar-content-scale, 1))) !important;
+  width: auto !important;
+  aspect-ratio: 3 / 2;
+}
+/* Optional Link Center Height (honors explicit manual Center Height when set) */
+#scorebar-root[data-link-center-h="1"] .sb-center {
+  height: var(--center-linked-h) !important;
+  min-height: var(--center-linked-h) !important;
+}
+#scorebar-root[data-link-center-h="1"][data-bar-scale-content="1"] .sb-center .round-text {
+  font-size: calc(12px * var(--bar-content-scale, 1)) !important;
+}
+/* Smash vertical thickness */
+#smash-root[data-bar-thick-active="1"] .sm-bar {
+  height: var(--bar-h) !important;
+}
 #sm-center-logo { translate: var(--lp-sm-logo-x, 0px) var(--lp-sm-logo-y, 0px); }
 #sm-p1-subrow { translate: var(--lp-sm-p1sub-x, 0px) var(--lp-sm-p1sub-y, 0px); }
 #sm-p2-subrow { translate: var(--lp-sm-p2sub-x, 0px) var(--lp-sm-p2sub-y, 0px); }
@@ -4322,6 +4693,37 @@ body.sb-resizing #sb-resize-handle-alt {
   background: linear-gradient(180deg, #fde047, #f59e0b);
   color: #090d16;
   transform: translate(-50%, -50%) scale(1.18);
+}
+#sb-resize-handle-v {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  width: 34px;
+  height: 14px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #38bdf8, #2563eb);
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font: 900 10px/1 sans-serif;
+  align-items: center;
+  justify-content: center;
+  cursor: ns-resize;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  user-select: none;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+#sb-resize-handle-v:hover,
+body.sb-resizing-v #sb-resize-handle-v {
+  background: linear-gradient(90deg, #fde047, #f59e0b);
+  color: #090d16;
+  transform: translate(-50%, -50%) scale(1.16);
+}
+body.sb-resizing-v,
+body.sb-resizing-v * {
+  cursor: ns-resize !important;
+  user-select: none !important;
+  transition: none !important;
 }
 body.sb-resizing,
 body.sb-resizing * {

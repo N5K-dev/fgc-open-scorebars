@@ -73,6 +73,25 @@
       background: #00ff00;
     }
 
+    body.embed-history-header {
+      background: transparent !important;
+      overflow: hidden !important;
+      pointer-events: none !important;
+    }
+    body.embed-history-header #stage {
+      top: 0 !important;
+      left: 0 !important;
+      transform-origin: top left !important;
+      transform: none !important;
+      background: transparent !important;
+    }
+    body.embed-history-header #bottom-event-bar,
+    body.embed-history-header #commentators-bar,
+    body.embed-history-header #tb-scorebar-banner,
+    body.embed-history-header #hud-guides {
+      display: none !important;
+    }
+
     /* Scaled 1920x1080 Broadcast Stage */
     #stage {
       position: absolute;
@@ -1238,9 +1257,10 @@
       order: 3;
     }
 
-    /* Keep single-row layout on ultra-slim 32-35px bars so nothing clips vertically */
+    /* Keep single-row layout on ultra-slim 32-40px bars so nothing clips vertically */
     #scorebar-root[data-layout="crown"] .wing-tail-meta.is-stacked,
     #scorebar-root[data-game="2xko"] .wing-tail-meta.is-stacked,
+    #scorebar-root[data-game="avatar"] .wing-tail-meta.is-stacked,
     #scorebar-root[data-game="mk1"] .wing-tail-meta.is-stacked {
       flex-direction: row;
       align-items: center;
@@ -1249,6 +1269,7 @@
 
     #scorebar-root[data-layout="crown"] .sb-wing.p2 .wing-tail-meta.is-stacked,
     #scorebar-root[data-game="2xko"] .sb-wing.p2 .wing-tail-meta.is-stacked,
+    #scorebar-root[data-game="avatar"] .sb-wing.p2 .wing-tail-meta.is-stacked,
     #scorebar-root[data-game="mk1"] .sb-wing.p2 .wing-tail-meta.is-stacked {
       flex-direction: row-reverse;
     }
@@ -5145,6 +5166,7 @@
   <div id="sb-mirror-box"></div>
   <div id="sb-resize-handle" title="Drag edge to shorten or lengthen (double-click to reset)">↔</div>
   <div id="sb-resize-handle-alt" title="Drag edge to shorten or lengthen (double-click to reset)">↔</div>
+  <div id="sb-resize-handle-v" title="Drag bottom edge to adjust vertical thickness (double-click to reset)">↕</div>
   <div id="sb-hover-pill"></div>
 
   <script src="js/core/flags.js"></script>
@@ -5517,8 +5539,13 @@
       let latestState = null;
       let lastSeenIntroNonce = null;
       const isExportMode = params.get('export') === '1';
-      const isPreviewMode = params.has('preview') && !isExportMode;
-      const isStaticPreview = isPreviewMode || isExportMode;
+      const isHistoryEmbed = params.get('embed') === 'history-header';
+      const isPreviewMode = params.has('preview') && !isExportMode && !isHistoryEmbed;
+      const isStaticPreview = isPreviewMode || isExportMode || isHistoryEmbed;
+      let lastPostedPaletteSig = '';
+      if (isHistoryEmbed) {
+        document.body.classList.add('embed-history-header');
+      }
       let introPending = !isStaticPreview;
       let initialIntroDone = isStaticPreview;
       let introTimer = null;
@@ -5807,6 +5834,10 @@
       function renderTeamBattleBanner(state, sbPalette = null) {
         const banner = document.getElementById('tb-scorebar-banner');
         if (!banner) return;
+        if (isHistoryEmbed) {
+          banner.classList.remove('is-visible');
+          return;
+        }
         const tb = state?.teamBattleLive?.scorebar;
         const isTb = state?.scorebarMode === 'team-battle' && tb && tb.teamA && tb.teamB;
         const baseUserOffsetY = Number(state?.tweaks?.offsetY || 0);
@@ -6284,7 +6315,8 @@
         const SLANTED_THEMES = new Set([
           't8-native-hud', 't8-twt-2026-official', 't8-twt-finals-pro', 't8-blade-cyber-gold', 't8-blade-heat-neon',
           't8-heat-ignited', 't8-twt-official', 't8-iron-fist-gold', 't8-devil-gene', 't8-g-corp-tactical',
-          't8-evo-grand-finals', 't8-jin-flame', 't8-kazuya-crimson', 't8-urban-square-neon', 'fgc-hyper-flame'
+          't8-evo-grand-finals', 't8-jin-flame', 't8-kazuya-crimson', 't8-urban-square-neon', 'fgc-hyper-flame',
+          'avatar-bloodmoon-eclipse'
         ]);
         const shapeOverride = effectiveShape;
         const isSlantedScoreBox = shapeOverride
@@ -6301,12 +6333,74 @@
           els.root.style.setProperty('--score-skew-p1', '0deg');
           els.root.style.setProperty('--score-skew-p2', '0deg');
         }
-        if (Number(st.barHeight) >= 30) {
-          els.root.style.setProperty('--bar-h', `${Number(st.barHeight)}px`);
+        // Vertical Thickness (real bar height — zero scaleY distortion!) + Center Gap + Wing Offset Y
+        const cgSafe = Math.max(-160, Math.min(160, Math.round(Number(tw.centerGap || 0))));
+        const wySafe = Math.max(-40, Math.min(60, Math.round(Number(tw.wingOffsetY || 0))));
+        const bhDelta = Math.max(-20, Math.min(48, Math.round(Number(tw.barHeightDelta || 0))));
+        const legacyBarH = Number(st.barHeight || 0);
+        const barScaleContent = Boolean(tw.barScaleContent);
+        const linkCenterHeight = Boolean(tw.linkCenterHeight);
+        els.root.style.setProperty('--center-gap', `${cgSafe}px`);
+        els.root.style.setProperty('--wing-y', `${wySafe}px`);
+
+        const resolveBaseBarH = () => {
+          if (themeId === 'avatar-spirit-medallion') return 38;
+          if (themeId === 't8-volt-diamond') return 55;
+          const gameKey = els.root.dataset.game || '';
+          if (gameKey === 'avatar') return 40;
+          if (gameKey === '2xko') return 35;
+          if (gameKey === 'ffcotw') return 44;
+          if (gameKey === 'mk1') return 32;
+          if (gameKey === 'dbfz') return 39;
+          if (gameKey === 'umvc3') return 46;
+          if (gameKey === 'ggst') return 50;
+          const layMap = { blade: 56, split: 52, crown: 36, arch: 54, 'kazuya-fists': 37, 'sf6-drive': 48, 'sf6-cpt': 44, 'sf6-sfl': 31, 'sf6-metro': 46 };
+          return layMap[activeLayout] || 52;
+        };
+        const resolveBaseCenterH = () => {
+          const gameKey = els.root.dataset.game || '';
+          if (gameKey === 'avatar' || gameKey === 'ffcotw') return 24;
+          if (gameKey === '2xko') return 46;
+          if (activeLayout === 'blade') return 32;
+          return 30;
+        };
+        const baseBarH = resolveBaseBarH();
+        const hasBarThick = (bhDelta !== 0) || (legacyBarH >= 30);
+        let barContentRatio = 1;
+        if (hasBarThick) {
+          const effBarH = (legacyBarH >= 30 && bhDelta === 0)
+            ? Math.max(26, Math.min(112, Math.round(legacyBarH)))
+            : Math.max(26, Math.min(112, Math.round(baseBarH + bhDelta)));
+          const effDelta = effBarH - baseBarH;
+          barContentRatio = barScaleContent ? Math.max(0.74, Math.min(1.55, effBarH / baseBarH)) : 1;
+          const nativeDisc = themeId === 'avatar-earth-kingdom' ? 36 : 34;
+          const discSz = barScaleContent
+            ? Math.max(22, Math.min(82, effBarH - 6))
+            : Math.min(nativeDisc, Math.max(22, effBarH - 4));
+          els.root.dataset.barThickActive = '1';
+          els.root.dataset.barScaleContent = barScaleContent ? '1' : '0';
+          els.root.style.setProperty('--bar-h', `${effBarH}px`);
+          els.root.style.setProperty('--bar-disc-sz', `${discSz}px`);
+          els.root.style.setProperty('--bar-content-scale', barContentRatio.toFixed(3));
+          const hasManualCenterH = Number(st.centerHeight || 0) >= 16;
+          if (linkCenterHeight && !hasManualCenterH) {
+            const linkedCH = Math.max(20, Math.min(96, Math.round(resolveBaseCenterH() + effDelta * 0.65)));
+            els.root.dataset.linkCenterH = '1';
+            els.root.style.setProperty('--center-linked-h', `${linkedCH}px`);
+          } else {
+            delete els.root.dataset.linkCenterH;
+            els.root.style.removeProperty('--center-linked-h');
+          }
         } else {
+          delete els.root.dataset.barThickActive;
+          delete els.root.dataset.barScaleContent;
+          delete els.root.dataset.linkCenterH;
           els.root.style.removeProperty('--bar-h');
+          els.root.style.removeProperty('--bar-disc-sz');
+          els.root.style.removeProperty('--bar-content-scale');
+          els.root.style.removeProperty('--center-linked-h');
         }
-        els.root.style.setProperty('--flag-w', `${Number(st.flagWidth || 62)}px`);
+        els.root.style.setProperty('--flag-w', `${Math.round(Number(st.flagWidth || 62) * barContentRatio)}px`);
         els.root.style.setProperty('--flag-opacity', (Number(st.flagOpacity ?? 100) / 100).toFixed(2));
         els.root.style.setProperty('--flag-mask-p1', buildFlagFadeMask('p1', st));
         els.root.style.setProperty('--flag-mask-p2', buildFlagFadeMask('p2', st));
@@ -6335,7 +6429,7 @@
         } else {
           delete els.root.dataset.customFontScore;
         }
-        els.root.style.setProperty('--font-scale', (Number(st.fontScale ?? 100) / 100).toFixed(2));
+        els.root.style.setProperty('--font-scale', ((Number(st.fontScale ?? 100) / 100) * barContentRatio).toFixed(3));
         els.root.style.setProperty('--letter-spacing', `${(Number(st.letterSpacing ?? 4) / 100).toFixed(2)}em`);
 
         // 2. Live HUD Tweaks & Custom Colors / Gradients
@@ -6652,8 +6746,10 @@
           els.smashRoot.style.setProperty('--offset-y', `${Number(tw.offsetY || 0)}px`);
           els.smashRoot.style.setProperty('--user-scale', (Number(tw.scale || 100) / 100).toFixed(3));
           els.smashRoot.style.setProperty('--wing-spread', `${wsSafe}px`);
+          els.smashRoot.style.setProperty('--center-gap', `${cgSafe}px`);
+          els.smashRoot.style.setProperty('--wing-y', `${wySafe}px`);
           els.smashRoot.style.setProperty('--user-opacity', (Number(tw.opacity ?? 100) / 100).toFixed(2));
-          els.smashRoot.style.setProperty('--font-scale', (Number(st.fontScale ?? 100) / 100).toFixed(2));
+          els.smashRoot.style.setProperty('--font-scale', ((Number(st.fontScale ?? 100) / 100) * (barScaleContent && bhDelta !== 0 ? Math.max(0.74, Math.min(1.55, (62 + bhDelta) / 62)) : 1)).toFixed(3));
           els.smashRoot.style.setProperty('--letter-spacing', `${(Number(st.letterSpacing ?? 4) / 100).toFixed(2)}em`);
           els.smashRoot.style.setProperty('--score-dur', `${(scoreDurMs / 1000).toFixed(2)}s`);
           els.smashRoot.style.setProperty('--flag-opacity', (Number(st.flagOpacity ?? 100) / 100).toFixed(2));
@@ -6664,11 +6760,18 @@
           els.smashRoot.style.setProperty('--flag-shift-y', `${Number(st.flagShiftY ?? 0)}%`);
           els.smashRoot.style.setProperty('--flag-sat', (Number(st.flagSaturation ?? 100) / 100).toFixed(2));
           els.smashRoot.style.setProperty('--flag-bright', (Number(st.flagBrightness ?? 96) / 100).toFixed(2));
-          if (Number(st.barHeight) >= 44) {
+          if (bhDelta !== 0) {
+            const smH = Math.max(38, Math.min(112, Math.round(62 + bhDelta)));
             els.smashRoot.dataset.barH = '1';
+            els.smashRoot.dataset.barThickActive = '1';
+            els.smashRoot.style.setProperty('--bar-h', `${smH}px`);
+          } else if (Number(st.barHeight) >= 44) {
+            els.smashRoot.dataset.barH = '1';
+            els.smashRoot.dataset.barThickActive = '1';
             els.smashRoot.style.setProperty('--bar-h', `${Number(st.barHeight)}px`);
           } else {
             delete els.smashRoot.dataset.barH;
+            delete els.smashRoot.dataset.barThickActive;
             els.smashRoot.style.removeProperty('--bar-h');
           }
 
@@ -6972,7 +7075,7 @@
         };
 
         // 6A. Render Event Bar (works for ALL games including Smash!)
-        const showBottomEv = (Boolean(state.showBottomBar) || Boolean(cfg.forceBottomBar)) && state.visible !== false && !introPending;
+        const showBottomEv = !isHistoryEmbed && (Boolean(state.showBottomBar) || Boolean(cfg.forceBottomBar)) && state.visible !== false && !introPending;
         const ebShape = (eb.style && eb.style !== 'auto') ? eb.style : autoShape;
         let ebPos = eb.position || 'bottom-center';
         const ebCustom = Boolean(eb.customColors);
@@ -7020,7 +7123,7 @@
         setImgUrl(els.bebLogoRight, els.bebLogoRightImg, resolvedLogoUrl, ebShowLogo && (ebLogoPos === 'right' || ebLogoPos === 'both'));
 
         // 6B. Render Commentators Lower-Third (Up to 3 Casters + Preset-Adaptive Styling!)
-        const showCasters = Boolean(state.showCommentators) && state.visible !== false && !introPending;
+        const showCasters = !isHistoryEmbed && Boolean(state.showCommentators) && state.visible !== false && !introPending;
         const cmShape = (cm.style && cm.style !== 'auto') ? cm.style : autoShape;
         let cmPos = cm.position || 'bottom-center';
         const antiOverlap = cm.antiOverlap || 'auto-stack';
@@ -7246,7 +7349,35 @@
         // 7. Universal Auto-Fit for Player Names & Sponsors across ALL 92+ native presets & Smash
         scheduleScorebarNameFit();
 
+        // 7B. When embedded as VS History Header, expose active Scorebar visual tokens to parent vs.html for 100% harmonic styling
+        if (isHistoryEmbed && window.parent && window.parent !== window) {
+          const pal = {
+            bg: brandBg,
+            p1: brandP1,
+            p2: brandP2,
+            accent: brandAcc,
+            text: brandText,
+            sub: brandSub,
+            font: brandFont,
+            light: Boolean(isLightTheme),
+            shape: autoShape,
+            theme: activeThemeId
+          };
+          const palSig = JSON.stringify(pal);
+          if (palSig !== lastPostedPaletteSig) {
+            lastPostedPaletteSig = palSig;
+            try { window.parent.postMessage({ type: 'fgc-scorebar-palette', palette: pal }, '*'); } catch {}
+          }
+        }
+
         // 8. Initial OBS Scene Intro & Live Replay Trigger (introNonce)
+        if (isHistoryEmbed) {
+          els.root.classList.remove('hidden', 'no-trans', 'intro-flash');
+          els.smashRoot.classList.remove('hidden', 'no-trans');
+          if (customRootEl?.classList.contains('is-active')) customRootEl.classList.remove('hidden');
+          lastSeenIntroNonce = Number(state.introNonce || 0);
+          return;
+        }
         const incomingNonce = Number(state.introNonce || 0);
         if (!initialIntroDone && !opts.fromCache) {
           initialIntroDone = true;
@@ -7357,8 +7488,12 @@
 
         // Subtle scaleX fallback only for extreme 22+ char names so "..." never cuts them off
         if (contentW > safeW && contentW > 0) {
-          const sx = Math.max(0.74, (safeW / contentW) * 0.99);
-          containerEl.style.setProperty('overflow', 'visible', 'important');
+          const sx = Math.max(0.56, (safeW / contentW) * 0.99);
+          if (contentW * sx <= safeW + 2) {
+            containerEl.style.setProperty('overflow', 'visible', 'important');
+          } else {
+            containerEl.style.setProperty('overflow', 'hidden', 'important');
+          }
           containerEl.style.setProperty('transform-origin', isRight ? 'right center' : 'left center', 'important');
           containerEl.style.setProperty('transform', `scaleX(${sx.toFixed(3)})`, 'important');
           return;
@@ -7413,13 +7548,15 @@
          ========================================================================= */
       const STORAGE_KEY = 'fgc_open_scorebar_state_v1';
 
-      // Layer 3: postMessage from parent Control Panel preview
+      let receivedEmbedState = false;
+      // Layer 3: postMessage from parent Control Panel preview or VS History embed
       window.addEventListener('message', (ev) => {
         const msg = ev.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'preview-config') {
           applyPreviewMode(msg.bg, msg.guides);
         } else if (msg.type === 'state-update' && msg.state) {
+          if (isHistoryEmbed) receivedEmbedState = true;
           applyState(msg.state);
         } else if (msg.type === 'fonts-update' && Array.isArray(msg.fonts)) {
           window.FGC_CUSTOM_FONTS?.setFonts(msg.fonts);
@@ -7478,6 +7615,7 @@
       const sbMirrorBox = document.getElementById('sb-mirror-box');
       const sbResizeHandle = document.getElementById('sb-resize-handle');
       const sbResizeHandleAlt = document.getElementById('sb-resize-handle-alt');
+      const sbResizeHandleV = document.getElementById('sb-resize-handle-v');
       const sbHoverPill = document.getElementById('sb-hover-pill');
 
       const MIRROR_PAIR = {
@@ -7717,6 +7855,7 @@
       function hideResizeHandles() {
         if (sbResizeHandle) sbResizeHandle.style.display = 'none';
         if (sbResizeHandleAlt) sbResizeHandleAlt.style.display = 'none';
+        if (sbResizeHandleV) sbResizeHandleV.style.display = 'none';
       }
 
       function placeOneHandle(handleEl, targetEl, dragKey, dir) {
@@ -7746,6 +7885,18 @@
           placeOneHandle(sbResizeHandleAlt, cfg.el, dk, cfg.edges[1]);
         } else if (sbResizeHandleAlt) {
           sbResizeHandleAlt.style.display = 'none';
+        }
+        // Subtle bottom-edge vertical thickness grip ONLY on Scorebar wings (never overlaps outer ↔ handles!)
+        if (sbResizeHandleV) {
+          if (cfg.mode === 'wingSpread' && isVisibleHit(cfg.el)) {
+            const vr = cfg.el.getBoundingClientRect();
+            sbResizeHandleV.dataset.dragKey = dk;
+            sbResizeHandleV.style.left = `${Math.round(vr.left + vr.width / 2)}px`;
+            sbResizeHandleV.style.top = `${Math.round(vr.bottom + 2)}px`;
+            sbResizeHandleV.style.display = 'flex';
+          } else {
+            sbResizeHandleV.style.display = 'none';
+          }
         }
       }
 
@@ -7782,6 +7933,7 @@
         let dragState = null;
         let customDragState = null;
         let resizeState = null;
+        let vResizeState = null;
         let lastSentTs = 0;
 
         const findCustomMirrorLayer = (mf, lyr) => {
@@ -7870,7 +8022,51 @@
           h?.addEventListener('dblclick', (e) => resetHandleSize(h, e));
         });
 
+        sbResizeHandleV?.addEventListener('mousedown', (e) => {
+          if (!sbInteractiveEdit || !sbDragEnabled || e.button !== 0) return;
+          const stageScale = (stage.getBoundingClientRect().width / 1920) || 1;
+          const userScale = Math.max(0.5, Number(latestState?.tweaks?.scale || 100) / 100);
+          const effScale = stageScale * userScale;
+          const baseDelta = Math.max(-20, Math.min(48, Math.round(Number(latestState?.tweaks?.barHeightDelta || 0))));
+          vResizeState = {
+            startY: e.clientY,
+            effScale,
+            baseDelta,
+            lastDelta: baseDelta
+          };
+          document.body.classList.add('sb-resizing-v');
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        sbResizeHandleV?.addEventListener('dblclick', (e) => {
+          if (!sbInteractiveEdit || !sbDragEnabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          window.parent?.postMessage({ type: 'sb-drag-patch', target: 'tweaks', patch: { barHeightDelta: 0 }, commit: true }, '*');
+          requestAnimationFrame(refreshSelectOverlay);
+        });
+
         document.addEventListener('mousemove', (e) => {
+          if (vResizeState && sbDragEnabled) {
+            const { startY, effScale, baseDelta } = vResizeState;
+            const rawDy = (e.clientY - startY) / effScale;
+            const nextDelta = Math.max(-20, Math.min(48, Math.round(baseDelta + rawDy)));
+            vResizeState.lastDelta = nextDelta;
+            if (latestState) {
+              const liveSt = { ...latestState, tweaks: { ...(latestState.tweaks || {}), barHeightDelta: nextDelta } };
+              applyState(liveSt);
+            }
+            const selNode = findSelectedNode(sbSelectedEl);
+            positionBox(sbSelectBox, selNode);
+            positionResizeHandle(selNode);
+            placePill(`↕ Vertical Thickness: ${nextDelta >= 0 ? '+' : ''}${nextDelta}px`, e.clientX, e.clientY);
+            const now = performance.now();
+            if (now - lastSentTs > 28) {
+              lastSentTs = now;
+              window.parent?.postMessage({ type: 'sb-drag-patch', target: 'tweaks', patch: { barHeightDelta: nextDelta }, commit: false }, '*');
+            }
+            return;
+          }
           if (resizeState && sbDragEnabled) {
             const { cfg, dir, startX, effScale, baseVal, baseVisualW } = resizeState;
             const rawDx = (e.clientX - startX) / effScale;
@@ -8102,7 +8298,7 @@
         });
 
         document.addEventListener('mouseleave', () => {
-          if (!dragState && !customDragState && !resizeState) {
+          if (!dragState && !customDragState && !resizeState && !vResizeState) {
             sbHoverBox.style.display = 'none';
             sbHoverPill.style.display = 'none';
           }
@@ -8110,7 +8306,7 @@
 
         document.addEventListener('mousedown', (e) => {
           if (!sbInteractiveEdit || e.button !== 0) return;
-          if (e.target === sbResizeHandle || e.target === sbResizeHandleAlt) return;
+          if (e.target === sbResizeHandle || e.target === sbResizeHandleAlt || e.target === sbResizeHandleV) return;
           const coHit = stage.dataset.customOverlay === '1'
             ? e.target.closest?.('#custom-scorebar-root .co-layer')
             : null;
@@ -8183,6 +8379,16 @@
         });
 
         window.addEventListener('mouseup', () => {
+          if (vResizeState) {
+            const vr = vResizeState;
+            vResizeState = null;
+            document.body.classList.remove('sb-resizing-v');
+            sbHoverPill.style.display = 'none';
+            if (sbHoverBox) sbHoverBox.style.display = 'none';
+            window.parent?.postMessage({ type: 'sb-drag-patch', target: 'tweaks', patch: { barHeightDelta: vr.lastDelta }, commit: true }, '*');
+            requestAnimationFrame(refreshSelectOverlay);
+            return;
+          }
           if (resizeState) {
             const rs = resizeState;
             resizeState = null;
@@ -8281,7 +8487,7 @@
 
       // Layer 2: BroadcastChannel & localStorage fallback
       let bc = null;
-      if (!isExportMode) {
+      if (!isExportMode && !isHistoryEmbed) {
         try {
           bc = new BroadcastChannel('fgc_open_scorebar');
           bc.onmessage = (ev) => {
@@ -8327,8 +8533,11 @@
           ? fetch('/api/team-battle/snapshot', { cache: 'no-store' }).then(r => r.json()).then(d => d?.snapshot || null).catch(() => null)
           : Promise.resolve(null);
         Promise.all([fontsReq, customOvReq, stateReq, tbSnapReq]).then(async ([_, _co, s, tbSnap]) => {
+          if (isHistoryEmbed && receivedEmbedState) return;
           if (s) {
-            let finalSt = s;
+            let finalSt = isHistoryEmbed
+              ? { ...s, visible: true, scorebarMode: 'normal', showBottomBar: false, showCommentators: false }
+              : s;
             if (useTbDraft && tbSnap) {
               const pA = tbSnap.activePlayerA || {};
               const pB = tbSnap.activePlayerB || {};

@@ -483,7 +483,7 @@
         "controls": [
           {
             "name": "Geometria Global do HUD",
-            "desc": "Disposição, Forma, Lâmina Exterior, Posição da Pontuação, Estilo de Borda, Código ISO do País, Escala, Deslocamento Y, Abertura das Asas, Altura da Barra, Inclinação da Lâmina e Opacidade Global."
+            "desc": "Disposição, Forma, Lâmina exterior, Posição da pontuação, Contorno, Código ISO, Escala, Posição Y, Largura das alas, Separação central (aproxima/afasta do centro), Espessura vertical (altura real sem distorção de textos/bandeiras/círculos + escala proporcional e altura central associada opcionais), Deslocamento vertical das alas (Y), Inclinação e Opacidade."
           },
           {
             "name": "Estúdio da Placa Central",
@@ -646,7 +646,7 @@
           },
           {
             "name": "Separador Jogadores (BD Guardada)",
-            "desc": "Lista todos os jogadores guardados através de 💾 ou importados em lote a partir de Torneios. Clica em P1 ou P2 em qualquer linha para preencher automaticamente nome, patrocinador, bandeiras e personagem."
+            "desc": "Lista todos os jogadores guardados com 💾 ou importados de Torneios (data/players.json, até 400). Clica em P1 ou P2 para preencher manualmente. Ao carregar um combate do Start.gg, Challonge ou Parry.gg, o cruzamento é automático pelo nick (sem distinção de maiúsculas): os dados do torneio têm prioridade quando existem e a tua BD local preenche automaticamente os campos vazios (personagem, região ou avatar). O OBS Live Dock lê players.json apenas em modo de leitura e os SFX por jogador ficam guardados à parte em Áudio e SFX."
           }
         ],
         "modifies": "Altera state.p1, state.p2, state.round, state.format e os interruptores de exibição. As edições manuais são sempre permitidas mesmo quando existe um Set de torneio associado."
@@ -807,10 +807,12 @@
           "Abre VS Splash → Style Studio → «🏅 Palmarés e Histórico» (disponível no modo 1v1).",
           "Ativa «🏅 Mostrar Palmarés» e/ou «📋 Mostrar Histórico de Matches do Torneio» de forma independente.",
           "Clica em «🔄 Sincronizar Ambos os Jogadores» para obter resultados verificados do Start.gg e logótipos dos eventos (ou escolhe/associa manualmente um perfil de jogador por URL ou Player ID do Start.gg, ou adiciona entradas manuais ao palmarés).",
-          "Personaliza a quantidade visível, a ordenação (Melhores Classificações vs Mais Recentes), cores, tipo de letra e raio, ou arrasta e reposiciona livremente ambos os painéis em X e Y (o botão Repor restaura a posição limpa predefinida)."
+          "Personaliza a quantidade visível, a ordenação (Melhores Classificações vs Mais Recentes), cores, tipo de letra e raio, ou arrasta e reposiciona livremente ambos os painéis em X e Y (o botão Repor restaura a posição limpa predefinida).",
+          "Para um ecrã comparativo dedicado em ecrã inteiro, muda o VS Splash para «📜 Histórico» (ou abre /vs.html?mode=history diretamente no OBS): colunas J1/J2 em espelho com a tua Scorebar ativa no topo ou cabeçalho VS minimalista, 4 estilos visuais e fundo transparente opcional (0%)."
         ],
         "tips": [
-          "Os Sets incompletos nunca aparecem como resultados concluídos V/D, e os logótipos dos eventos ficam guardados em cache local para zero erros de CORS no OBS e nas exportações PNG."
+          "Os Sets incompletos nunca aparecem como resultados concluídos V/D, e os logótipos dos eventos ficam guardados em cache local para zero erros de CORS no OBS e nas exportações PNG.",
+          "Usa a barra recolhível «🎞️ Modo Apresentação / Carrossel» logo abaixo da pré-visualização VS para rodar /vs.html automaticamente no OBS entre VS 1v1, Histórico (à espera do fim da deslocação), Matchups 2×2 e Team Battle."
         ]
       },
       {

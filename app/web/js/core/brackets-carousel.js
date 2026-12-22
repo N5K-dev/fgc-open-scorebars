@@ -321,6 +321,7 @@
     const isHttp = Boolean(opts.isHttp);
     const renderView = typeof opts.renderView === 'function' ? opts.renderView : () => {};
     const setScrollPaused = typeof opts.setScrollPaused === 'function' ? opts.setScrollPaused : () => {};
+    const onPreviewStatus = typeof opts.onPreviewStatus === 'function' ? opts.onPreviewStatus : null;
 
     let latestState = null;
     let carouselCfg = normalizeCarousel(null);
@@ -351,7 +352,10 @@
     let scrollCompletedWhilePaused = false;
     let transitionCount = 0;
     let silentRefreshCount = 0;
-    let renderToken = 0;
+    let stepEpoch = 0;   // Increments ONLY on real slide/pool/config transitions (NEVER on silent data refreshes!)
+    let fetchSeq = 0;    // Cancels stale async pool-detail fetches without invalidating active scroll callbacks!
+    let mirroringExternal = false;
+    let pendingExternalStatus = null;
 
     // Cache pool detail payloads by poolId (invalidated whenever pools data signature changes)
     const poolDetailCache = new Map();
@@ -396,7 +400,7 @@
 
     let lastStatusSentSig = '';
     function reportStatus(force = false) {
-      if (isPreview || isExport || hasForcedMode || !isHttp) return;
+      if (isExport || hasForcedMode) return;
       const snap = getSnapshot();
       const sig = JSON.stringify({
         active: snap.active,
@@ -415,6 +419,13 @@
       });
       if (!force && sig === lastStatusSentSig) return;
       lastStatusSentSig = sig;
+      if (isPreview) {
+        if (onPreviewStatus && !mirroringExternal) {
+          try { onPreviewStatus(snap); } catch {}
+        }
+        return;
+      }
+      if (!isHttp) return;
       fetch('/api/brackets/carousel/status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -557,8 +568,9 @@
       }, dur);
     }
 
-    function handleScrollMeasured(slide, info) {
+    function handleScrollMeasured(slide, info, fromSilentRefresh = false) {
       if (!isRunning || !slide || slide.id !== activeSlideId) return;
+      if (isPreview && mirroringExternal) return;
       const wantsWait = Boolean((slide.view === 'entrants' || slide.view === 'standings') && slide.waitForScroll !== false);
       if (!wantsWait) return;
 
@@ -570,7 +582,41 @@
         return;
       }
 
-      if (info && info.active && Number(info.maxY || 0) > 4) {
+      const hasOverflowScroll = Boolean(info && info.active && Number(info.maxY || 0) > 4);
+
+      if (fromSilentRefresh) {
+        if (waitingForScroll && !hasOverflowScroll) {
+          // Content shrank or no longer overflows after live refresh -> never stall! Fall back to fixed timer.
+          waitingForScroll = false;
+          clearTimeout(safetyTimer);
+          safetyTimer = null;
+          safetyEndAt = 0;
+          if (!slideTimer && !isPaused) armFixedTimer(getStepDurationMs(slide));
+          reportStatus();
+        } else if (!waitingForScroll && hasOverflowScroll) {
+          // Newly registered entrants caused overflow -> wait cleanly for scroll end + safety cap!
+          clearTimeout(slideTimer);
+          slideTimer = null;
+          timerEndAt = 0;
+          waitingForScroll = true;
+          scrollCompletedWhilePaused = false;
+          const speedPx = Math.max(12, Number(info.speedPx || 42));
+          const startPauseMs = Math.max(0, Number(info.startPauseMs ?? 2500));
+          const endPauseMs = Math.max(2000, Number(info.endPauseMs ?? 2500));
+          const expectedMs = startPauseMs + (Number(info.maxY) / speedPx) * 1000 + endPauseMs;
+          const baseDurMs = getStepDurationMs(slide);
+          const safetyMs = Math.max(baseDurMs, Math.min(90000, Math.ceil(expectedMs + 10000)));
+          armSafetyTimer(safetyMs);
+          reportStatus();
+        } else if (waitingForScroll && hasOverflowScroll && !safetyTimer && !isPaused) {
+          const speedPx = Math.max(12, Number(info.speedPx || 42));
+          const expectedMs = (Number(info.maxY) / speedPx) * 1000 + 6000;
+          armSafetyTimer(Math.max(getStepDurationMs(slide), Math.min(90000, Math.ceil(expectedMs + 10000))));
+        }
+        return;
+      }
+
+      if (hasOverflowScroll) {
         // Active overflow scroll: cancel short duration timer and wait for scroll end + safety timeout!
         clearTimeout(slideTimer);
         slideTimer = null;
@@ -582,7 +628,7 @@
         const endPauseMs = Math.max(2000, Number(info.endPauseMs ?? 2500));
         const expectedMs = startPauseMs + (Number(info.maxY) / speedPx) * 1000 + endPauseMs;
         const baseDurMs = getStepDurationMs(slide);
-        const safetyMs = Math.max(baseDurMs, Math.min(180000, Math.ceil(expectedMs + 12000)));
+        const safetyMs = Math.max(baseDurMs, Math.min(90000, Math.ceil(expectedMs + 10000)));
         armSafetyTimer(safetyMs);
         reportStatus();
       } else {
@@ -602,6 +648,7 @@
 
     function handleScrollCycleComplete(slide) {
       if (!isRunning || !slide || slide.id !== activeSlideId) return;
+      if (isPreview && mirroringExternal) return;
       if (!waitingForScroll) return;
       if (isPaused) {
         scrollCompletedWhilePaused = true;
@@ -613,7 +660,6 @@
     }
 
     async function showCurrentStep({ useFade = false, isSilentRefresh = false, keepTimer = false } = {}) {
-      const token = ++renderToken;
       if (!latestState) return;
       const playable = getPlayableSlides(carouselCfg, latestState);
       if (!playable.length) {
@@ -627,6 +673,7 @@
       activePlayableCount = playable.length;
       activeView = slide.view;
 
+      const myFetchSeq = ++fetchSeq;
       let poolObj = null;
       let poolDetail = null;
       let targetPools = [];
@@ -641,7 +688,7 @@
 
         if (poolObj) {
           poolDetail = await fetchPoolDetail(poolObj.id);
-          if (token !== renderToken || !isRunning) return;
+          if (myFetchSeq !== fetchSeq || !isRunning) return;
           // Prefetch next pool silently so pool-to-pool transition is instant
           if (targetPools.length > 1) {
             const nextPool = targetPools[(activePoolIdx + 1) % targetPools.length];
@@ -659,14 +706,20 @@
 
       const dataSig = computeActiveViewDataSignature(latestState, slide, poolObj, poolDetail);
       if (isSilentRefresh && dataSig === lastRenderedSig) {
-        // Nothing visible in the active slide changed (e.g. Scorebar click or identical 15s auto-sync) -> zero DOM touch!
+        // Nothing visible in the active slide changed (e.g. Scorebar click or identical 15s auto-sync)
+        // Return cleanly WITHOUT bumping stepEpoch so active scroll/timer callbacks stay 100% alive!
         return;
       }
       lastRenderedSig = dataSig;
 
+      // Only advance stepEpoch on real step changes (never on silent background data refreshes!)
+      if (!keepTimer) stepEpoch++;
+      const myStepEpoch = stepEpoch;
+
       const effState = buildEffectiveSlideState(latestState, slide, poolObj, poolDetail, activePoolIdx, activeTotalPools);
       const rotatable = canRotateBeyondCurrent(playable, slide, activeTotalPools);
-      const wantsWaitScroll = rotatable && Boolean((slide.view === 'entrants' || slide.view === 'standings') && slide.waitForScroll !== false);
+      const wantsWaitScroll = rotatable && !(isPreview && mirroringExternal)
+        && Boolean((slide.view === 'entrants' || slide.view === 'standings') && slide.waitForScroll !== false);
 
       if (!keepTimer) {
         clearTimers();
@@ -674,13 +727,8 @@
         scrollCompletedWhilePaused = false;
         pausedRemainingMs = 0;
         pausedSafetyRemainingMs = 0;
-        if (rotatable) {
-          if (wantsWaitScroll) {
-            // Provisionally arm normal duration timer; handleScrollMeasured will replace it with scroll-end + safety timer if overflow exists
-            armFixedTimer(getStepDurationMs(slide));
-          } else {
-            armFixedTimer(getStepDurationMs(slide));
-          }
+        if (rotatable && !(isPreview && mirroringExternal)) {
+          armFixedTimer(getStepDurationMs(slide));
         }
       }
 
@@ -690,16 +738,17 @@
       const shouldFade = Boolean(useFade && !isSilentRefresh && carouselCfg.transition === 'fade');
       renderView(effState, {
         isCarousel: true,
+        isPreviewCarousel: isPreview,
         isSilentRefresh: Boolean(isSilentRefresh),
         useFade: shouldFade,
         transitionMs: carouselCfg.transitionMs,
         waitForScroll: wantsWaitScroll,
         paused: isPaused,
         onScrollMeasured: (info) => {
-          if (token === renderToken && !keepTimer) handleScrollMeasured(slide, info);
+          if (myStepEpoch === stepEpoch) handleScrollMeasured(slide, info, Boolean(keepTimer));
         },
         onScrollCycleComplete: () => {
-          if (token === renderToken) handleScrollCycleComplete(slide);
+          if (myStepEpoch === stepEpoch) handleScrollCycleComplete(slide);
         },
         slideMeta: {
           slide,
@@ -838,6 +887,8 @@
     }
 
     function stopToFallbackEmpty() {
+      stepEpoch++;
+      fetchSeq++;
       clearTimers();
       isRunning = false;
       fallbackEmpty = Boolean(carouselCfg.enabled);
@@ -870,8 +921,16 @@
       const hadPrevState = Boolean(latestState);
       latestState = rawState;
 
-      // Respect Preview, Export, and explicit ?mode=... URL pins cleanly
-      if (isPreview || isExport || hasForcedMode) {
+      // Respect Export, explicit ?mode=... URL pins, and Panel manual Preview Drafts cleanly
+      if (isExport || hasForcedMode || (isPreview && rawState._isPreviewDraft)) {
+        if (isRunning) {
+          stepEpoch++;
+          fetchSeq++;
+          clearTimers();
+          isRunning = false;
+          mirroringExternal = false;
+          lastRenderedSig = '';
+        }
         renderView(rawState, {
           isCarousel: false,
           isSilentRefresh: false,
@@ -933,6 +992,10 @@
         activeSlideIdx = 0;
         activePoolIdx = 0;
         lastRenderedSig = '';
+        if (isPreview && pendingExternalStatus && pendingExternalStatus.active && pendingExternalStatus.hasLiveOverlay !== false && pendingExternalStatus.slideId) {
+          syncFromExternalStatus(pendingExternalStatus);
+          return;
+        }
         showCurrentStep({ useFade: hadPrevState, isSilentRefresh: false, keepTimer: false });
         return;
       }
@@ -986,7 +1049,8 @@
     }
 
     function onCommand(cmd) {
-      if (!cmd || isPreview || isExport || hasForcedMode) return;
+      if (!cmd || isExport || hasForcedMode) return;
+      if (isPreview && latestState?._isPreviewDraft) return;
       const cid = Number(cmd.cmdId || 0);
       if (cid > 0 && cid <= lastCmdId) return;
       if (cid > 0) lastCmdId = cid;
@@ -1005,6 +1069,48 @@
       } else if (action === 'jump') {
         if (cmd.slideId) jumpToSlide(cmd.slideId, cmd.poolId || '');
         else if (cmd.slideIndex != null) jumpToSlide(Number(cmd.slideIndex), cmd.poolId || '');
+      }
+    }
+
+    /**
+     * In Panel Preview mode: mirrors the exact slide & pool currently ON AIR in OBS brackets.html
+     * so the Panel preview never disagrees with the ON AIR indicator below it!
+     * If no OBS overlay is connected, releases mirroring so the preview rotates autonomously.
+     */
+    function syncFromExternalStatus(rt) {
+      if (!isPreview) return;
+      pendingExternalStatus = rt || null;
+      if (!latestState || latestState._isPreviewDraft) return;
+      if (!carouselCfg.enabled) {
+        mirroringExternal = false;
+        return;
+      }
+      const hasLive = Boolean(rt && rt.active && rt.hasLiveOverlay !== false && rt.slideId);
+      if (!hasLive) {
+        if (mirroringExternal) {
+          mirroringExternal = false;
+          if (isRunning && !isPaused && !slideTimer && !waitingForScroll) {
+            const playable = getPlayableSlides(carouselCfg, latestState);
+            const cur = playable[activeSlideIdx];
+            if (cur && canRotateBeyondCurrent(playable, cur, activeTotalPools)) {
+              armFixedTimer(getStepDurationMs(cur));
+            }
+          }
+        }
+        return;
+      }
+      mirroringExternal = true;
+      clearTimers();
+      waitingForScroll = false;
+      const wantPaused = Boolean(rt.paused);
+      if (isPaused !== wantPaused) {
+        isPaused = wantPaused;
+        setScrollPaused(isPaused);
+      }
+      const targetSlideId = String(rt.slideId || '');
+      const targetPoolId = String(rt.poolId || '');
+      if (!isRunning || activeSlideId !== targetSlideId || (rt.view === 'pools' && targetPoolId && activePoolId !== targetPoolId)) {
+        jumpToSlide(targetSlideId, targetPoolId);
       }
     }
 
@@ -1035,6 +1141,7 @@
     return {
       onState,
       onCommand,
+      syncFromExternalStatus,
       onFontsUpdated,
       getSnapshot,
       next: () => advanceStep(1, true),

@@ -1821,6 +1821,51 @@ export function createAssetManager(dataDir) {
     return { logos: dedupLogos, map, version: maxMtime, limits: TEAM_LOGO_LIMITS };
   }
 
+  function renameTeamSponsorLogo(filename, newTag) {
+    const srcFp = resolveMediaFile('branding', filename);
+    if (!srcFp) throw new Error('Logo file not found or invalid filename.');
+    const curBase = path.basename(srcFp);
+    const curStem = curBase.replace(/\.[^.]+$/, '');
+    if (/^event_/i.test(curStem) || /^tournament_logo_/i.test(curStem)) {
+      throw new Error('Event logos cannot be renamed as team tags.');
+    }
+    const ext = path.extname(curBase).toLowerCase();
+    const allowedExts = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg']);
+    if (!allowedExts.has(ext)) {
+      throw new Error('Unsupported logo file extension.');
+    }
+    const tagNorm = normalizeSponsorTagKey(newTag || '');
+    if (!tagNorm.compact || tagNorm.compact.length < 2) {
+      throw new Error('Please enter a valid team/sponsor tag (at least 2 alphanumeric characters, e.g. UYU).');
+    }
+    const slug = tagNorm.slug.slice(0, 36);
+    const nextFname = `team_${slug}${ext}`;
+    const destFp = path.join(BRANDING_DIR, nextFname);
+    const displayTag = String(newTag || slug).trim().replace(/^[\[\(\{\s]+|[\]\)\}\s|\/.,:;]+$/g, '').slice(0, 24).toUpperCase() || slug.toUpperCase();
+
+    if (curBase.toLowerCase() !== nextFname.toLowerCase()) {
+      for (const checkExt of allowedExts) {
+        const collisionName = `team_${slug}${checkExt}`;
+        const collisionFp = path.join(BRANDING_DIR, collisionName);
+        if (collisionName.toLowerCase() !== curBase.toLowerCase() && fs.existsSync(collisionFp)) {
+          throw new Error(`A team logo for tag "${displayTag}" already exists. Delete it first or choose another tag.`);
+        }
+      }
+      fs.renameSync(srcFp, destFp);
+    }
+    const now = new Date();
+    try { fs.utimesSync(destFp, now, now); } catch {}
+    return {
+      ok: true,
+      oldFilename: curBase,
+      filename: nextFname,
+      tag: tagNorm.compact,
+      slug,
+      displayTag,
+      url: `/media/branding/${encodeURIComponent(nextFname)}?v=${Date.now()}`
+    };
+  }
+
   function deleteBrandingLogo(filename) {
     const fp = resolveMediaFile('branding', filename);
     if (!fp) throw new Error('Logo file not found or invalid filename.');
@@ -2058,6 +2103,7 @@ export function createAssetManager(dataDir) {
     cacheRemoteBrandingLogo,
     listBrandingLogos,
     listTeamSponsorLogos,
+    renameTeamSponsorLogo,
     deleteBrandingLogo,
     listVsCustomImages,
     deleteVsCustomImage,

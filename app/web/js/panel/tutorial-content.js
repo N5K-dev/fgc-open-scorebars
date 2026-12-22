@@ -598,7 +598,7 @@
             es: 'Adapta cualquier marcador al milímetro para encajar con cámaras de jugadores, patrocinadores o HUDs concretos.'
           },
           controls: [
-            { name: 'Global HUD Geometry', desc: { en: 'Layout, Shape, Outer Blade, Score Pos, Border Style, ISO Country Code, Scale, Y Offset, Wing Spread, Bar Height, Blade Slant, and Global Opacity.', es: 'Distribución, Forma, Corte Exterior, Posición Puntos, Borde, Código ISO, Escala, Posición Y, Separación Alas, Altura, Inclinación y Opacidad.' } },
+            { name: 'Global HUD Geometry', desc: { en: 'Layout, Shape, Outer Blade, Score Pos, Border Style, ISO Code, Scale, Y Offset, Wing Spread (Width), Center Gap (pull wings closer/farther from center), Vertical Thickness (real bar height — zero text/flag/circle distortion + optional proportional scaling & linked center height), Wing Vertical Offset (Y), Blade Slant, and Global Opacity.', es: 'Distribución, Forma, Corte Exterior, Posición Puntos, Borde, Código ISO, Escala, Posición Y, Anchura de Alas, Separación Central (acerca o aleja alas del centro), Altura/Grosor Vertical (altura real sin deformar textos, banderas ni círculos + escala proporcional y altura central vinculada opcionales), Desplazamiento Y de Alas, Inclinación y Opacidad.' } },
             { name: 'Center Plate Studio', desc: { en: 'Dedicated Scale, Font Size, Width, Height, Padding, X/Y Offsets, Style, Radius, Border, Glow, Layout, and Custom Center Colors.', es: 'Escala, tamaño de fuente, ancho, alto, márgenes, posición X/Y, estilo, radio, borde, brillo, distribución y colores propios del bloque central.' } },
             { name: 'Flag Integration Styles (6 Modes)', desc: { en: 'Switch how country & regional flags sit in the wing (e.g. clean badge, full-height slash, fade background) + Flag Fit.', es: 'Cambia cómo se integran las banderas de país y región en las alas (insignia, barra inclinada, fondo difuminado, etc.) y su encaje.' } },
             { name: 'Match Point Indicator', desc: { en: 'Choose badge Style, Color, and custom Label (e.g. MATCH POINT / GAME POINT) shown automatically when a player is 1 point from winning.', es: 'Elige Estilo, Color y Etiqueta del aviso Match Point que aparece automáticamente cuando un jugador está a 1 punto de ganar.' } },
@@ -794,7 +794,7 @@
             { name: '🎮 Quick Game / Pack Bar & 📦 Character Packs Tab', desc: { en: 'Right below the P1/P2 cockpit sits a 1-click Active Game / Pack bar (visible in both Simple & Full Mode) plus a full "📦 Character Packs" tab (189+ games, Custom Packs, offline download & P1/P2 quick-assign). Switching game syncs automatically across Scorebars, VS Splash, Results & Brackets!', es: 'Justo debajo de J1/J2 tienes una barra rápida de Juego Activo / Pack (visible en Modo Simple y Completo) más la pestaña "📦 Packs de Personajes" (+189 juegos, Custom Packs, descarga offline y asignación rápida J1/J2). Cambiar de juego sincroniza automáticamente Marcadores, VS, Resultados y Brackets.' } },
             { name: 'Center Round & Visibility Toggles', desc: { en: 'Round label, Format (FT2/FT3/FT5/BO3/BO5), ⇄ Swap Sides, ↺ Reset Scores, Smash Stage picker, Flag Mode + shortcut to Flag ↔ Team Logo, and visibility checkboxes for Format, Match Point, Characters, Stocks, Variant, Seed, @Handle, Pronouns, Stage, Meta Strip, Event Bar, and Casters.', es: 'Ronda, Formato (FT2/FT3/FT5/BO3/BO5), ⇄ Intercambiar, ↺ Reset Marcador, Escenario Smash, Modo Banderas + acceso a Bandera ↔ Logo de Equipo, e interruptores de visibilidad para Formato, Match Point, Personajes, Vidas, Seed, @Usuario, Pronombres, Barra Evento y Casters.' } },
             { name: 'Synced Match Drawer + ⏮ Prev / ⏭ Next', desc: { en: 'Visual match card picker (Stream / Open / Completed / All + Search) loading sets directly from Start.gg, Challonge, Parry.gg, or Demo without touching visual styles. ⏮ Prev restores your previous set and score if you advanced by mistake.', es: 'Desplegable visual de tarjetas (Stream / Pendientes / Completados / Todos + Buscador) que carga sets de Start.gg, Challonge, Parry.gg o Demo sin tocar tus estilos. ⏮ Anterior recupera el combate y marcador previos si avanzaste por error.' } },
-            { name: 'Players Tab (Saved DB)', desc: { en: 'Lists every player saved via 💾 or bulk-imported from Tournaments. Click P1 or P2 on any row to auto-fill name, sponsor, flags, and character.', es: 'Lista todos los jugadores guardados con 💾 o importados desde Torneos. Pulsa J1 o J2 en cualquier fila para rellenar nombre, tag, banderas y personaje.' } }
+            { name: 'Players Tab (Saved DB)', desc: { en: 'Lists every player saved via 💾 or bulk-imported from Tournaments (data/players.json, up to 400). Click P1 or P2 on any row to auto-fill manually. When loading a match from Start.gg, Challonge, or Parry.gg, players match automatically by gamertag (case-insensitive): tournament data takes priority when present, while your local DB auto-fills any blank fields (such as character, region, or avatar). OBS Live Dock reads players.json in read-only mode, and per-player SFX are stored separately in Audio & SFX.', es: 'Lista todos los jugadores guardados con 💾 o importados desde Torneos (data/players.json, hasta 400). Pulsa J1 o J2 para rellenar a mano. Al cargar un combate de Start.gg, Challonge o Parry.gg se cruza automáticamente por nick (sin distinguir mayúsculas): manda el dato del torneo cuando viene relleno y tu BD local completa solos los huecos vacíos (personaje, región o avatar). El OBS Live Dock lee players.json en modo solo lectura y los SFX por jugador se guardan aparte en Audio y SFX.' } }
           ],
           modifies: {
             en: 'Modifies state.p1, state.p2, state.round, state.format, and display toggles. Manual edits are always allowed even when a tournament set is linked.',
@@ -1035,21 +1035,25 @@
               'Open VS Splash → Style Studio → "🏅 Career & History" (available in 1v1 mode).',
               'Toggle "🏅 Show Career Results" and/or "📋 Show Tournament Match History" independently.',
               'Click "🔄 Sync Both Players" to fetch verified Start.gg results & event logos (or pick/link a player profile manually by Start.gg URL or Player ID, or add manual career entries).',
-              'Customize visible count, sorting (Best Placements vs Most Recent), colors, font, radius, or drag/reposition both panels freely along X and Y (Reset button restores the clean default position).'
+              'Customize visible count, sorting (Best Placements vs Most Recent), colors, font, radius, or drag/reposition both panels freely along X and Y (Reset button restores the clean default position).',
+              'Need a full-screen dedicated comparison? Switch VS Splash to "📜 History" (or open /vs.html?mode=history directly in OBS) for mirrored P1/P2 columns with your Active Scorebar on top or a Minimal VS Header, 4 visual styles, and optional 0% transparent overlay mode.'
             ],
             es: [
               'Abre Pantalla VS → Style Studio → "🏅 Palmarés e Historial" (disponible en modo 1v1).',
               'Activa por separado "🏅 Mostrar Palmarés" y/o "📋 Mostrar Historial del Torneo".',
               'Pulsa "🔄 Sincronizar Ambos Jugadores" para obtener resultados y logos reales de Start.gg (o asocia un perfil manualmente con URL/ID de Start.gg o añade logros manuales).',
-              'Personaliza cuántos logros/sets ver, orden (Mejores vs Recientes), colores, fuente, radio o mueve libremente ambos bloques en horizontal y vertical (puedes volver a la posición original en 1 clic).'
+              'Personaliza cuántos logros/sets ver, orden (Mejores vs Recientes), colores, fuente, radio o mueve libremente ambos bloques en horizontal y vertical (puedes volver a la posición original en 1 clic).',
+              '¿Prefieres una pantalla completa dedicada? Cambia Pantalla VS al modo "📜 Historial" (o abre /vs.html?mode=history directo en OBS) para mostrar columnas en espejo J1/J2 con tu Scorebar activo arriba o cabecera VS minimalista, 4 estilos visuales y opción de fondo transparente (0%).'
             ]
           },
           tips: {
             en: [
-              'Incomplete sets are never shown as finished W/L results, and event logos are cached locally for zero CORS errors in OBS and PNG exports.'
+              'Incomplete sets are never shown as finished W/L results, and event logos are cached locally for zero CORS errors in OBS and PNG exports.',
+              'Use the collapsible "🎞️ Presentation Mode / Carousel" bar right under the VS Preview to auto-rotate OBS /vs.html autonomously across 1v1 VS, History (with wait-for-scroll end), Matchups 2×2, and Team Battle.'
             ],
             es: [
-              'Los combates incompletos nunca se muestran como victorias/derrotas cerradas, y los logos de cada evento se cachean localmente sin errores CORS en OBS ni al exportar PNG.'
+              'Los combates incompletos nunca se muestran como victorias/derrotas cerradas, y los logos de cada evento se cachean localmente sin errores CORS en OBS ni al exportar PNG.',
+              'Usa la barra plegable "🎞️ Modo Presentación / Carrusel" justo debajo de la vista previa VS para rotar automáticamente /vs.html en OBS entre VS 1v1, Historial (esperando al fin del scroll), Matchups 2×2 y Team Battle.'
             ]
           }
         },

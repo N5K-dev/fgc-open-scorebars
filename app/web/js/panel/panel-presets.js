@@ -35,7 +35,7 @@
     'fontDisplay', 'nameScale', 'sponsorScale', 'charNameScale', 'scoreScale', 'flagSize',
     'flagMode', 'showFlags', 'showSponsor', 'showBracket', 'showSeed', 'showCharName', 'showScore', 'showH2H', 'h2hOffsetY', 'flagWatermarkOpacity',
     'p1Zoom', 'p2Zoom', 'p1OffsetX', 'p2OffsetX', 'p1OffsetY', 'p2OffsetY', 'p1Flip', 'p2Flip', 'charShadow', 'charIdleAnim',
-    'entryAnim', 'entrySpeed', 'ambientAnim', 'logoPos', 'logoScale', 'showLogo'
+    'entryAnim', 'entrySpeed', 'ambientAnim', 'logoPos', 'logoScale', 'showLogo', 'historyView'
   ];
 
   const BK_VISUAL_KEYS = [
@@ -86,7 +86,7 @@
     return {
       scope: 'vs',
       name,
-      viewMode: vsSlice.viewMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1',
+      viewMode: vsSlice.viewMode === 'matchup-2x2' ? 'matchup-2x2' : (vsSlice.viewMode === 'history' ? 'history' : '1v1'),
       vs: vsSlice
     };
   }

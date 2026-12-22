@@ -281,7 +281,11 @@
           }
         },
         {
-          target: '#ws-vs .vs-designs-sidebar',
+          before: () => window.FGC_DESIGNS_TOGGLE?.ensureOpenForTour?.('vs'),
+          target: () => {
+            const sb = document.querySelector('#ws-vs .vs-designs-sidebar');
+            return (sb && sb.offsetParent !== null) ? sb : $('btn-toggle-vs-designs');
+          },
           guide: 'vs:vs-preview',
           icon: '🎨',
           title: { en: '54 Built-in VS Designs (Adapt to 1v1, 2×2 & Team Battle!)', es: '54 Diseños VS Integrados (¡Se adaptan a 1v1, 2×2 y Team Battle!)' },
@@ -464,7 +468,11 @@
           }
         },
         {
-          target: '#ws-brackets .vs-designs-sidebar',
+          before: () => window.FGC_DESIGNS_TOGGLE?.ensureOpenForTour?.('brackets'),
+          target: () => {
+            const sb = document.querySelector('#ws-brackets .vs-designs-sidebar');
+            return (sb && sb.offsetParent !== null) ? sb : $('btn-toggle-bk-designs');
+          },
           guide: 'brackets:bk-style-studio',
           icon: '🎨',
           title: { en: '17 Broadcast Bracket Designs', es: '17 Diseños Broadcast de Brackets' },
@@ -573,7 +581,11 @@
           }
         },
         {
-          target: '#ws-results .vs-designs-sidebar',
+          before: () => window.FGC_DESIGNS_TOGGLE?.ensureOpenForTour?.('results'),
+          target: () => {
+            const sb = document.querySelector('#ws-results .vs-designs-sidebar');
+            return (sb && sb.offsetParent !== null) ? sb : $('btn-toggle-res-designs');
+          },
           guide: 'results:res-designs-layouts',
           icon: '🎨',
           title: { en: '38 Results & Winner 1P Designs Across 13 Layouts', es: '38 Diseños de Results y Ganador 1P sobre 13 Layouts' },
@@ -1177,6 +1189,7 @@
       restoreActiveTabs(savedTabSnapshot);
     }
     savedTabSnapshot = null;
+    window.dispatchEvent(new CustomEvent('fgc-tour-closed'));
   }
 
   function next() {

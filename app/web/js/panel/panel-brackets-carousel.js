@@ -211,6 +211,13 @@
           } else if (action === 'jump') {
             P.toast('▶ Jumped to slide');
           }
+          // Forward immediately to Panel's brackets-preview-frame so preview responds in 0ms
+          try {
+            $('brackets-preview-frame')?.contentWindow?.postMessage({
+              type: 'brackets-carousel-cmd',
+              cmd: data?.cmd || { action, ...extra }
+            }, '*');
+          } catch {}
           setTimeout(fetchRuntimeStatus, 260);
           return;
         }
@@ -625,9 +632,27 @@
     });
   }
 
+  function pushSyncToPreviewFrame(st) {
+    try {
+      const fr = $('brackets-preview-frame');
+      if (fr?.contentWindow && st) {
+        fr.contentWindow.postMessage({ type: 'brackets-carousel-sync', status: st }, '*');
+      }
+    } catch {}
+  }
+
   function onRuntimeStatus(st) {
     if (!st || typeof st !== 'object') return;
     runtimeStatus = st;
+    pushSyncToPreviewFrame(st);
+    syncUI();
+  }
+
+  function onPreviewCarouselStatus(st) {
+    if (!st || typeof st !== 'object') return;
+    // Use Panel preview carousel telemetry ONLY when no live OBS brackets.html is driving status
+    if (runtimeStatus && runtimeStatus.hasLiveOverlay && runtimeStatus.active) return;
+    runtimeStatus = { ...st, hasLiveOverlay: false, fromPreview: true };
     syncUI();
   }
 
@@ -686,6 +711,19 @@
     onPublishBracketsDraft();
   });
 
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (d && d.type === 'brackets-carousel-preview-status' && d.status) {
+      onPreviewCarouselStatus(d.status);
+    }
+  });
+
+  $('brackets-preview-frame')?.addEventListener('load', () => {
+    if (runtimeStatus && runtimeStatus.hasLiveOverlay) {
+      setTimeout(() => pushSyncToPreviewFrame(runtimeStatus), 180);
+    }
+  });
+
   fetchRuntimeStatus();
   startStatusPoll();
 
@@ -699,6 +737,7 @@
   window.FGC_BK_CAROUSEL_PANEL = {
     syncUI,
     onRuntimeStatus,
+    onPreviewCarouselStatus,
     onBracketsSyncModeChange,
     onPublishBracketsDraft,
     hasDraft: () => Boolean(carouselDraft)

@@ -2661,13 +2661,13 @@
 
       function setupStandingsAutoScroll(carouselOpts = null) {
         stopStandingsAutoScroll();
-        if (isPreview || isExport) {
+        if (isExport || (isPreview && !carouselOpts?.isPreviewCarousel)) {
           window.__FGC_STANDINGS_SCROLL__ = null;
           carouselOpts?.onScrollMeasured?.({ active: false, maxY: 0 });
           return;
         }
         const scEl = document.getElementById('bks-standings-scroll');
-        if (!scEl || !scEl.classList.contains('is-auto-scroll')) {
+        if (!scEl || (!scEl.classList.contains('is-auto-scroll') && !carouselOpts?.isPreviewCarousel)) {
           window.__FGC_STANDINGS_SCROLL__ = null;
           carouselOpts?.onScrollMeasured?.({ active: false, maxY: 0 });
           return;
@@ -2973,6 +2973,7 @@
         const scrollOpts = renderMeta.isCarousel
           ? {
               waitForScroll: Boolean(renderMeta.waitForScroll),
+              isPreviewCarousel: Boolean(renderMeta.isPreviewCarousel),
               onScrollMeasured: renderMeta.onScrollMeasured,
               onScrollCycleComplete: renderMeta.onScrollCycleComplete
             }
@@ -3059,7 +3060,10 @@
         hasForcedMode: carouselBlockedByUrl,
         isHttp,
         renderView: (effSt, meta) => renderWithTransition(effSt, meta),
-        setScrollPaused: (p) => { carouselScrollPaused = Boolean(p); }
+        setScrollPaused: (p) => { carouselScrollPaused = Boolean(p); },
+        onPreviewStatus: (st) => {
+          if (isPreview) window.parent?.postMessage({ type: 'brackets-carousel-preview-status', status: st }, '*');
+        }
       }) || null;
       window.__FGC_BRACKETS_CAROUSEL__ = carouselCtrl;
 
@@ -3105,6 +3109,10 @@
         if (d.type === 'state-update' && d.state) {
           receivedParentState = true;
           render(d.state);
+        } else if (d.type === 'brackets-carousel-cmd' && d.cmd) {
+          carouselCtrl?.onCommand(d.cmd);
+        } else if (d.type === 'brackets-carousel-sync' && d.status) {
+          carouselCtrl?.syncFromExternalStatus(d.status);
         }
         else if (d.type === 'fonts-update' && Array.isArray(d.fonts)) {
           window.FGC_CUSTOM_FONTS?.setFonts(d.fonts);

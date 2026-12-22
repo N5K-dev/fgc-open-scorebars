@@ -483,7 +483,7 @@
         "controls": [
           {
             "name": "Geometria HUD globale",
-            "desc": "Layout, Forma, Lama esterna, Posizione punteggio, Stile bordo, Codice Paese ISO, Scala, Offset Y, Apertura ali, Altezza barra, Inclinazione lama e Opacità globale."
+            "desc": "Layout, Forma, Lama esterna, Posizione punteggio, Bordo, Codice ISO, Scala, Offset Y, Larghezza ali, Distanza centrale (avvicina/allontana dal centro), Spessore verticale (altezza reale senza distorsioni di testo/bandiere/cerchi + scala proporzionale e altezza centrale collegata opzionali), Offset verticale ali (Y), Inclinazione e Opacità."
           },
           {
             "name": "Studio Piastra centrale",
@@ -646,7 +646,7 @@
           },
           {
             "name": "Scheda Giocatori (DB salvato)",
-            "desc": "Elenca ogni giocatore salvato con 💾 o importato in blocco da Tornei. Clicca P1 o P2 su qualsiasi riga per compilare automaticamente nome, sponsor, bandiere e personaggio."
+            "desc": "Elenca tutti i giocatori salvati con 💾 o importati da Tornei (data/players.json, fino a 400). Clicca P1/P2 per compilare a mano. Quando carichi un match da Start.gg, Challonge o Parry.gg, l’abbinamento avviene automaticamente per gamertag (senza distinzione tra maiuscole e minuscole): i dati del torneo hanno priorità se presenti, mentre il DB locale riempie automaticamente i campi vuoti (personaggio, regione o avatar). OBS Live Dock legge players.json in sola lettura e gli SFX per giocatore sono salvati a parte in Audio e SFX."
           }
         ],
         "modifies": "Modifica state.p1, state.p2, state.round, state.format e gli interruttori di visualizzazione. Le modifiche manuali sono sempre consentite anche quando è collegato un set di torneo."
@@ -807,10 +807,12 @@
           "Apri VS Splash → Studio Stile → «🏅 Palmarès e Cronologia» (disponibile in modalità 1v1).",
           "Attiva o disattiva «🏅 Mostra Palmarès» e/o «📋 Mostra Cronologia match torneo» in modo indipendente.",
           "Clicca «🔄 Sincronizza entrambi i giocatori» per recuperare risultati verificati Start.gg e loghi evento (oppure scegli/collega manualmente il profilo di un giocatore tramite URL Start.gg o Player ID, o aggiungi voci manuali al palmarès).",
-          "Personalizza numero di elementi visibili, ordinamento (Migliori piazzamenti vs Più recenti), colori, font, raggio angoli oppure trascina/riposiziona liberamente entrambi i pannelli lungo X e Y (il pulsante Ripristina riporta alla posizione predefinita pulita)."
+          "Personalizza numero di elementi visibili, ordinamento (Migliori piazzamenti vs Più recenti), colori, font, raggio angoli oppure trascina/riposiziona liberamente entrambi i pannelli lungo X e Y (il pulsante Ripristina riporta alla posizione predefinita pulita).",
+          "Per una schermata dedicata a tutto schermo, passa VS Splash alla modalità «📜 Cronologia» (o apri /vs.html?mode=history direttamente in OBS): colonne P1/P2 speculari con la Scorebar attiva in alto o intestazione VS minimale, 4 stili visivi e sfondo trasparente (0%)."
         ],
         "tips": [
-          "I set incompleti non vengono mai mostrati come risultati W/L conclusi e i loghi degli eventi vengono salvati nella cache locale per zero errori CORS su OBS e nelle esportazioni PNG."
+          "I set incompleti non vengono mai mostrati come risultati W/L conclusi e i loghi degli eventi vengono salvati nella cache locale per zero errori CORS su OBS e nelle esportazioni PNG.",
+          "Usa la barra comprimibile «🎞️ Modalità Presentazione / Carosello» sotto l’anteprima VS per ruotare automaticamente /vs.html su OBS tra 1v1 VS, Cronologia (con attesa fine scorrimento), Matchup 2×2 e Team Battle."
         ]
       },
       {

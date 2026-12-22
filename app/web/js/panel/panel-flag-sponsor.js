@@ -38,6 +38,7 @@
   let teamLimits = { ...DEFAULT_LIMITS };
   let initialized = false;
   let manualHoldPreview = false;
+  let editingFile = null;
 
   const clampInt = (val, min, max, def) => {
     const n = Number(val);
@@ -154,7 +155,7 @@
     return `<span class="fs-health-pill" title="${esc(info.tip)}" data-no-i18n>⚠ ${esc(info.lbl)}</span>`;
   }
 
-  function renderLogosGrid() {
+  function renderLogosGrid(forceRender = false) {
     const countEl = $('fs-logo-count');
     if (countEl) {
       const n = teamLogos.length;
@@ -163,6 +164,7 @@
 
     const host = $('fs-logos-grid');
     if (!host) return;
+    if (editingFile && !forceRender) return;
     if (!P.isHttp) {
       host.innerHTML = `<div class="fs-empty-note">${esc(tr('Start the local server to manage team/sponsor logos in data/branding/.'))}</div>`;
       return;
@@ -179,12 +181,27 @@
     host.innerHTML = teamLogos.map(item => {
       const matchedP1 = p1Cands.has(item.tag);
       const matchedP2 = p2Cands.has(item.tag);
+      const isEditing = editingFile === item.filename;
       const matchBadge = (matchedP1 || matchedP2)
         ? `<span class="fs-match-pill">${matchedP1 && matchedP2 ? 'P1 · P2' : (matchedP1 ? 'P1' : 'P2')}</span>`
         : '';
       const dimText = item.vector
         ? `SVG · ${formatKb(item.size)}`
         : (item.width && item.height ? `${item.width}×${item.height} px · ${formatKb(item.size)}` : formatKb(item.size));
+      if (isEditing) {
+        return `
+        <div class="fs-logo-chip is-editing" data-fs-file="${esc(item.filename)}">
+          <div class="fs-logo-thumb"><img src="${esc(item.url)}" alt="${esc(item.displayTag)}" loading="lazy" /></div>
+          <div class="fs-logo-meta">
+            <div class="fs-logo-edit-row">
+              <input type="text" class="fs-logo-edit-inp" data-fs-edit-inp="${esc(item.filename)}" value="${esc(item.displayTag)}" placeholder="${esc(tr('Tag (e.g. GG, DM)'))}" maxlength="24" />
+              <button type="button" class="fs-logo-save" data-fs-save="${esc(item.filename)}" title="${esc(tr('Save tag'))}">✓</button>
+              <button type="button" class="fs-logo-cancel" data-fs-cancel="${esc(item.filename)}" title="${esc(tr('Cancel'))}">✕</button>
+            </div>
+            <span class="fs-logo-fname" title="${esc(item.filename)}" data-no-i18n>${esc(item.filename)}</span>
+          </div>
+        </div>`;
+      }
       return `
         <div class="fs-logo-chip ${(matchedP1 || matchedP2) ? 'is-matched' : ''}" data-fs-file="${esc(item.filename)}">
           <div class="fs-logo-thumb"><img src="${esc(item.url)}" alt="${esc(item.displayTag)}" loading="lazy" /></div>
@@ -197,9 +214,46 @@
             <span class="fs-logo-dims" data-no-i18n>${esc(dimText)}</span>
             <span class="fs-logo-fname" title="${esc(item.filename)}" data-no-i18n>${esc(item.filename)}</span>
           </div>
-          <button type="button" class="fs-logo-del" data-fs-del="${esc(item.filename)}" title="${esc(tr('Delete logo from data/branding/'))}">🗑</button>
+          <div class="fs-logo-actions">
+            <button type="button" class="fs-logo-edit" data-fs-edit="${esc(item.filename)}" title="${esc(tr('Edit / rename team tag'))}">✏️</button>
+            <button type="button" class="fs-logo-del" data-fs-del="${esc(item.filename)}" title="${esc(tr('Delete logo from data/branding/'))}">🗑</button>
+          </div>
         </div>`;
     }).join('');
+
+    if (editingFile) {
+      const inp = host.querySelector('.fs-logo-edit-inp');
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    }
+  }
+
+  async function saveRenamedLogo(filename, rawTag) {
+    const cleanTag = String(rawTag || '').trim();
+    const cands = window.FGC_FLAG_SPONSOR?.extractSponsorCandidates?.(cleanTag) || [];
+    if (!cands.length) {
+      P.toast(`⚠️ ${tr('Enter a team/sponsor tag with at least 2 alphanumeric characters (e.g. UYU).')}`);
+      return false;
+    }
+    try {
+      const res = await fetch('/api/media/team-logos/rename', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, tag: cleanTag })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Rename failed');
+      editingFile = null;
+      await refreshTeamLogos(true);
+      P.pushPreviewConfig?.();
+      P.toast(`✏️ ${tr('Team logo tag renamed to')} ${data.displayTag || cleanTag.toUpperCase()}`);
+      return true;
+    } catch (err) {
+      P.toast(`⚠️ ${err.message}`);
+      return false;
+    }
   }
 
   async function refreshTeamLogos(force = true) {
@@ -444,8 +498,28 @@
 
     $('btn-rc-flag-sponsor')?.addEventListener('click', openSubmenuFromAnywhere);
 
-    // 2-click safe delete (100% CEF-safe, zero window.confirm!)
+    // Inline rename + 2-click safe delete (100% CEF-safe, zero window.prompt/confirm!)
     $('fs-logos-grid')?.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-fs-edit]');
+      if (editBtn) {
+        editingFile = editBtn.dataset.fsEdit || null;
+        renderLogosGrid(true);
+        return;
+      }
+      const cancelBtn = e.target.closest('[data-fs-cancel]');
+      if (cancelBtn) {
+        editingFile = null;
+        renderLogosGrid(true);
+        return;
+      }
+      const saveBtn = e.target.closest('[data-fs-save]');
+      if (saveBtn) {
+        const fname = saveBtn.dataset.fsSave;
+        const inp = saveBtn.closest('.fs-logo-edit-row')?.querySelector('.fs-logo-edit-inp');
+        await saveRenamedLogo(fname, inp?.value || '');
+        return;
+      }
+
       const delBtn = e.target.closest('[data-fs-del]');
       if (!delBtn) return;
       if (delBtn.dataset.armed !== '1') {
@@ -470,11 +544,25 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Delete failed');
+        if (editingFile === fname) editingFile = null;
         await refreshTeamLogos(true);
         P.pushPreviewConfig?.();
         P.toast(`🗑 ${tr('Logo deleted')}: ${fname}`);
       } catch (err) {
         P.toast(`⚠️ ${err.message}`);
+      }
+    });
+
+    $('fs-logos-grid')?.addEventListener('keydown', async (e) => {
+      const inp = e.target.closest?.('.fs-logo-edit-inp');
+      if (!inp) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        await saveRenamedLogo(inp.dataset.fsEditInp, inp.value);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        editingFile = null;
+        renderLogosGrid(true);
       }
     });
 

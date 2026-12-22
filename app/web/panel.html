@@ -38,7 +38,7 @@
         <span id="conn-text">Connecting...</span>
         <span class="status-info-ic" aria-hidden="true">ⓘ</span>
       </button>
-      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.4.1</button>
+      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.4.5</button>
       <div class="lang-switch" id="seg-lang" role="group" aria-label="Language" title="Switch interface language">
         <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
         <select id="sel-lang" class="lang-select" data-lang-select data-no-i18n aria-label="Language">
@@ -71,6 +71,9 @@
     <!-- Contextual actions for VS Splash workspace -->
     <div class="hdr-ws-group hidden" id="hdr-group-vs">
       <div class="pv-tray">
+        <button type="button" id="btn-toggle-vs-designs" class="active-chip" title="Show or hide the VS Splash Designs sidebar">🎨 Designs</button>
+        <button type="button" id="vs-active-design-chip" class="hdr-design-chip" data-no-i18n title="Show or hide the VS Splash Designs sidebar"></button>
+        <span class="pv-tray-sep" aria-hidden="true"></span>
         <button type="button" id="btn-copy-vs" title="Copy VS Splash Browser Source URL for OBS">📋 Copy URL</button>
         <button type="button" id="btn-open-vs" title="Open vs.html in a new tab">↗ Open</button>
       </div>
@@ -80,6 +83,9 @@
     <!-- Contextual actions for Brackets & Pools workspace -->
     <div class="hdr-ws-group hidden" id="hdr-group-brackets">
       <div class="pv-tray">
+        <button type="button" id="btn-toggle-bk-designs" class="active-chip" title="Show or hide the Brackets Designs sidebar">🎨 Designs</button>
+        <button type="button" id="bk-active-design-chip" class="hdr-design-chip" data-no-i18n title="Show or hide the Brackets Designs sidebar"></button>
+        <span class="pv-tray-sep" aria-hidden="true"></span>
         <button type="button" id="btn-copy-brackets" title="Copy Brackets &amp; Pools Browser Source URL for OBS">📋 Copy URL</button>
         <button type="button" id="btn-open-brackets" title="Open brackets.html in a new tab">↗ Open</button>
       </div>
@@ -89,6 +95,9 @@
     <!-- Contextual actions for Tournament Results workspace -->
     <div class="hdr-ws-group hidden" id="hdr-group-results">
       <div class="pv-tray">
+        <button type="button" id="btn-toggle-res-designs" class="active-chip" title="Show or hide the Results Designs sidebar">🎨 Designs</button>
+        <button type="button" id="res-active-design-chip" class="hdr-design-chip" data-no-i18n title="Show or hide the Results Designs sidebar"></button>
+        <span class="pv-tray-sep" aria-hidden="true"></span>
         <button type="button" id="btn-copy-results" title="Copy Tournament Results Browser Source URL for OBS">📋 Copy URL</button>
         <button type="button" id="btn-open-results" title="Open results.html in a new tab">↗ Open</button>
       </div>
@@ -308,6 +317,36 @@
   <!-- TEAM BATTLE MODE WORKSPACE FOR SCOREBARS (Shared Layer 1 Store — Real-Time Live OBS Sync) -->
   <section id="tb-sb-workspace" aria-label="Team Battle Scorebar Workspace">
     <div id="tb-sb-mount"></div>
+  </section>
+
+  <!-- COMPACT ALWAYS-VISIBLE CHARACTER PACK BAR (Single Source of Truth: Linked to Design ↔ Pinned Manually) -->
+  <section class="card sb-pack-strip sb-pack-link-strip" id="sb-quick-pack-bar">
+    <div class="sb-pl-row">
+      <div class="sb-pl-field is-game">
+        <label for="sb-quick-game">🎮 Active Game / Pack <button type="button" id="btn-sb-quick-allgames" class="mini-tool-btn" style="margin-left:4px;padding:1px 6px;font-size:9.5px;" title="Refresh full community catalog from GitHub">🔄 189+ Games</button></label>
+        <select id="sb-quick-game"></select>
+      </div>
+      <div class="sb-pl-field is-pack" id="sb-quick-pack-wrap">
+        <label for="sb-quick-pack">🎨 Render Art Type / Pack</label>
+        <select id="sb-quick-pack"></select>
+      </div>
+      <div class="sb-pl-field is-custom" id="sb-quick-custompack-badge" style="display:none;">
+        <span class="vs-pc-cp-note">✨ Using Local Custom Pack</span>
+      </div>
+      <div class="sb-pl-actions">
+        <button type="button" id="btn-sb-pack-link-state" class="sb-pl-state-pill is-linked" title="Auto-syncs character pack when you choose a game design. Click to pin manually.">🔗 Linked to design</button>
+        <button type="button" id="btn-sb-quick-dl" class="mini-tool-btn sb-pl-dl-btn" style="display:none;" title="Download character renders for offline use">⬇ Download</button>
+        <button type="button" id="btn-sb-open-packs" class="mini-tool-btn" style="height:30px;" title="Open full Packs &amp; Custom Pack Manager">📦 Packs</button>
+      </div>
+    </div>
+    <div class="sb-pl-suggest" id="sb-pack-suggest-bar" style="display:none;" role="status">
+      <span class="sb-pl-suggest-txt">💡 <span>Switch character pack to</span> <b id="sb-pack-suggest-game"></b><span>?</span></span>
+      <div class="sb-pl-suggest-btns">
+        <button type="button" id="btn-sb-pack-suggest-switch" class="mini-tool-btn primary">Switch</button>
+        <button type="button" id="btn-sb-pack-suggest-relink" class="mini-tool-btn">🔗 Link again</button>
+        <button type="button" id="btn-sb-pack-suggest-dismiss" class="mini-tool-btn" title="Dismiss">✕</button>
+      </div>
+    </div>
   </section>
 
   <!-- 3-COLUMN MATCH COCKPIT -->
@@ -678,26 +717,6 @@
     </div>
   </section>
 
-  <!-- QUICK CHARACTER GAME / PACK BAR (1-click sync for Scorebars P1/P2 + VS Splash) -->
-  <section class="card sb-pack-strip" id="sb-quick-pack-bar" style="padding:8px 12px;">
-    <div class="vs-pc-render-row" style="align-items:flex-end;">
-      <div class="vs-pc-mini-field" style="flex:1.35;min-width:175px;">
-        <label for="sb-quick-game">🎮 Active Game / Pack <button type="button" id="btn-sb-quick-allgames" class="mini-tool-btn" style="margin-left:4px;padding:1px 6px;font-size:9.5px;" title="Refresh full community catalog from GitHub">🔄 189+ Games</button></label>
-        <select id="sb-quick-game"></select>
-      </div>
-      <div class="vs-pc-mini-field" id="sb-quick-pack-wrap" style="flex:1.1;min-width:155px;">
-        <label for="sb-quick-pack">🎨 Render Art Type / Pack</label>
-        <select id="sb-quick-pack"></select>
-      </div>
-      <div class="vs-pc-mini-field" id="sb-quick-custompack-badge" style="display:none;flex:1.1;min-width:155px;align-self:end;">
-        <span class="vs-pc-cp-note">✨ Using Local Custom Pack</span>
-      </div>
-      <div style="display:flex;align-items:flex-end;gap:5px;">
-        <button type="button" id="btn-sb-open-packs" class="mini-tool-btn" style="height:31px;" title="Open full Packs &amp; Custom Pack Manager">📦 Packs &amp; Downloads</button>
-      </div>
-    </div>
-  </section>
-
   <!-- EXTRA CONTROLS TABS (Scorebar-specific controls) -->
   <section class="card">
     <div class="tab-nav" id="bottom-tabs">
@@ -1037,7 +1056,7 @@
               </div>
             </div>
           </div>
-          <div class="sliders-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="sliders-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:8px;">
             <div class="slider-box">
               <div class="slider-head"><span>Global Scale</span><b id="val-scale">100%</b></div>
               <input type="range" id="rng-scale" min="70" max="120" step="1" value="100" />
@@ -1047,20 +1066,79 @@
               <input type="range" id="rng-offsetY" min="-30" max="160" step="1" value="0" />
             </div>
             <div class="slider-box">
-              <div class="slider-head"><span>Wing Spread (Width)</span><b id="val-wingSpread">0 px</b></div>
-              <input type="range" id="rng-wingSpread" min="-300" max="220" step="2" value="0" />
-            </div>
-            <div class="slider-box">
-              <div class="slider-head"><span>Scorebar Height (0 = Auto)</span><b id="val-barHeight">Auto</b></div>
-              <input type="range" id="rng-barHeight" min="0" max="64" step="2" value="0" />
-            </div>
-            <div class="slider-box">
               <div class="slider-head"><span>Blade Slant Angle</span><b id="val-bladeSlant">22 px</b></div>
               <input type="range" id="rng-bladeSlant" min="0" max="36" step="2" value="22" />
             </div>
             <div class="slider-box">
               <div class="slider-head"><span>Overlay Opacity</span><b id="val-opacity">100%</b></div>
               <input type="range" id="rng-opacity" min="40" max="100" step="2" value="100" />
+            </div>
+          </div>
+
+          <!-- UNIFIED WING & BAR GEOMETRY (Horizontal Width + Center Gap + Vertical Thickness + Wing Offset Y) -->
+          <div class="sb-geom-box" id="sb-wing-geometry-box">
+            <div class="sb-geom-head">
+              <div>
+                <strong>📐 Wing &amp; Bar Geometry</strong>
+                <span class="sb-geom-sub">Adjust width, center spacing &amp; vertical thickness without distorting text, flags or score discs.</span>
+              </div>
+              <button type="button" id="btn-sb-geom-reset" class="mini-tool-btn">↺ Reset Geometry</button>
+            </div>
+            <div class="sliders-grid sb-geom-grid">
+              <div class="slider-box">
+                <div class="slider-head">
+                  <span>Wing Spread (Width)</span>
+                  <div class="sb-geom-num-wrap">
+                    <input type="number" id="num-wingSpread" class="sb-geom-num" min="-300" max="220" step="2" value="0" aria-label="Wing Spread px" />
+                    <span class="sb-geom-unit">px</span>
+                    <button type="button" id="rst-wingSpread" class="sb-geom-rst" title="Reset Wing Spread">↺</button>
+                  </div>
+                </div>
+                <input type="range" id="rng-wingSpread" min="-300" max="220" step="2" value="0" />
+              </div>
+              <div class="slider-box">
+                <div class="slider-head">
+                  <span>Center Gap</span>
+                  <div class="sb-geom-num-wrap">
+                    <input type="number" id="num-centerGap" class="sb-geom-num" min="-160" max="160" step="2" value="0" aria-label="Center Gap px" />
+                    <span class="sb-geom-unit">px</span>
+                    <button type="button" id="rst-centerGap" class="sb-geom-rst" title="Reset Center Gap">↺</button>
+                  </div>
+                </div>
+                <input type="range" id="rng-centerGap" min="-160" max="160" step="2" value="0" />
+              </div>
+              <div class="slider-box">
+                <div class="slider-head">
+                  <span>Vertical Thickness</span>
+                  <div class="sb-geom-num-wrap">
+                    <input type="number" id="num-barHeightDelta" class="sb-geom-num" min="-20" max="48" step="1" value="0" aria-label="Vertical Thickness px" />
+                    <span class="sb-geom-unit">px</span>
+                    <button type="button" id="rst-barHeightDelta" class="sb-geom-rst" title="Reset Vertical Thickness">↺</button>
+                  </div>
+                </div>
+                <input type="range" id="rng-barHeightDelta" min="-20" max="48" step="1" value="0" />
+              </div>
+              <div class="slider-box">
+                <div class="slider-head">
+                  <span>Wing Vertical Offset (Y)</span>
+                  <div class="sb-geom-num-wrap">
+                    <input type="number" id="num-wingOffsetY" class="sb-geom-num" min="-40" max="60" step="1" value="0" aria-label="Wing Vertical Offset px" />
+                    <span class="sb-geom-unit">px</span>
+                    <button type="button" id="rst-wingOffsetY" class="sb-geom-rst" title="Reset Wing Vertical Offset">↺</button>
+                  </div>
+                </div>
+                <input type="range" id="rng-wingOffsetY" min="-40" max="60" step="1" value="0" />
+              </div>
+            </div>
+            <div class="sb-geom-toggles">
+              <label class="toggle-chip" title="When ON, text, flags and circular score discs scale proportionally with thickness (zero distortion). When OFF, only the bar frame grows or slims.">
+                <input type="checkbox" id="chk-barScaleContent" />
+                <span>Scale content with thickness</span>
+              </label>
+              <label class="toggle-chip" title="Also adjust the Center Round plate height smoothly alongside bar thickness (unless Center Height is manually set).">
+                <input type="checkbox" id="chk-linkCenterHeight" />
+                <span>Link center height</span>
+              </label>
             </div>
           </div>
         </div>
@@ -1510,7 +1588,7 @@
 
             <div class="fs-help-box">
               <strong>💡 How tag → logo matching works:</strong>
-              <span>Matches each player's Sponsor / Tag (e.g. UYU, [UYU], UYU |, Red Bull | UYU) against local logos inside data/branding/ (e.g. uyu.png or team_uyu.png · PNG/WebP/SVG/JPG). Missing or broken logos fall back silently to the normal flag. Static PNG exports always lock cleanly to the flag.</span>
+              <span>Matches each player's Sponsor / Tag (e.g. GG, [DM], UYU |, Red Bull | UYU) against local logos inside data/branding/ (PNG/WebP/SVG/JPG). Tip: it's recommended to name your file with the tag before uploading (e.g. GG.png or DM.png), or enter/edit the tag anytime using ✏️ on any uploaded logo. Missing or broken logos fall back silently to the normal flag.</span>
             </div>
 
             <div class="fs-specs-bar" id="fs-specs-bar">
@@ -2366,6 +2444,7 @@
               <button type="button" data-val="1v1" class="active-chip">⚔️ 1v1 VS</button>
               <button type="button" data-val="matchup-2x2">🧩 Matchups 2×2</button>
               <button type="button" data-val="team-battle">🛡️ Team Battle</button>
+              <button type="button" data-val="history">📜 History</button>
             </div>
             <div class="seg-bar" id="seg-vs-tb-submode" style="display:none;" title="Switch VS Splash Team Battle sub-view (Overview rosters vs Active Match)">
               <button type="button" data-tb-sub="overview" class="active-chip">📋 Overview</button>
@@ -2446,6 +2525,66 @@
         </div>
       </section>
 
+      <!-- VS SPLASH PRESENTATION MODE / PROGRAMMABLE CAROUSEL (Compact Collapsible — Works in Simple & Full Mode) -->
+      <section class="card bk-carousel-card" id="vs-carousel-card">
+        <div class="bk-car-bar">
+          <div class="bk-car-bar-left">
+            <button type="button" class="bk-car-expand-btn" id="btn-vs-car-expand" aria-expanded="false" title="Expand or collapse VS Splash Presentation Mode playlist editor">
+              <span id="vs-car-caret" data-no-i18n>▸</span>
+              <span>🎞️ Presentation Mode / Carousel</span>
+            </button>
+            <span class="bk-car-pill is-off" id="vs-car-status-pill">OFF</span>
+            <span class="bk-car-now-view" id="vs-car-now-view" style="display:none;"></span>
+            <span class="bk-car-now-pool" id="vs-car-now-count" data-no-i18n style="display:none;"></span>
+          </div>
+          <div class="bk-car-bar-right">
+            <label class="toggle-item bk-car-enable-lbl" title="Enable automatic VS slide rotation in vs.html (runs autonomously in OBS)">
+              <input type="checkbox" id="chk-vs-car-enabled" />
+              <span>Enable</span>
+            </label>
+            <div class="bk-car-transport" role="group" aria-label="VS Carousel Live Playback Controls">
+              <button type="button" id="btn-vs-car-prev" title="Previous VS slide in live OBS" disabled>⏮ Prev</button>
+              <button type="button" id="btn-vs-car-toggle" title="Play or pause VS rotation in live OBS">▶ Play</button>
+              <button type="button" id="btn-vs-car-next" title="Next VS slide in live OBS" disabled>⏭ Next</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bk-car-body" id="vs-carousel-body" style="display:none;">
+          <div class="bk-car-toolbar">
+            <div class="bk-car-presets-wrap">
+              <span class="bk-car-sec-lbl">Quick Presets</span>
+              <div class="seg-bar bk-mini-seg" id="vs-car-presets">
+                <button type="button" data-vs-car-preset="prematch" title="1v1 VS → History">⚔️ Pre-Match</button>
+                <button type="button" data-vs-car-preset="broadcast" title="1v1 VS → History → Matchups 2×2">📺 Full Showcase</button>
+                <button type="button" data-vs-car-preset="teambattle" title="Team Battle Overview → Active Match → History">🛡️ Team Battle</button>
+              </div>
+            </div>
+            <div class="bk-car-tr-wrap">
+              <span class="bk-car-sec-lbl">Transition</span>
+              <select id="vs-car-transition" class="bk-ctx-sel" aria-label="Slide Transition">
+                <option value="fade">Fade</option>
+                <option value="none">None</option>
+              </select>
+              <select id="vs-car-transition-ms" class="bk-ctx-sel" aria-label="Transition Duration" data-no-i18n>
+                <option value="300">300 ms</option>
+                <option value="380" selected>380 ms</option>
+                <option value="450">450 ms</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bk-car-sync-hint" id="vs-car-sync-hint">⚡ Live Mode: playlist changes update OBS vs.html immediately (pinned ?mode=... URLs stay locked unless ?carousel=1)</div>
+
+          <div class="bk-car-slides-list" id="vs-car-slides-list"></div>
+
+          <div class="bk-car-footer">
+            <button type="button" id="btn-vs-car-add" class="primary" style="padding:4px 10px;font-size:11px;">+ Add Slide</button>
+            <span class="bk-car-foot-note">Runs autonomously in OBS vs.html even if Panel is closed · Supports wait-for-scroll on History</span>
+          </div>
+        </div>
+      </section>
+
       <!-- LAYER 1 VISUAL SYNCED MATCH PICKER FOR VS SPLASH (Explicit Apply — Start.gg, Challonge & Demo!) -->
       <section class="sync-apply-strip mp-strip" id="vs-sync-match-bar" aria-label="Synced Tournament Match Selector for VS Splash">
         <div class="mp-bar-row">
@@ -2517,6 +2656,7 @@
             <button type="button" class="active-chip" data-vspane="backdrop" data-vscope="both">🖼️ Backdrop</button>
             <button type="button" data-vspane="matchups" data-vscope="2x2">🧩 2×2 Board</button>
             <button type="button" data-vspane="teambattle" data-vscope="tb">🛡️ Team Battle</button>
+            <button type="button" data-vspane="history" data-vscope="history">📜 History View</button>
             <button type="button" data-vspane="frame" data-vscope="both">✨ Frame</button>
             <button type="button" data-vspane="divider" data-vscope="1v1">⚡ Divider &amp; VS</button>
             <button type="button" data-vspane="plates" data-vscope="1v1">🏷️ Plates &amp; Flags</button>
@@ -2532,6 +2672,11 @@
         <!-- INSPECTOR TAB TB: SHARED TEAM BATTLE MANAGER & STYLE STUDIO -->
         <div class="vs-insp-pane" id="vspane-teambattle">
           <div id="tb-vs-mount"></div>
+        </div>
+
+        <!-- INSPECTOR TAB HISTORY: DEDICATED HISTORY & CAREER RESULTS VIEW (?mode=history) -->
+        <div class="vs-insp-pane" id="vspane-history">
+          <div id="vs-history-mount"></div>
         </div>
 
         <!-- INSPECTOR TAB 0: MATCHUPS 2x2 BOARD, DYNAMIC VS COLORS & 8-CHARACTER FRAMING -->
@@ -3694,11 +3839,14 @@
                     <button type="button" data-val="hidden">Hidden</button>
                   </div>
                 </div>
-                <label class="toggle-item" style="margin-top:14px;"><input type="checkbox" id="chk-vs-eyebrow" checked /> Show Eyebrow</label>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:14px;">
+                  <label class="toggle-item"><input type="checkbox" id="chk-vs-eyebrow" checked /> Show Eyebrow</label>
+                  <label class="toggle-item"><input type="checkbox" id="chk-vs-subtitle" checked /> Show Event Footer</label>
+                </div>
               </div>
               <div class="row" style="margin-bottom:8px;">
                 <div><label for="vs-eyebrow">Top Eyebrow Label</label><input type="text" id="vs-eyebrow" placeholder="UP NEXT" maxlength="24" /></div>
-                <div><label for="vs-subtitle">Event Footer Text</label><input type="text" id="vs-subtitle" placeholder="Tournament / Channel" maxlength="40" /></div>
+                <div><label for="vs-subtitle">Event Footer Text</label><input type="text" id="vs-subtitle" placeholder="Empty = hidden (e.g. Tournament / Channel)" maxlength="40" /></div>
               </div>
               <div class="row">
                 <div>
@@ -4131,7 +4279,10 @@
     <aside class="card vs-designs-sidebar">
       <div class="designs-head">
         <h2>⚔️ VS Splash Designs <span class="designs-count-pill" id="vs-design-count">48</span></h2>
-        <button type="button" id="btn-vs-quick-save" class="sidebar-save-btn" title="Save current VS Splash (1v1 or Matchups 2×2) to ★ My Presets">💾 Save</button>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button type="button" id="btn-vs-quick-save" class="sidebar-save-btn" title="Save current VS Splash (1v1 or Matchups 2×2) to ★ My Presets">💾 Save</button>
+          <button type="button" id="btn-close-vs-designs" style="padding:3px 7px;font-size:11px;" title="Hide designs sidebar">✕</button>
+        </div>
       </div>
       <div class="designs-tools">
         <input type="text" id="vs-design-search" placeholder="🔍 Search 48 VS designs (Guilty Gear, UNI, Coliseum, EVO, Tekken, Anime...)" style="padding:5px 9px;font-size:12px;" />
@@ -4939,7 +5090,10 @@
     <aside class="card vs-designs-sidebar">
       <div class="designs-head">
         <h2>🌿 Brackets Designs <span class="designs-count-pill" id="bk-design-count">12</span></h2>
-        <button type="button" id="btn-bk-quick-save" class="sidebar-save-btn" title="Save current Brackets &amp; Pools style to ★ My Presets">💾 Save</button>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button type="button" id="btn-bk-quick-save" class="sidebar-save-btn" title="Save current Brackets &amp; Pools style to ★ My Presets">💾 Save</button>
+          <button type="button" id="btn-close-bk-designs" style="padding:3px 7px;font-size:11px;" title="Hide designs sidebar">✕</button>
+        </div>
       </div>
       <div class="designs-tools">
         <input type="text" id="bk-design-search" placeholder="🔍 Search 12 designs (CPT, EVO, TWT, EWC, Glass, SF6, CRT...)" style="padding:5px 9px;font-size:12px;" />
@@ -5974,7 +6128,10 @@
     <aside class="card vs-designs-sidebar">
       <div class="designs-head">
         <h2>🏅 Results Designs <span class="designs-count-pill" id="res-design-count">38</span></h2>
-        <button type="button" id="btn-res-quick-save" class="sidebar-save-btn" title="Save current Results style &amp; layout to ★ My Presets">💾 Save</button>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button type="button" id="btn-res-quick-save" class="sidebar-save-btn" title="Save current Results style &amp; layout to ★ My Presets">💾 Save</button>
+          <button type="button" id="btn-close-res-designs" style="padding:3px 7px;font-size:11px;" title="Hide designs sidebar">✕</button>
+        </div>
       </div>
       <div class="designs-tools">
         <input type="text" id="res-design-search" placeholder="🔍 Search 38 designs (Winner 1P, EVO, SF6, TWT, Editorial, 4:5, 1:1, 9:16...)" style="padding:5px 9px;font-size:12px;" />
@@ -6278,7 +6435,7 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-card">
           <small>Installed Version</small>
-          <strong id="upd-cur-ver">v3.4.1</strong>
+          <strong id="upd-cur-ver">v3.4.5</strong>
         </div>
         <div class="upd-ver-card">
           <small>Latest on GitHub</small>
@@ -6293,7 +6450,7 @@
       <div id="upd-notes-wrap" style="display:none;">
         <div class="wn-head">
           <span class="wn-title" id="wn-title-lbl">✨ What's New</span>
-          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.4.1</span>
+          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.4.5</span>
         </div>
         <div class="upd-notes-box" id="upd-notes-box"></div>
         <div class="wn-footer" id="wn-footer" style="margin-top:6px;padding-top:0;border-top:none;">
@@ -6854,6 +7011,7 @@
 
 <script src="js/core/flags.js"></script>
 <script src="js/designs/vs-designs.js"></script>
+<script src="js/designs/vs-history-designs.js"></script>
 <script src="js/designs/sf6-themes.js"></script>
 <script src="js/designs/game-presets.js"></script>
 <script src="js/designs/results-designs.js"></script>
@@ -6875,6 +7033,7 @@
 <script src="js/panel/locales/it.js"></script>
 <script src="js/panel/locales/pt.js"></script>
 <script src="js/panel/panel-app.js"></script>
+<script src="js/panel/panel-designs-toggle.js"></script>
 <script src="js/panel/panel-perf.js"></script>
 <script src="js/panel/panel-team-battle.js"></script>
 <script src="js/panel/panel-presets.js"></script>
@@ -6882,8 +7041,12 @@
 <script src="js/panel/panel-dock-cfg.js"></script>
 <script src="js/panel/panel-brackets-carousel.js"></script>
 <script src="js/panel/panel-game-sync.js"></script>
+<script src="js/panel/panel-pack-link.js"></script>
+<script src="js/panel/panel-scorebar-geometry.js"></script>
 <script src="js/panel/panel-flag-sponsor.js"></script>
 <script src="js/panel/panel-vs-stats.js"></script>
+<script src="js/panel/panel-vs-history.js"></script>
+<script src="js/panel/panel-vs-carousel.js"></script>
 <script src="js/panel/panel-whats-new.js"></script>
 <script src="js/panel/panel-ux-assist.js"></script>
 <script src="js/panel/panel-audio.js"></script>

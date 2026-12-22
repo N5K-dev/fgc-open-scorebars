@@ -483,7 +483,7 @@
         "controls": [
           {
             "name": "Globale HUD-Geometrie",
-            "desc": "Layout, Form, äußere Klinge, Punkteposition, Rahmenstil, ISO-Ländercode, Skalierung, Y-Versatz, Flügelabstand, Balkenhöhe, Klingenschräge und globale Deckkraft."
+            "desc": "Layout, Form, Außenkante, Punkteposition, Rahmen, ISO-Code, Skalierung, Y-Versatz, Flügelbreite, Mittelabstand (Flügel näher/weiter vom Zentrum), vertikale Höhe (echte Höhe ohne Verzerrung von Text/Flaggen/Kreisen + optionale proportionale Skalierung & gekoppelte Mittelhöhe), vertikaler Flügelversatz (Y), Schräge und Deckkraft."
           },
           {
             "name": "Mittelplatten-Studio",
@@ -646,7 +646,7 @@
           },
           {
             "name": "Tab Spieler (gespeicherte DB)",
-            "desc": "Listet jeden per 💾 gespeicherten oder gesammelt aus Turnieren importierten Spieler auf. Klicke in einer Zeile auf P1 oder P2, um Name, Sponsor, Flaggen und Charakter automatisch einzufüllen."
+            "desc": "Listet alle per 💾 gespeicherten oder aus Turnieren importierten Spieler (data/players.json, bis zu 400). Klicke P1/P2 zum manuellen Ausfüllen. Beim Laden eines Matches aus Start.gg, Challonge oder Parry.gg erfolgt automatisch ein Abgleich per Gamertag (Groß-/Kleinschreibung egal): Turnierdaten haben Vorrang, während deine lokale DB leere Felder (Charakter, Region, Avatar) automatisch auffüllt. Das OBS Live Dock liest players.json nur lesend, und Spieler-SFX liegen separat unter Audio & SFX."
           }
         ],
         "modifies": "Ändert state.p1, state.p2, state.round, state.format und Anzeige-Schalter. Manuelle Änderungen sind jederzeit möglich, auch wenn ein Turnier-Set verknüpft ist."
@@ -807,10 +807,12 @@
           "Öffne VS Splash → Style Studio → „🏅 Karriere & Verlauf“ (verfügbar im 1v1-Modus).",
           "Schalte „🏅 Karriere-Ergebnisse anzeigen“ und/oder „📋 Turnier-Match-Verlauf anzeigen“ unabhängig voneinander ein.",
           "Klicke auf „🔄 Beide Spieler synchronisieren“, um verifizierte Start.gg-Ergebnisse und Event-Logos abzurufen (oder wähle bzw. verknüpfe ein Spielerprofil manuell per Start.gg-URL oder Player-ID – oder trage Karriere-Einträge manuell ein).",
-          "Passe Anzahl sichtbarer Einträge, Sortierung (Beste Platzierungen vs. Neueste), Farben, Schriftart und Eckenradius an oder ziehe bzw. verschiebe beide Panels frei entlang von X und Y (der Reset-Button stellt die saubere Standardposition wieder her)."
+          "Passe Anzahl sichtbarer Einträge, Sortierung (Beste Platzierungen vs. Neueste), Farben, Schriftart und Eckenradius an oder ziehe bzw. verschiebe beide Panels frei entlang von X und Y (der Reset-Button stellt die saubere Standardposition wieder her).",
+          "Für eine eigene Vollbild-Vergleichsansicht wechsle in VS Splash zu „📜 Verlauf“ (oder öffne /vs.html?mode=history direkt in OBS): gespiegelte P1/P2-Spalten mit aktiver Scorebar oben oder minimalem VS-Header, 4 Stilen und optional 0 % transparentem Hintergrund."
         ],
         "tips": [
-          "Unvollständige Sets werden niemals als abgeschlossene W/L-Ergebnisse angezeigt, und Event-Logos werden lokal zwischengespeichert – für null CORS-Fehler in OBS und bei PNG-Exporten."
+          "Unvollständige Sets werden niemals als abgeschlossene W/L-Ergebnisse angezeigt, und Event-Logos werden lokal zwischengespeichert – für null CORS-Fehler in OBS und bei PNG-Exporten.",
+          "Nutze die einklappbare Leiste „🎞️ Präsentationsmodus / Karussell“ direkt unter der VS-Vorschau, um /vs.html in OBS automatisch zwischen 1v1 VS, Verlauf (mit Scroll-Ende-Warten), Matchups 2×2 und Team Battle rotieren zu lassen."
         ]
       },
       {

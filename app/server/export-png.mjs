@@ -287,6 +287,28 @@ async function runCapture({ url, width, height, transparent, stageSelector }) {
           im.src = u;
         })));
       }
+      // Also await any visible same-origin embedded iframe (e.g. Scorebar header inside VS History mode)
+      const subFrames = Array.from(document.querySelectorAll('iframe')).filter(fr => {
+        const cs = getComputedStyle(fr);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && fr.getAttribute('src') && fr.getAttribute('src') !== 'about:blank';
+      });
+      if (subFrames.length > 0) {
+        const frDeadline = Date.now() + 4500;
+        while (Date.now() < frDeadline) {
+          const allReady = subFrames.every(fr => {
+            try {
+              const d = fr.contentDocument;
+              if (!d || d.readyState !== 'complete') return false;
+              const subSt = d.getElementById('stage');
+              if (subSt && subSt.classList.contains('is-booting')) return false;
+              const subImgs = Array.from(d.querySelectorAll('img')).filter(im => im.getAttribute('src') && getComputedStyle(im).display !== 'none');
+              return subImgs.every(im => im.complete);
+            } catch { return true; }
+          });
+          if (allReady) break;
+          await sleep(80);
+        }
+      }
       // Lock deterministic Flag/Sponsor alternation state for crisp static PNG export (no mid-crossfade blur)
       document.documentElement.classList.add('fgc-export-mode');
       document.documentElement.dataset.fgcFlagPhase = 'flag';

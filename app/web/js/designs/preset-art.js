@@ -458,6 +458,153 @@
     }),
 
     /* =========================================================================
+       AVATAR #6: SPIRIT MEDALLION HUD (New Patch HUD — ∞ Medallion Clearance!)
+       Brushed bronze-gold filigree framing aligned cleanly above both 1000/1000
+       bars while arching delicately over the central ∞ Spirit Medallion peak.
+       ========================================================================= */
+    'avatar-spirit-medallion': () => ({
+      stageSvg: `
+        <svg viewBox="0 0 1920 140" width="1920" height="140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="avsm-bronze" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="50%" stop-color="#d4a84b"/>
+              <stop offset="100%" stop-color="#7c5a1a"/>
+            </linearGradient>
+          </defs>
+          <!-- Sweeping antique bronze arch shoulders docking behind .sb-center at y=10..17, leaving ∞ medallion below y=26 completely clear -->
+          <path d="M 800 17 Q 832 8 874 11 L 1046 11 Q 1088 8 1120 17" fill="none" stroke="#0b0907" stroke-width="4.8" stroke-linecap="round"/>
+          <path d="M 800 17 Q 832 8 874 11 L 1046 11 Q 1088 8 1120 17" fill="none" stroke="url(#avsm-bronze)" stroke-width="2.1" stroke-linecap="round"/>
+          <polygon points="800,17 805,13 810,17 805,21" fill="url(#avsm-bronze)" stroke="#0b0907" stroke-width="1.1"/>
+          <polygon points="1120,17 1115,13 1110,17 1115,21" fill="url(#avsm-bronze)" stroke="#0b0907" stroke-width="1.1"/>
+        </svg>`,
+      p1Svg: `
+        <svg viewBox="0 0 564 38" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 16 2 L 558 2 L 562 6 L 562 36 L 4 36 L 2 32 L 2 14 Z" fill="none" stroke="#d4a84b" stroke-width="1.4" stroke-opacity="0.72"/>
+          <path d="M 18 5 L 34 5 L 26 11" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.88"/>
+          <line x1="6" y1="35" x2="510" y2="35" stroke="#7dd3fc" stroke-width="1.2" stroke-opacity="0.82"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 564 38" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 548 2 L 6 2 L 2 6 L 2 36 L 560 36 L 562 32 L 562 14 Z" fill="none" stroke="#d4a84b" stroke-width="1.4" stroke-opacity="0.72"/>
+          <path d="M 546 5 L 530 5 L 538 11" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-opacity="0.88"/>
+          <line x1="54" y1="35" x2="558" y2="35" stroke="#fde047" stroke-width="1.2" stroke-opacity="0.82"/>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
+       AVATAR #7: ORDER OF THE WHITE LOTUS (Pai Sho Sanctum — Celadon & Crimson)
+       ========================================================================= */
+    'avatar-white-lotus': () => ({
+      stageSvg: `
+        <svg viewBox="0 0 1920 140" width="1920" height="140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="avwl-l" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#5eead4"/>
+              <stop offset="100%" stop-color="#e5d3a3"/>
+            </linearGradient>
+            <linearGradient id="avwl-r" x1="1" y1="0" x2="0" y2="0">
+              <stop offset="0%" stop-color="#f43f5e"/>
+              <stop offset="100%" stop-color="#e5d3a3"/>
+            </linearGradient>
+          </defs>
+          <!-- Ceremonial White Lotus petal-filigree shoulders arching cleanly behind .sb-center (y=6..18, 100% clear of ∞ medallion) -->
+          <path d="M 796 16 Q 828 6 870 11 L 960 11" fill="none" stroke="#080c0d" stroke-width="4.4" stroke-linecap="round"/>
+          <path d="M 796 16 Q 828 6 870 11 L 960 11" fill="none" stroke="url(#avwl-l)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M 1124 16 Q 1092 6 1050 11 L 960 11" fill="none" stroke="#080c0d" stroke-width="4.4" stroke-linecap="round"/>
+          <path d="M 1124 16 Q 1092 6 1050 11 L 960 11" fill="none" stroke="url(#avwl-r)" stroke-width="2" stroke-linecap="round"/>
+          <!-- Stylized Lotus buds at outer shoulders -->
+          <path d="M 804 14 Q 812 5 820 11 Q 812 13 804 14 Z" fill="#fef9e7" stroke="#5eead4" stroke-width="0.9"/>
+          <path d="M 1116 14 Q 1108 5 1100 11 Q 1108 13 1116 14 Z" fill="#fef9e7" stroke="#fda4af" stroke-width="0.9"/>
+        </svg>`,
+      p1Svg: `
+        <svg viewBox="0 0 564 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 12 2 L 556 2 L 562 8 L 562 32 L 556 38 L 12 38 L 2 28 L 2 12 Z" fill="none" stroke="#e5d3a3" stroke-width="1.3" stroke-opacity="0.78"/>
+          <path d="M 6 12 L 14 5 L 30 5" fill="none" stroke="#5eead4" stroke-width="1.5" stroke-opacity="0.92"/>
+          <path d="M 6 28 L 14 35 L 30 35" fill="none" stroke="#5eead4" stroke-width="1.5" stroke-opacity="0.92"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 564 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 552 2 L 8 2 L 2 8 L 2 32 L 8 38 L 552 38 L 562 28 L 562 12 Z" fill="none" stroke="#e5d3a3" stroke-width="1.3" stroke-opacity="0.78"/>
+          <path d="M 558 12 L 550 5 L 534 5" fill="none" stroke="#fda4af" stroke-width="1.5" stroke-opacity="0.92"/>
+          <path d="M 558 28 L 550 35 L 534 35" fill="none" stroke="#fda4af" stroke-width="1.5" stroke-opacity="0.92"/>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
+       AVATAR #8: REPUBLIC CITY DECO (Pro-Bending Arena Art Deco Brass & Sunburst)
+       ========================================================================= */
+    'avatar-republic-city': () => ({
+      stageSvg: `
+        <svg viewBox="0 0 1920 140" width="1920" height="140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="avrc-brass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="50%" stop-color="#e5c158"/>
+              <stop offset="100%" stop-color="#926b17"/>
+            </linearGradient>
+          </defs>
+          <!-- Stepped Art Deco double brass rails & geometric fan chevrons (strictly y=5..18) -->
+          <line x1="798" y1="11" x2="1122" y2="11" stroke="#080a10" stroke-width="5" stroke-linecap="butt"/>
+          <line x1="798" y1="11" x2="1122" y2="11" stroke="url(#avrc-brass)" stroke-width="2" stroke-linecap="butt"/>
+          <line x1="808" y1="16" x2="1112" y2="16" stroke="#e5c158" stroke-width="1" stroke-opacity="0.72"/>
+          <polyline points="802,17 812,7 822,17" fill="none" stroke="#fef08a" stroke-width="1.4"/>
+          <polyline points="1118,17 1108,7 1098,17" fill="none" stroke="#fef08a" stroke-width="1.4"/>
+        </svg>`,
+      p1Svg: `
+        <svg viewBox="0 0 564 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Art Deco stepped corners + double metallic brass pinstripes -->
+          <path d="M 10 2 L 562 2 L 562 38 L 10 38 L 10 32 L 2 32 L 2 8 L 10 8 Z" fill="none" stroke="#e5c158" stroke-width="1.5" stroke-opacity="0.86"/>
+          <line x1="16" y1="5" x2="508" y2="5" stroke="#fef08a" stroke-width="0.9" stroke-opacity="0.52"/>
+          <line x1="16" y1="35" x2="508" y2="35" stroke="#38bdf8" stroke-width="1.2" stroke-opacity="0.8"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 564 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 554 2 L 2 2 L 2 38 L 554 38 L 554 32 L 562 32 L 562 8 L 554 8 Z" fill="none" stroke="#e5c158" stroke-width="1.5" stroke-opacity="0.86"/>
+          <line x1="56" y1="5" x2="548" y2="5" stroke="#fef08a" stroke-width="0.9" stroke-opacity="0.52"/>
+          <line x1="56" y1="35" x2="548" y2="35" stroke="#f59e0b" stroke-width="1.2" stroke-opacity="0.8"/>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
+       AVATAR #9: BLOOD MOON ECLIPSE (Sozin Crimson Corona vs. Silver-Indigo Lunar)
+       ========================================================================= */
+    'avatar-bloodmoon-eclipse': () => ({
+      stageSvg: `
+        <svg viewBox="0 0 1920 140" width="1920" height="140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="avbe-l" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ef4444"/>
+              <stop offset="100%" stop-color="#fca5a5" stop-opacity="0.35"/>
+            </linearGradient>
+            <linearGradient id="avbe-r" x1="1" y1="0" x2="0" y2="0">
+              <stop offset="0%" stop-color="#a78bfa"/>
+              <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.35"/>
+            </linearGradient>
+          </defs>
+          <!-- Razor solar-eclipse & lunar-corona energy arcs at y=7..18 -->
+          <path d="M 796 17 Q 838 6 960 11" fill="none" stroke="url(#avbe-l)" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 1124 17 Q 1082 6 960 11" fill="none" stroke="url(#avbe-r)" stroke-width="2.4" stroke-linecap="round"/>
+          <polygon points="810,12 818,9 814,15" fill="#fca5a5" opacity="0.9"/>
+          <polygon points="1110,12 1102,9 1106,15" fill="#e2e8f0" opacity="0.9"/>
+        </svg>`,
+      p1Svg: `
+        <svg viewBox="0 0 564 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 16 2 L 562 2 L 548 38 L 2 38 Z" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-opacity="0.88"/>
+          <line x1="22" y1="5" x2="554" y2="5" stroke="#fca5a5" stroke-width="0.9" stroke-opacity="0.6"/>
+        </svg>`,
+      p2Svg: `
+        <svg viewBox="0 0 564 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 2 2 L 548 2 L 562 38 L 16 38 Z" fill="none" stroke="#a78bfa" stroke-width="1.6" stroke-opacity="0.88"/>
+          <line x1="10" y1="5" x2="542" y2="5" stroke="#e2e8f0" stroke-width="0.9" stroke-opacity="0.6"/>
+        </svg>`,
+      centerSvg: ''
+    }),
+
+    /* =========================================================================
        TEKKEN 8: VOLT DIAMOND — Precision 45° Hollow Metallic Round-Orb Brackets
        Exact parallelogram (y=38..68) framing all 3 Tekken 8 round orbs with
        1.5px top/bottom air, flush to hexagon's lower-inner 45° face & lifebar!

@@ -298,30 +298,31 @@
   function liveBroadcastTimeline(lang) {
     const t = (en, es) => L(lang, en, es);
     const phases = [
-      { x: 18,  w: 146, c: '#38bdf8', num: '0', title: t('Pre-Show', 'Antes del Directo'), lines: [t('Start_Scorebar.bat', 'Abrir servidor local'), t('Pick designs & Packs', 'Elegir diseño + Packs'), t('Sync Start.gg / DB', 'Conectar torneo / BD')] },
-      { x: 178, w: 146, c: '#a78bfa', num: '1', title: t('Opening / Pools', 'Inicio y Pools'), lines: [t('Show Entrants Roster', 'Mostrar Inscritos'), t('Show Pools / Groups', 'Mostrar Pools/Grupos'), t('Call 1st stream set', 'Sacar 1er combate')] },
-      { x: 338, w: 146, c: '#22c55e', num: '2', title: t('Live Match Loop', 'Combates en Vivo'), lines: [t('VS Splash → Gameplay', 'VS Splash → Juego'), t('+1 / -1 · Swap · MP', '+1 / -1 · Lados · MP'), t('Report → Next Match', 'Reportar → Siguiente')] },
-      { x: 498, w: 146, c: '#f59e0b', num: '3', title: t('Top 8 & Finals', 'Top 8 y Finales'), lines: [t('Matchups 2×2 Board', 'Tablero 2×2 Top 8'), t('Live Top 8 Bracket', 'Bracket Top 8 vivo'), t('[W]/[L] & GF Reset', '[W]/[L] y GF Reset')] },
-      { x: 658, w: 144, c: '#f472b6', num: '4', title: t('Closing & Social', 'Cierre y Redes'), lines: [t('Apply Final Standings', 'Aplicar Standings'), t('Show Top 8 / Winner', 'Mostrar Top 8 / 1.º'), t('Export PNG & Clear', 'Exportar PNG y Limpiar')] }
+      { x: 18,  w: 146, c: '#38bdf8', num: '0', title: t('Pre-Show', 'Antes del Directo'), lines: [t('Start_Scorebar.bat', 'Abrir servidor local'), t('Pick designs & Packs', 'Elegir diseño + Packs'), t('Sync Start.gg / DB', 'Conectar torneo / BD')], pill: t('Panel + OBS', 'Panel + OBS') },
+      { x: 178, w: 146, c: '#a78bfa', num: '1', title: t('Opening / Pools', 'Inicio y Pools'), lines: [t('Entrants (OBS)', 'Inscritos (OBS)'), t('Pools / Groups (OBS)', 'Pools/Grupos (OBS)'), t('Call 1st stream set', 'Sacar 1er combate')], pill: t('OBS: Brackets', 'OBS: Brackets') },
+      { x: 338, w: 146, c: '#22c55e', num: '2', title: t('Live Match Loop', 'Combates en Vivo'), lines: [t('VS Splash → Gameplay', 'VS Splash → Juego'), t('+1 / -1 · Swap · MP', '+1 / -1 · Lados · MP'), t('Report → Next Match', 'Reportar → Siguiente')], pill: t('OBS: Scorebar / VS', 'OBS: Scorebar / VS') },
+      { x: 498, w: 146, c: '#f59e0b', num: '3', title: t('Top 8 & Finals', 'Top 8 y Finales'), lines: [t('Matchups 2×2 Board', 'Tablero 2×2 Top 8'), t('Live Top 8 Bracket', 'Bracket Top 8 vivo'), t('[W]/[L] & GF Reset', '[W]/[L] y GF Reset')], pill: t('OBS: VS 2×2 / Bracket', 'OBS: VS 2×2 / Bracket') },
+      { x: 658, w: 144, c: '#f472b6', num: '4', title: t('Closing & Social', 'Cierre y Redes'), lines: [t('Apply Final Standings', 'Aplicar Standings'), t('Show Top 8 / Winner', 'Mostrar Top 8 / 1.º'), t('Export PNG & Clear', 'Exportar PNG y Limpiar')], pill: t('OBS: Results / PNG', 'OBS: Results / PNG') }
     ];
     return `
       <figure class="tut-diagram">
-        <svg viewBox="0 0 820 218" role="img" aria-label="${t('Complete Tournament Broadcast Timeline', 'Línea temporal completa de retransmisión de torneo')}">
-          <rect width="820" height="218" rx="12" fill="#0b101d" stroke="#24314c" stroke-width="1.5"/>
+        <svg viewBox="0 0 820 222" role="img" aria-label="${t('Complete Tournament Broadcast Timeline', 'Línea temporal completa de retransmisión de torneo')}">
+          <rect width="820" height="222" rx="12" fill="#0b101d" stroke="#24314c" stroke-width="1.5"/>
           <text x="20" y="28" fill="#f8fafc" font-size="13" font-weight="800" font-family="system-ui,sans-serif">🎬 ${t('End-to-End Tournament Broadcast Timeline (From Opening OBS to Final PNG)', 'Línea Temporal de un Torneo Completo (Desde abrir OBS hasta el PNG final)')}</text>
           ${phases.map((p, i) => `
-            <rect x="${p.x}" y="44" width="${p.w}" height="122" rx="8" fill="#131c31" stroke="${p.c}" stroke-width="1.5"/>
+            <rect x="${p.x}" y="44" width="${p.w}" height="126" rx="8" fill="#131c31" stroke="${p.c}" stroke-width="1.5"/>
             <circle cx="${p.x + 18}" cy="64" r="11" fill="${p.c}"/>
             <text x="${p.x + 14.5}" y="68.5" fill="#090d17" font-size="11.5" font-weight="900" font-family="system-ui,sans-serif">${p.num}</text>
             <text x="${p.x + 35}" y="68" fill="#ffffff" font-size="11" font-weight="800" font-family="system-ui,sans-serif">${p.title}</text>
             <text x="${p.x + 12}" y="94" fill="#e2e8f0" font-size="10" font-family="system-ui,sans-serif">• ${p.lines[0]}</text>
             <text x="${p.x + 12}" y="114" fill="#cbd5e1" font-size="10" font-family="system-ui,sans-serif">• ${p.lines[1]}</text>
             <text x="${p.x + 12}" y="134" fill="#94a3b8" font-size="10" font-family="system-ui,sans-serif">• ${p.lines[2]}</text>
-            <rect x="${p.x + 10}" y="145" width="${p.w - 20}" height="12" rx="6" fill="${p.c}" fill-opacity="0.22"/>
-            ${i < phases.length - 1 ? `<path d="M${p.x + p.w + 2} 105 L${p.x + p.w + 11} 105" stroke="#64748b" stroke-width="2"/><polygon points="${p.x + p.w + 10},101 ${p.x + p.w + 16},105 ${p.x + p.w + 10},109" fill="#64748b"/>` : ''}
+            <rect x="${p.x + 10}" y="144" width="${p.w - 20}" height="18" rx="6" fill="${p.c}" fill-opacity="0.22" stroke="${p.c}" stroke-opacity="0.45" stroke-width="0.9"/>
+            <text x="${p.x + p.w / 2}" y="156" text-anchor="middle" fill="#f8fafc" font-size="8.6" font-weight="800" font-family="system-ui,sans-serif">${p.pill}</text>
+            ${i < phases.length - 1 ? `<path d="M${p.x + p.w + 2} 107 L${p.x + p.w + 11} 107" stroke="#64748b" stroke-width="2"/><polygon points="${p.x + p.w + 10},103 ${p.x + p.w + 16},107 ${p.x + p.w + 10},111" fill="#64748b"/>` : ''}
           `).join('')}
-          <rect x="18" y="178" width="784" height="28" rx="6" fill="rgba(34,197,94,0.13)" stroke="rgba(74,222,128,0.42)"/>
-          <text x="32" y="196" fill="#86efac" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">🟢 ${t('Golden Rule: Scorebars, VS Splash & Team Battle update OBS in real time — Brackets uses Safe Draft Mode until you click Send to OBS!', 'Regla de Oro: Marcadores, Pantalla VS y Team Battle van en tiempo real en OBS — Brackets usa Modo Borrador seguro hasta pulsar Enviar a OBS.')}</text>
+          <rect x="18" y="182" width="784" height="28" rx="6" fill="rgba(34,197,94,0.13)" stroke="rgba(74,222,128,0.42)"/>
+          <text x="32" y="200" fill="#86efac" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif">🟢 ${t('Golden Rule: Scorebars, VS Splash & Team Battle update OBS in real time — Brackets uses Safe Draft Mode until you click Send to OBS!', 'Regla de Oro: Marcadores, Pantalla VS y Team Battle van en tiempo real en OBS — Brackets usa Modo Borrador seguro hasta pulsar Enviar a OBS.')}</text>
         </svg>
         <figcaption>${t('Follow these 5 clear stages to run any tournament smoothly from start to finish.', 'Sigue estas 5 fases claras para llevar cualquier torneo sin estrés de principio a fin.')}</figcaption>
       </figure>`;

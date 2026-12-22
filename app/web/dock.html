@@ -1774,7 +1774,7 @@
       region: s.p1?.region || db1?.region || '',
       handle: s.p1?.handle || db1?.handle || '',
       pronouns: s.p1?.pronouns || db1?.pronouns || '',
-      character: s.p1?.character || db1?.character || state?.p1?.character || '',
+      character: s.p1?.character || db1?.character || '',
       avatar: s.p1?.avatar || db1?.avatar || '',
       seed: s.p1?.seed ? String(s.p1.seed) : (db1?.seed || ''),
       score: Number(s.p1?.score || 0)
@@ -1786,7 +1786,7 @@
       region: s.p2?.region || db2?.region || '',
       handle: s.p2?.handle || db2?.handle || '',
       pronouns: s.p2?.pronouns || db2?.pronouns || '',
-      character: s.p2?.character || db2?.character || state?.p2?.character || '',
+      character: s.p2?.character || db2?.character || '',
       avatar: s.p2?.avatar || db2?.avatar || '',
       seed: s.p2?.seed ? String(s.p2.seed) : (db2?.seed || ''),
       score: Number(s.p2?.score || 0)
@@ -2466,7 +2466,16 @@
   window.addEventListener('fgc-lang-change', refreshDockI18n);
   if (window.FGC_I18N?.init) window.FGC_I18N.init();
 
-  // Keyboard shortcuts when Dock is focused
+  // Keyboard shortcuts when Dock is focused (never fires while typing in text inputs/textareas/selects; sliders & checkboxes stay allowed)
+  const NON_TEXT_INPUT_TYPES = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image']);
+  const isTextEditingEl = (ae) => {
+    if (!ae) return false;
+    if (ae.isContentEditable) return true;
+    const tag = (ae.tagName || '').toLowerCase();
+    if (tag === 'textarea' || tag === 'select') return true;
+    if (tag === 'input') return !NON_TEXT_INPUT_TYPES.has(String(ae.type || 'text').toLowerCase());
+    return false;
+  };
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeRosterPop();
@@ -2475,6 +2484,7 @@
       return;
     }
     if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    if (isTextEditingEl(document.activeElement)) return;
     const k = e.key.toLowerCase();
     if (e.key === '1' || e.code === 'Digit1') { e.preventDefault(); changeScore('p1', e.shiftKey ? -1 : 1); }
     else if (e.key === '2' || e.code === 'Digit2') { e.preventDefault(); changeScore('p2', e.shiftKey ? -1 : 1); }

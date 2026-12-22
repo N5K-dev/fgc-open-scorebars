@@ -641,8 +641,10 @@
       $('vs-insp-tabs')?.querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b.dataset.vspane === 'stats'));
       document.querySelectorAll('.vs-insp-pane').forEach(p => p.classList.toggle('active', p.id === 'vspane-stats'));
       if ($('vs-sel-label') && msg.label) $('vs-sel-label').textContent = `🎯 ${msg.label}`;
-      const isMh = String(msg.element).includes('match-history');
-      $(isMh ? 'vs-card-matchhistory' : 'vs-card-palmares')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (msg.scroll === true) {
+        const isMh = String(msg.element).includes('match-history');
+        $(isMh ? 'vs-card-matchhistory' : 'vs-card-palmares')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
       refreshCompetitiveContext();
     }
     if (msg.type === 'vs-drag-patch' && msg.patch && (

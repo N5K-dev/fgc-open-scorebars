@@ -252,6 +252,24 @@
     visible: true,
     viewMode: '1v1',
     modeProfiles: {},
+    historyView: {
+      headerMode: 'scorebar',
+      styleMode: 'adaptive',
+      showPalmares: true,
+      showMatchHistory: true,
+      showSectionTitles: true,
+      showEventLogos: true,
+      showEntrantCount: true,
+      showDates: true,
+      showGame: false,
+      palmaresMode: 'best',
+      maxRows: 6,
+      autoScroll: true,
+      bgOpacity: 88,
+      logoSize: 44,
+      textScale: 100,
+      rowGap: 8
+    },
     matchupBoardPreset: 'opening',
     matchupCustomSlots: ['wsf1', 'wsf2', 'lr1_1', 'lr1_2'],
     matchupShowScore: true,
@@ -272,6 +290,9 @@
     design: 'arcade-pop',
     game: 'tekken8',
     pack: 'full',
+    autoSyncPackToDesign: true,
+    packPinnedManually: false,
+    preferredPackByGame: {},
     avatarMode: 'hero-fallback',
     bgMode: 'theme',
     bgColor1: '#f5b800',
@@ -326,6 +347,7 @@
     headerOrder: 'eyebrow-top',
     headerFormatPos: 'right',
     showEyebrow: true,
+    showSubtitle: true,
     dividerStyle: 'theme',
     dividerAnim: 'theme',
     dividerSpeed: 45,
@@ -707,7 +729,7 @@
   };
 
   const DEFAULT_TWEAKS = {
-    offsetY: 0, scale: 100, wingSpread: 0, opacity: 100,
+    offsetY: 0, scale: 100, wingSpread: 0, centerGap: 0, barHeightDelta: 0, barScaleContent: false, linkCenterHeight: false, wingOffsetY: 0, opacity: 100,
     customColors: false, p1Color: '#ff6a1a', p2Color: '#7b5cff', centerColor: '#ffd24d'
   };
 
@@ -818,7 +840,7 @@
     p2: { name: 'PLAYER 2', sponsor: '', score: 0, flag: '', region: '', bracket: '', character: '', secondaryChar: '', avatar: '', seed: '', pronouns: '', handle: '', variant: '', partnerName: '', partnerSponsor: '', partnerChar: '', partnerPronouns: '', partnerFlag: '', partnerRegion: '' },
     commentators: { ...DEFAULT_COMMENTATORS },
     eventBar: { ...DEFAULT_EVENT_BAR },
-    tweaks: { offsetY: 0, scale: 100, wingSpread: 0, opacity: 100, customColors: false, p1Color: '#ff6a1a', p2Color: '#7b5cff', centerColor: '#ffd24d' },
+    tweaks: { ...DEFAULT_TWEAKS },
     layoutPos: { ...DEFAULT_LAYOUT_POS },
     style: { ...DEFAULT_STYLE },
     vs: structuredClone(DEFAULT_VS),
@@ -928,7 +950,7 @@
     const btn = $('btn-sb-reset-pos');
     if (!btn) return;
     const hasLp = hasCustomLayoutPos(state.layoutPos);
-    const hasWingW = Math.abs(Number(state.tweaks?.wingSpread || 0)) >= 1;
+    const hasWingW = Math.abs(Number(state.tweaks?.wingSpread || 0)) >= 1 || Math.abs(Number(state.tweaks?.centerGap || 0)) >= 1 || Math.abs(Number(state.tweaks?.barHeightDelta || 0)) >= 1 || Math.abs(Number(state.tweaks?.wingOffsetY || 0)) >= 1;
     const hasEb = Math.abs(Number(state.eventBar?.offsetX || 0)) >= 1 || Math.abs(Number(state.eventBar?.offsetY || 0)) >= 1 || Number(state.eventBar?.width || 0) >= 160;
     const hasCm = Math.abs(Number(state.commentators?.offsetX || 0)) >= 1 || Math.abs(Number(state.commentators?.offsetY || 0)) >= 1 || Number(state.commentators?.width || 0) >= 180;
     btn.classList.toggle('has-offsets', hasLp || hasWingW || hasEb || hasCm);
@@ -1015,7 +1037,7 @@
           }
         }
       }
-      const validVsModes = ['1v1', 'matchup-2x2', 'team-battle'];
+      const validVsModes = ['1v1', 'matchup-2x2', 'team-battle', 'history'];
       const nextViewMode = patch.vs.viewMode !== undefined
         ? (validVsModes.includes(patch.vs.viewMode) ? patch.vs.viewMode : '1v1')
         : (validVsModes.includes(nextVs.viewMode) ? nextVs.viewMode : '1v1');
@@ -1023,8 +1045,29 @@
         ...nextVs,
         ...patch.vs,
         viewMode: nextViewMode,
+        preferredPackByGame: patch.vs.preferredPackByGame && typeof patch.vs.preferredPackByGame === 'object' && !Array.isArray(patch.vs.preferredPackByGame)
+          ? { ...(nextVs.preferredPackByGame || {}), ...patch.vs.preferredPackByGame }
+          : (nextVs.preferredPackByGame || {}),
         matchupArtPos: nextMuArtPos,
         nextMatch: nextMatchVal,
+        historyView: patch.vs.historyView
+          ? (() => {
+              const prevHv = nextVs.historyView || DEFAULT_VS.historyView;
+              const incHv = patch.vs.historyView;
+              let nextOv = (prevHv.overrides && typeof prevHv.overrides === 'object') ? { ...prevHv.overrides } : {};
+              if (incHv.overrides === null) {
+                nextOv = {};
+              } else if (incHv.overrides && typeof incHv.overrides === 'object') {
+                if (incHv.overrides.__replace) {
+                  nextOv = { ...incHv.overrides };
+                  delete nextOv.__replace;
+                } else {
+                  nextOv = { ...nextOv, ...incHv.overrides };
+                }
+              }
+              return { ...prevHv, ...incHv, overrides: nextOv };
+            })()
+          : (nextVs.historyView || DEFAULT_VS.historyView),
         customMatch: patch.vs.customMatch
           ? {
               ...(nextVs.customMatch || DEFAULT_VS.customMatch),
@@ -2970,8 +3013,10 @@
     $('val-offsetY').textContent = `${tw.offsetY || 0} px`;
     $('rng-scale').value = tw.scale || 100;
     $('val-scale').textContent = `${tw.scale || 100}%`;
-    $('rng-wingSpread').value = tw.wingSpread || 0;
-    $('val-wingSpread').textContent = `${tw.wingSpread || 0} px`;
+    if ($('rng-wingSpread')) $('rng-wingSpread').value = tw.wingSpread || 0;
+    if ($('val-wingSpread')) $('val-wingSpread').textContent = `${tw.wingSpread || 0} px`;
+    window.FGC_SB_GEOMETRY?.syncUI?.();
+    window.FGC_PACK_LINK?.syncUI?.();
     $('rng-opacity').value = tw.opacity ?? 100;
     $('val-opacity').textContent = `${tw.opacity ?? 100}%`;
 
@@ -3092,8 +3137,8 @@
     $('val-flagWidth').textContent = `${st.flagWidth ?? 62} px`;
     $('rng-flagOpacity').value = st.flagOpacity ?? 100;
     $('val-flagOpacity').textContent = `${st.flagOpacity ?? 100}%`;
-    $('rng-barHeight').value = st.barHeight ?? 0;
-    $('val-barHeight').textContent = (st.barHeight && st.barHeight >= 30) ? `${st.barHeight} px` : 'Auto';
+    if ($('rng-barHeight')) $('rng-barHeight').value = st.barHeight ?? 0;
+    if ($('val-barHeight')) $('val-barHeight').textContent = (st.barHeight && st.barHeight >= 30) ? `${st.barHeight} px` : 'Auto';
 
     const syncSeg = (containerId, val) => {
       $(containerId)?.querySelectorAll('button[data-val]').forEach(b => {
@@ -3820,6 +3865,7 @@
       }
       // Always restore pristine factory layout, positions, sizes, tweaks & style for built-in presets!
       commitState(buildBuiltInThemeResetPatch(t), true);
+      window.FGC_PACK_LINK?.onDesignSelected?.(t);
       toast(wasSameTheme
         ? `↺ Reset to factory defaults: ${t.name}`
         : `🎨 Design loaded (factory defaults): ${t.name}`);
@@ -3994,7 +4040,7 @@
     bindStyleRange('rng-sh-flagZoom', 'flagZoom');
     bindStyleRange('rng-sh-flagShiftX', 'flagShiftX');
     bindStyleRange('rng-sh-flagShiftY', 'flagShiftY');
-    $('rng-barHeight').addEventListener('input', (e) => {
+    $('rng-barHeight')?.addEventListener('input', (e) => {
       const v = Number(e.target.value);
       commitState({ style: { barHeight: v < 30 ? 0 : v } });
     });
@@ -4698,34 +4744,52 @@
     $('btn-open-vs').addEventListener('click', () => window.open('vs.html', '_blank'));
     $('btn-open-results').addEventListener('click', () => window.open('results.html', '_blank'));
 
-    // Global Keyboard Hotkeys (ignores AltGr = Ctrl+Alt on EU keyboards and never fires while typing in inputs)
+    // Global Keyboard Hotkeys (ignores AltGr = Ctrl+Alt on EU keyboards; ignores text/select inputs while allowing sliders & checkboxes)
+    const NON_TEXT_INPUT_TYPES = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image']);
+    const isTextEditingElement = (ae) => {
+      if (!ae) return false;
+      if (ae.isContentEditable) return true;
+      const tag = (ae.tagName || '').toLowerCase();
+      if (tag === 'textarea' || tag === 'select') return true;
+      if (tag === 'input') return !NON_TEXT_INPUT_TYPES.has(String(ae.type || 'text').toLowerCase());
+      return false;
+    };
+    const triggerGlobalAltHotkey = (key, code, shiftKey, preventFn) => {
+      const k = String(key || '').toLowerCase();
+      if (k === '1' || code === 'Digit1') {
+        if (preventFn) preventFn();
+        const delta = shiftKey ? -1 : 1;
+        commitState({ p1: { score: Math.max(0, Math.min(99, Number(state.p1.score) + delta)) } }, true);
+        return true;
+      } else if (k === '2' || code === 'Digit2') {
+        if (preventFn) preventFn();
+        const delta = shiftKey ? -1 : 1;
+        commitState({ p2: { score: Math.max(0, Math.min(99, Number(state.p2.score) + delta)) } }, true);
+        return true;
+      } else if (k === 's') {
+        if (preventFn) preventFn();
+        $('btn-swap')?.click();
+        return true;
+      } else if (k === 'r') {
+        if (preventFn) preventFn();
+        $('btn-reset-scores')?.click();
+        return true;
+      } else if (k === 'h') {
+        if (preventFn) preventFn();
+        $('btn-toggle-vis')?.click();
+        return true;
+      } else if (k === 'e') {
+        if (preventFn) preventFn();
+        $('btn-replay-obs')?.click();
+        return true;
+      }
+      return false;
+    };
+    window.__fgcTriggerGlobalAltHotkey = triggerGlobalAltHotkey;
     window.addEventListener('keydown', (e) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
-      const ae = document.activeElement;
-      const tag = (ae?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || ae?.isContentEditable) return;
-      const k = e.key.toLowerCase();
-      if (k === '1' || e.code === 'Digit1') {
-        e.preventDefault();
-        const delta = e.shiftKey ? -1 : 1;
-        commitState({ p1: { score: Math.max(0, Math.min(99, Number(state.p1.score) + delta)) } }, true);
-      } else if (k === '2' || e.code === 'Digit2') {
-        e.preventDefault();
-        const delta = e.shiftKey ? -1 : 1;
-        commitState({ p2: { score: Math.max(0, Math.min(99, Number(state.p2.score) + delta)) } }, true);
-      } else if (k === 's') {
-        e.preventDefault();
-        $('btn-swap').click();
-      } else if (k === 'r') {
-        e.preventDefault();
-        $('btn-reset-scores').click();
-      } else if (k === 'h') {
-        e.preventDefault();
-        $('btn-toggle-vis').click();
-      } else if (k === 'e') {
-        e.preventDefault();
-        $('btn-replay-obs').click();
-      }
+      if (isTextEditingElement(document.activeElement)) return;
+      triggerGlobalAltHotkey(e.key, e.code, e.shiftKey, () => e.preventDefault());
     });
   }
 
@@ -5656,6 +5720,7 @@
       if (state.brackets?.dataOrigin === prov) {
         if (bkPreviewDraft?.brackets?.dataOrigin === prov) bkPreviewDraft = null;
         renderBracketsUI();
+        pushPreviewConfig('brackets');
         if (!trnState.autoSyncUserDisabled && !trnState.autoSyncTimer) {
           setTournamentAutoSync(true, true);
         }
@@ -6042,14 +6107,18 @@
         if (matchNavStack.length > 20) matchNavStack.shift();
       }
     }
-    // Safety Guard: prevent accidentally overwriting an active live match from a DIFFERENT provider (e.g. Start.gg vs Challonge)!
+    // CEF-safe 2-click Safety Guard: prevent accidentally overwriting an active live match from a DIFFERENT provider!
     if (state.activeMatch?.provider && s.provider && state.activeMatch.provider !== s.provider) {
-      const activeProv = state.activeMatch.provider.toUpperCase();
-      const newProv = s.provider.toUpperCase();
-      const curScore = `${state.p1?.name || 'P1'} ${state.p1?.score || 0}-${state.p2?.score || 0} ${state.p2?.name || 'P2'}`;
-      if (!window.confirm(tr(`⚠️ Active match on Scorebar is linked to ${activeProv} (${curScore}). Switch the live Scorebar to ${newProv} (${s.p1.name} vs ${s.p2.name})?`))) {
+      const switchKey = `${s.provider}:${s.id || ''}`;
+      const now = Date.now();
+      if (window.__fgcPendingProvSwitch?.key !== switchKey || now > (window.__fgcPendingProvSwitch?.until || 0)) {
+        window.__fgcPendingProvSwitch = { key: switchKey, until: now + 6000 };
+        const activeProv = state.activeMatch.provider.toUpperCase();
+        const newProv = s.provider.toUpperCase();
+        toast(`⚠️ ${tr('Live Scorebar is linked to another provider')} (${activeProv} → ${newProv}). ${tr('Click again within 6s to switch match.')}`);
         return;
       }
+      window.__fgcPendingProvSwitch = null;
     }
     const findSaved = (name) => playersDb.find(p => p.name.toLowerCase() === String(name || '').toLowerCase());
     const db1 = findSaved(s.p1.name);
@@ -6066,9 +6135,9 @@
       region: s.p1.region || ref1?.region || db1?.region || '',
       bracket: s.p1.bracket || '',
       seed: sd1 ? String(sd1) : '',
-      pronouns: s.p1.pronouns || ref1?.pronouns || db1?.pronouns || state.p1.pronouns || '',
+      pronouns: s.p1.pronouns || ref1?.pronouns || db1?.pronouns || '',
       handle: s.p1.handle || ref1?.handle || db1?.handle || '',
-      character: s.p1.character || ref1?.character || db1?.character || state.p1.character,
+      character: s.p1.character || ref1?.character || db1?.character || '',
       avatar: s.p1.avatar || ref1?.avatar || db1?.avatar || '',
       score: s.state === 'complete' ? s.p1.score : (s.p1.score || 0)
     };
@@ -6086,9 +6155,9 @@
       region: s.p2.region || ref2?.region || db2?.region || '',
       bracket: s.p2.bracket || '',
       seed: sd2 ? String(sd2) : '',
-      pronouns: s.p2.pronouns || ref2?.pronouns || db2?.pronouns || state.p2.pronouns || '',
+      pronouns: s.p2.pronouns || ref2?.pronouns || db2?.pronouns || '',
       handle: s.p2.handle || ref2?.handle || db2?.handle || '',
-      character: s.p2.character || ref2?.character || db2?.character || state.p2.character,
+      character: s.p2.character || ref2?.character || db2?.character || '',
       avatar: s.p2.avatar || ref2?.avatar || db2?.avatar || '',
       score: s.state === 'complete' ? s.p2.score : (s.p2.score || 0)
     };
@@ -6963,6 +7032,7 @@
       const next = !Boolean(trnState.autoSyncTimer);
       trnState.autoSyncUserDisabled = !next;
       setTournamentAutoSync(next, false);
+      if (isHttp) fetch('/api/integrations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ autoSync: next }) }).catch(() => {});
     });
     $('btn-global-apply-all')?.addEventListener('click', () => applyFullTournamentToAllOverlays());
     $('btn-global-sync-clear')?.addEventListener('click', openClearTournamentModal);
@@ -7157,8 +7227,10 @@
       applyPlayerToSide(side, { ...row, seed: sNum ? String(sNum) : '' });
     });
     $('chk-trn-autosync').addEventListener('change', (e) => {
-      trnState.autoSyncUserDisabled = !e.target.checked;
-      setTournamentAutoSync(e.target.checked, false);
+      const next = Boolean(e.target.checked);
+      trnState.autoSyncUserDisabled = !next;
+      setTournamentAutoSync(next, false);
+      if (isHttp) fetch('/api/integrations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ autoSync: next }) }).catch(() => {});
     });
 
     // Active Match Bar actions
@@ -7372,7 +7444,8 @@
     return pool[0];
   }
 
-  function openVsInspectorForElement(elKey, customLabel) {
+  function openVsInspectorForElement(elKey, customLabel, opts = {}) {
+    const shouldScroll = Boolean(opts.scroll);
     const MAP = {
       'backdrop': { pane: 'backdrop', card: 'vs-card-backdrop', label: '🖼️ Backdrop & Pattern' },
       'frame':    { pane: 'frame',    card: 'vs-card-frame',    label: '✨ Frame & Edge Bands' },
@@ -7397,14 +7470,14 @@
         bridge.classList.remove('tb-box-pulse');
         void bridge.offsetWidth;
         bridge.classList.add('tb-box-pulse');
-        bridge.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (shouldScroll) bridge.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       if ($('vs-sel-label')) $('vs-sel-label').textContent = `🎯 ${customLabel || info.label}`;
       if ($('btn-vs-clear-sel')) $('btn-vs-clear-sel').style.display = 'inline-flex';
       return;
     }
     vsSelectedEl = elKey;
-    // Switch VS Inspector Tab cleanly
+    // Switch VS Inspector Tab cleanly (no unsolicited scroll jump when coming from preview drag/click!)
     $('vs-insp-tabs')?.querySelectorAll('button').forEach(b => b.classList.toggle('active-chip', b.dataset.vspane === info.pane));
     document.querySelectorAll('.vs-insp-pane').forEach(p => p.classList.toggle('active', p.id === `vspane-${info.pane}`));
     // Update breadcrumb & jump chip highlights
@@ -7414,13 +7487,13 @@
       const k = b.dataset.vsJump;
       b.classList.toggle('active-chip', k === elKey || (k === 'p1-plate' && elKey === 'p2-plate'));
     });
-    // Flash highlight the exact target control card & bring it cleanly into view
+    // Flash highlight the exact target control card; only scroll when explicitly requested via #vs-sel-jumps
     const card = $(info.card);
     if (card) {
       card.classList.remove('vs-flash');
       void card.offsetWidth;
       card.classList.add('vs-flash');
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (shouldScroll) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     vsPreviewFrame?.contentWindow?.postMessage({ type: 'vs-highlight-element', element: elKey }, '*');
   }
@@ -7550,6 +7623,7 @@
     if (window.FGC_TB_PANEL?.isVsPreviewMode?.()) return 'team-battle';
     const vm = (vsObj || state.vs)?.viewMode;
     if (vm === 'team-battle') return 'team-battle';
+    if (vm === 'history') return 'history';
     return vm === 'matchup-2x2' ? 'matchup-2x2' : '1v1';
   }
 
@@ -7559,8 +7633,10 @@
     const effMode = getEffectiveVsUiMode();
     const isMu2x2 = effMode === 'matchup-2x2';
     const isTb = effMode === 'team-battle';
+    const isHist = effMode === 'history';
     const activeBtn = $('vs-insp-tabs')?.querySelector('button.active-chip[data-vspane]');
     const scope = activeBtn?.dataset.vscope || 'both';
+    const pane = activeBtn?.dataset.vspane || '';
     if (isTb && scope !== 'tb') {
       notice.style.display = 'flex';
       notice.innerHTML = `<span>ℹ️ <b>Team Battle Active:</b> Use the <b>🛡️ Team Battle</b> tab for Team Battle rosters, scores &amp; visual designs (your 1v1 and 2×2 styles remain safely preserved).</span><button type="button" id="btn-vs-notice-switch-tb" style="padding:2px 8px;font-size:10.5px;">Open 🛡️ Team Battle</button>`;
@@ -7569,11 +7645,19 @@
       notice.style.display = 'flex';
       notice.innerHTML = `<span>ℹ️ <b>Team Battle Mode:</b> Switch VS preview to <b>🛡️ Team Battle</b> to see live changes (OBS stays untouched until you click Publish).</span><button type="button" id="btn-vs-notice-enter-tb" style="padding:2px 8px;font-size:10.5px;">Preview 🛡️ Team Battle</button>`;
       $('btn-vs-notice-enter-tb')?.addEventListener('click', () => switchVsViewMode('team-battle'));
+    } else if (!isHist && scope === 'history') {
+      notice.style.display = 'flex';
+      notice.innerHTML = `<span>ℹ️ <b>History View Controls:</b> Switch VS preview to <b>📜 History</b> to see live changes (or open /vs.html?mode=history in OBS).</span><button type="button" id="btn-vs-notice-enter-hist" style="padding:2px 8px;font-size:10.5px;">Switch to 📜 History</button>`;
+      $('btn-vs-notice-enter-hist')?.addEventListener('click', () => switchVsViewMode('history'));
+    } else if (isHist && scope !== 'history' && pane !== 'stats') {
+      notice.style.display = 'flex';
+      notice.innerHTML = `<span>ℹ️ <b>History View Active:</b> Customize header, columns &amp; style in <b>📜 History View</b> or edit entries in <b>🏅 Career &amp; History</b>.</span><button type="button" id="btn-vs-notice-switch-hist" style="padding:2px 8px;font-size:10.5px;">Open 📜 History View</button>`;
+      $('btn-vs-notice-switch-hist')?.addEventListener('click', () => openVsStyleTab('history'));
     } else if (isMu2x2 && scope === '1v1') {
       notice.style.display = 'flex';
       notice.innerHTML = `<span>ℹ️ <b>1v1 VS Controls:</b> These settings apply to <b>⚔️ 1v1 VS</b> mode (preserved safely when you switch back).</span><button type="button" id="btn-vs-notice-switch-1v1" style="padding:2px 8px;font-size:10.5px;">Switch to ⚔️ 1v1 VS</button>`;
       $('btn-vs-notice-switch-1v1')?.addEventListener('click', () => switchVsViewMode('1v1'));
-    } else if (!isMu2x2 && !isTb && scope === '2x2') {
+    } else if (!isMu2x2 && !isTb && !isHist && scope === '2x2') {
       notice.style.display = 'flex';
       notice.innerHTML = `<span>ℹ️ <b>Matchups 2×2 Controls:</b> These settings configure the 4-match <b>🧩 Matchups 2×2</b> board (your 1v1 styles stay untouched).</span><button type="button" id="btn-vs-notice-switch-2x2" style="padding:2px 8px;font-size:10.5px;">Switch to 🧩 Matchups 2×2</button>`;
       $('btn-vs-notice-switch-2x2')?.addEventListener('click', () => switchVsViewMode('matchup-2x2'));
@@ -7587,17 +7671,18 @@
     const effMode = getEffectiveVsUiMode(vs);
     const isMu2x2 = effMode === 'matchup-2x2';
     const isTb = effMode === 'team-battle';
+    const isHist = effMode === 'history';
     const modePill = $('vs-studio-mode-pill');
     if (modePill) {
       modePill.dataset.vsmode = effMode;
-      modePill.textContent = isTb ? '🛡️ Team Battle Mode' : (isMu2x2 ? '🧩 Matchups 2×2 Mode' : '⚔️ 1v1 VS Mode');
+      modePill.textContent = isTb ? '🛡️ Team Battle Mode' : (isHist ? '📜 History Mode' : (isMu2x2 ? '🧩 Matchups 2×2 Mode' : '⚔️ 1v1 VS Mode'));
     }
     // Hide 1v1-only data source & sync bars cleanly when in Team Battle mode
     $('ws-vs')?.classList.toggle('vs-tb-active', isTb);
     if ($('seg-vs-source')) $('seg-vs-source').style.display = (isMu2x2 || isTb) ? 'none' : '';
     if ($('vs-sync-match-bar')) $('vs-sync-match-bar').style.display = isTb ? 'none' : '';
-    if ($('vs-sel-bar')) $('vs-sel-bar').style.display = '';
-    if ($('vs-sel-jumps')) $('vs-sel-jumps').style.display = isTb ? 'none' : '';
+    if ($('vs-sel-bar')) $('vs-sel-bar').style.display = isHist ? 'none' : '';
+    if ($('vs-sel-jumps')) $('vs-sel-jumps').style.display = (isTb || isHist) ? 'none' : '';
     if ($('vs-tb-sel-jumps')) $('vs-tb-sel-jumps').style.display = isTb ? '' : 'none';
     if (isTb && $('vs-sel-label') && !$('vs-sel-label').dataset.tbPinned) {
       $('vs-sel-label').textContent = '🎯 Click any Team Battle element above (Header, Teams, Score, Cards, Backdrop) to edit it directly';
@@ -7605,23 +7690,30 @@
     // Highlight relevant Style Studio tabs and subtly dim tabs belonging to inactive modes
     $('vs-insp-tabs')?.querySelectorAll('button[data-vspane]').forEach(b => {
       const sc = b.dataset.vscope || 'both';
+      const pn = b.dataset.vspane || '';
       const dimmed = isTb
         ? (sc !== 'tb')
-        : ((isMu2x2 && (sc === '1v1' || sc === 'tb')) || (!isMu2x2 && (sc === '2x2' || sc === 'tb')));
+        : isHist
+          ? (sc !== 'history' && pn !== 'stats')
+          : ((isMu2x2 && (sc === '1v1' || sc === 'tb' || sc === 'history')) || (!isMu2x2 && (sc === '2x2' || sc === 'tb' || sc === 'history')));
       b.classList.toggle('is-mode-dimmed', dimmed);
     });
     // Adapt quick-jump pills under the preview canvas
     $('vs-sel-jumps')?.querySelectorAll('button[data-vs-jump]').forEach(b => {
       const j = b.dataset.vsJump;
       const is1v1Only = j === 'divider' || j === 'emblem' || j === 'p1-char' || j === 'p2-char' || j === 'p1-plate' || j === 'flags';
-      b.style.display = ((isMu2x2 || isTb) && is1v1Only) ? 'none' : '';
+      b.style.display = ((isMu2x2 || isTb || isHist) && is1v1Only) ? 'none' : '';
     });
     updateVsModeScopeNotice();
   }
 
   function switchVsViewMode(nextMode) {
     const curVs = { ...DEFAULT_VS, ...(state.vs || {}) };
-    const prevMode = curVs.viewMode === 'matchup-2x2' ? 'matchup-2x2' : (curVs.viewMode === 'team-battle' ? 'team-battle' : '1v1');
+    const prevMode = curVs.viewMode === 'matchup-2x2'
+      ? 'matchup-2x2'
+      : (curVs.viewMode === 'team-battle'
+        ? 'team-battle'
+        : (curVs.viewMode === 'history' ? 'history' : '1v1'));
     const existingProfiles = (curVs.modeProfiles && typeof curVs.modeProfiles === 'object')
       ? structuredClone(curVs.modeProfiles)
       : {};
@@ -7643,11 +7735,12 @@
     if (wasTbPreview) {
       window.FGC_TB_PANEL?.setVsPreviewMode?.(false);
     }
-    const targetMode = nextMode === 'matchup-2x2' ? 'matchup-2x2' : '1v1';
+    const targetMode = nextMode === 'matchup-2x2' ? 'matchup-2x2' : (nextMode === 'history' ? 'history' : '1v1');
     if (targetMode === prevMode) {
       $('seg-vs-viewMode')?.querySelectorAll('button[data-val]').forEach(b => b.classList.toggle('active-chip', b.dataset.val === targetMode));
       syncVsModeUI(curVs);
       if (targetMode === 'matchup-2x2') openVsStyleTab('matchups');
+      else if (targetMode === 'history') openVsStyleTab('history');
       else openVsStyleTab(lastVs1v1Tab || 'backdrop');
       return;
     }
@@ -7655,7 +7748,7 @@
     if (prevMode === '1v1' || prevMode === 'matchup-2x2') {
       existingProfiles[prevMode] = extractVsModeProfile(curVs);
     }
-    const restored = existingProfiles[targetMode] && typeof existingProfiles[targetMode] === 'object'
+    const restored = (targetMode === '1v1' || targetMode === 'matchup-2x2') && existingProfiles[targetMode] && typeof existingProfiles[targetMode] === 'object'
       ? structuredClone(existingProfiles[targetMode])
       : {};
     commitState({
@@ -7667,6 +7760,9 @@
     }, true);
     if (targetMode === 'matchup-2x2') {
       openVsStyleTab('matchups');
+    } else if (targetMode === 'history') {
+      openVsStyleTab('history');
+      window.FGC_VS_HISTORY_PANEL?.syncUI?.();
     } else {
       openVsStyleTab(lastVs1v1Tab || 'backdrop');
     }
@@ -7683,6 +7779,7 @@
     const isMu2x2 = effMode === 'matchup-2x2';
     syncSeg('seg-vs-viewMode', effMode);
     syncVsModeUI(vs);
+    window.FGC_VS_HISTORY_PANEL?.syncUI?.();
     const resetBtn = $('btn-vs-reset-all');
     if (resetBtn) {
       resetBtn.textContent = isMu2x2 ? tr('↺ Reset Matchup') : tr('↺ Reset VS');
@@ -7745,8 +7842,9 @@
     visBtn.textContent = isVis ? '👁 VS ON' : '🚫 VS HIDDEN';
     visBtn.classList.toggle('is-hidden', !isVis);
 
+    const activeGalleryDesign = (effMode === 'history' && vs.historyView?.design) ? vs.historyView.design : vs.design;
     $('vs-design-grid')?.querySelectorAll('[data-vs-design]').forEach(c => {
-      c.classList.toggle('active', c.dataset.vsDesign === vs.design);
+      c.classList.toggle('active', c.dataset.vsDesign === activeGalleryDesign);
     });
 
     $('vs-next-bar')?.classList.toggle('visible', !isMu2x2 && effMode !== 'team-battle' && vs.source === 'next');
@@ -7920,6 +8018,7 @@
     $('vs-hdrFmtBg').value = vs.headerFormatBg || '#facc15';
     $('vs-hdrFmtTxt').value = vs.headerFormatText || '#090b10';
     $('chk-vs-eyebrow').checked = vs.showEyebrow !== false;
+    if ($('chk-vs-subtitle')) $('chk-vs-subtitle').checked = vs.showSubtitle !== false;
     setIfNotFocused($('vs-eyebrow'), vs.eyebrow);
     setIfNotFocused($('vs-subtitle'), vs.subtitle);
     $('rng-vs-hdrScale').value = vs.headerScale ?? 100;
@@ -8309,7 +8408,9 @@
       const chClr = $(`btn-vs-pc-${side}-char-clr`);
       if (chClr) chClr.style.display = charVal ? 'inline-flex' : 'none';
       if (chThumb && chEmpty) {
-        if (charVal && isHttp) {
+        const rosterReadyForGame = activeRoster && activeRoster.game === game && Array.isArray(activeRoster.characters);
+        const inActiveRoster = rosterReadyForGame && activeRoster.characters.some(c => normText(c.name) === normText(charVal) || normText(c.codename) === normText(charVal));
+        if (charVal && isHttp && inActiveRoster) {
           const url = `/api/assets/render?game=${encodeURIComponent(game)}&pack=${encodeURIComponent(pack)}&char=${encodeURIComponent(charVal)}${rev > 0 ? `&rev=${rev}` : ''}`;
           if (chThumb.getAttribute('src') !== url) {
             chThumb.onerror = () => { chThumb.style.display = 'none'; chEmpty.style.display = 'inline'; };
@@ -8524,26 +8625,46 @@
       }
       renderCustomPacksList();
       await loadActiveRoster(sel.value, chosenPack);
+      await window.FGC_PACK_LINK?.reconcileOnCatalogReady?.();
       window.FGC_TB_PANEL?.onPlayersDbUpdate?.();
       if (forceRefresh) toast(`🔄 ${tr('Catalog refreshed')}: ${totalCnt} ${tr('games available')}`);
     } catch {}
   }
 
-  async function loadActiveRoster(gameId, packId) {
-    if (!isHttp) return;
+  async function loadActiveRoster(gameId, packId, opts = {}) {
     const g = gameId || 'tekken8';
     const p = isCustomPackGameId(g) ? 'custom' : (packId || 'full');
+    const applyFallbackForGame = (gid) => {
+      const prof = Object.values(GAME_PROFILES || {}).find(x => x.assetGameId === gid || x.id === gid);
+      if (prof?.fallbackChars?.length) {
+        activeRoster = { game: gid, gameName: prof.name, pack: p, characters: prof.fallbackChars.map(n => ({ name: n, cached: false })), cachedCount: 0, total: prof.fallbackChars.length, customCount: 0 };
+        populateCharSelects(activeRoster.characters, prof.name);
+        $('p1-char').value = state.p1?.character || '';
+        $('p2-char').value = state.p2?.character || '';
+      }
+    };
+    if (!isHttp) {
+      applyFallbackForGame(opts.fallbackGameId || g);
+      window.FGC_PACK_LINK?.syncUI?.();
+      return;
+    }
     const key = `${g}/${p}`;
     rosterLoadingKey = key;
     try {
       const res = await fetch(`/api/assets/roster?game=${encodeURIComponent(g)}&pack=${encodeURIComponent(p)}`, { cache: 'no-store' });
       if (!res.ok) {
         failedRosterKeys.add(key);
+        applyFallbackForGame(opts.fallbackGameId || g);
+        window.FGC_PACK_LINK?.syncUI?.();
         return;
       }
       failedRosterKeys.delete(key);
       activeRoster = await res.json();
-      populateCharSelects(activeRoster.characters, activeRoster.gameName);
+      if (!activeRoster?.characters?.length && !activeRoster?.isCustomPack) {
+        applyFallbackForGame(opts.fallbackGameId || g);
+      } else {
+        populateCharSelects(activeRoster.characters, activeRoster.gameName);
+      }
       $('p1-char').value = state.p1?.character || '';
       $('p2-char').value = state.p2?.character || '';
       if ($('p1-char2')) $('p1-char2').value = state.p1?.secondaryChar || '';
@@ -8558,8 +8679,11 @@
       if ($('vs-cache-status')) $('vs-cache-status').textContent = cacheStatusTxt;
       if ($('sb-cache-status')) $('sb-cache-status').textContent = cacheStatusTxt;
       renderRosterStrip(true);
+      window.FGC_PACK_LINK?.syncUI?.();
     } catch {
       failedRosterKeys.add(key);
+      applyFallbackForGame(opts.fallbackGameId || g);
+      window.FGC_PACK_LINK?.syncUI?.();
     } finally {
       if (rosterLoadingKey === key) rosterLoadingKey = '';
     }
@@ -9003,7 +9127,7 @@
     $('btn-sb-reset-pos')?.addEventListener('click', () => {
       commitState({
         layoutPos: { ...DEFAULT_LAYOUT_POS },
-        tweaks: { wingSpread: 0 },
+        tweaks: { wingSpread: 0, centerGap: 0, barHeightDelta: 0, wingOffsetY: 0, barScaleContent: false, linkCenterHeight: false },
         eventBar: { offsetX: 0, offsetY: 0, width: 0 },
         commentators: { offsetX: 0, offsetY: 0, width: 0 }
       }, true);
@@ -9027,8 +9151,14 @@
     window.addEventListener('message', (ev) => {
       const msg = ev.data;
       if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'vs-select-element' && msg.element) {
-        openVsInspectorForElement(msg.element, msg.label);
+      if (msg.type === 'fgc-iframe-hotkey') {
+        window.__fgcTriggerGlobalAltHotkey?.(msg.key, msg.code, Boolean(msg.shiftKey));
+      } else if (msg.type === 'vs-history-drag-patch' && msg.overrides) {
+        window.FGC_VS_HISTORY_PANEL?.onPreviewDragPatch?.(msg.overrides, Boolean(msg.commit));
+      } else if (msg.type === 'vs-history-select' && msg.element) {
+        window.FGC_VS_HISTORY_PANEL?.onPreviewElementSelect?.(msg.element, Boolean(msg.moved));
+      } else if (msg.type === 'vs-select-element' && msg.element) {
+        openVsInspectorForElement(msg.element, msg.label, { moved: Boolean(msg.moved), scroll: false });
       } else if (msg.type === 'tb-select-element' && msg.element) {
         window.FGC_TB_PANEL?.selectElement?.(msg.element, msg.label);
       } else if (msg.type === 'tb-drag-patch' && msg.elemKey && msg.pos) {
@@ -9138,7 +9268,7 @@
     $('vs-sel-jumps').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-vs-jump]');
       if (!btn) return;
-      openVsInspectorForElement(btn.dataset.vsJump);
+      openVsInspectorForElement(btn.dataset.vsJump, '', { scroll: true });
     });
     $('vs-insp-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-vspane]');
@@ -9333,6 +9463,7 @@
       const p = syncPackSelectForGame(g, 'full');
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
+      window.FGC_PACK_LINK?.onManualGameOrPackChanged?.(g, p);
       await loadActiveRoster(g, p);
       randomizeMatchupChars({ onlyMissingOrInvalid: true, silent: false });
     });
@@ -9547,6 +9678,13 @@
         });
         return;
       }
+      if (getEffectiveVsUiMode() === 'history' && window.FGC_VS_HISTORY_PANEL?.applyVsDesign) {
+        window.FGC_VS_HISTORY_PANEL.applyVsDesign(id, d?.name || id);
+        $('vs-design-grid')?.querySelectorAll('[data-vs-design]').forEach(c => {
+          c.classList.toggle('active', c.dataset.vsDesign === id);
+        });
+        return;
+      }
       const wasSame = state.vs?.design === id;
       // Always restore pristine factory defaults for the selected built-in VS design (never carry over tweaks from previous preset!)
       commitState(buildBuiltInVsResetPatch(id), true);
@@ -9670,6 +9808,7 @@
       const p = syncPackSelectForGame(g, 'full');
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
+      window.FGC_PACK_LINK?.onManualGameOrPackChanged?.(g, p);
       await loadActiveRoster(g, p);
     });
     $('vs-pc-pack')?.addEventListener('change', async (e) => {
@@ -9680,6 +9819,7 @@
       if ($('sb-quick-pack')) $('sb-quick-pack').value = p;
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
+      window.FGC_PACK_LINK?.onManualGameOrPackChanged?.(g, p);
       await loadActiveRoster(g, p);
     });
 
@@ -9790,6 +9930,7 @@
     $('chk-vs-score').addEventListener('change', (e) => commitState({ vs: { showScore: e.target.checked } }, true));
     $('chk-vs-logo').addEventListener('change', (e) => commitState({ vs: { showLogo: e.target.checked } }, true));
     $('chk-vs-eyebrow').addEventListener('change', (e) => commitState({ vs: { showEyebrow: e.target.checked } }, true));
+    $('chk-vs-subtitle')?.addEventListener('change', (e) => commitState({ vs: { showSubtitle: e.target.checked } }, true));
     $('chk-vs-bandDual').addEventListener('change', (e) => commitState({ vs: { bandDualSideColor: e.target.checked } }, true));
 
     // 4-Side Stylized Edge Band Toggles & Presets
@@ -10014,6 +10155,7 @@
       const p = syncPackSelectForGame(g, 'full');
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
+      window.FGC_PACK_LINK?.onManualGameOrPackChanged?.(g, p);
       await loadActiveRoster(g, p);
       if (state.vs?.viewMode === 'matchup-2x2') {
         randomizeMatchupChars({ onlyMissingOrInvalid: true, silent: false });
@@ -10044,6 +10186,7 @@
       }
       failedRosterKeys.delete(`${g}/${p}`);
       commitState({ vs: { game: g, pack: p } }, true);
+      window.FGC_PACK_LINK?.onManualGameOrPackChanged?.(g, p);
       await loadActiveRoster(g, p);
     };
     const triggerSharedDownloadPack = async () => {
@@ -12832,9 +12975,10 @@
   }
 
   function getEffectiveBracketsPreviewPayload() {
-    if (!bkPreviewDraft) return state;
+    if (!bkPreviewDraft) return { ...state, _isPreviewDraft: false };
     return {
       ...state,
+      _isPreviewDraft: true,
       brackets: getBracketsState(),
       top8: bkPreviewDraft.top8 ? { ...(state.top8 || {}), ...bkPreviewDraft.top8 } : state.top8
     };
@@ -12941,7 +13085,7 @@
     const listHost = $('bk-pool-players-list');
     if (!listHost) return;
     const rows = pool.players || [];
-    const sig = `${bkActivePoolIdx}:${rows.length}:${rows.map(r => r.flag || '').join(',')}`;
+    const sig = `${bkActivePoolIdx}:${rows.length}:${rows.map(r => `${r.name || ''}|${r.flag || ''}|${r.wins || 0}-${r.losses || 0}|${r.status || ''}|${r.seed ?? ''}`).join(',')}`;
     if (listHost.dataset.sig !== sig) {
       listHost.dataset.sig = sig;
       listHost.innerHTML = rows.map((pl, ri) => {
@@ -12992,7 +13136,7 @@
     if ($('bk-st-count-badge')) $('bk-st-count-badge').textContent = `(TOP ${stCut})`;
     if (t16Host) {
       const rows = (bk.top16Rows || []).slice(0, stCut);
-      const sig = `${stCut}:${rows.length}:${rows.map(r => `${r.place || ''}:${r.name || ''}:${r.flag || ''}`).join('|')}`;
+      const sig = `${stCut}:${rows.length}:${rows.map(r => `${r.place || ''}:${r.name || ''}:${r.flag || ''}:${r.record || ''}|${r.wins ?? ''}-${r.losses ?? ''}|${r.status || ''}`).join('|')}`;
       if (t16Host.dataset.sig !== sig) {
         t16Host.dataset.sig = sig;
         t16Host.innerHTML = rows.map((r, i) => {
@@ -13817,7 +13961,7 @@
     bkPreviewDraft = null;
     commitState({
       top8: {
-        sourceSlots: top8Slots,
+        sourceSlots: { ...top8Slots, __replace: true },
         lastBracketSyncAt: synced.syncedAt || Date.now()
       },
       brackets: bkPatch
@@ -13881,7 +14025,7 @@
         bkPatch.subtitle = [synced.selectedEventName, slice.selectedPhaseName].filter(Boolean).join(' · ').toUpperCase();
       }
       const top8Slots = synced.bracket?.byCut?.[8]?.slots || synced.bracket?.byCut?.['8']?.slots || slice.slots || synced.bracket?.slots || {};
-      stageBracketsDraft(bkPatch, { sourceSlots: top8Slots, lastBracketSyncAt: synced.syncedAt || Date.now() });
+      stageBracketsDraft(bkPatch, { sourceSlots: { ...top8Slots, __replace: true }, lastBracketSyncAt: synced.syncedAt || Date.now() });
       return true;
     }
 
@@ -15025,13 +15169,22 @@
       renderTournamentSyncBar();
       return cfg;
     }).catch(() => null);
-    // Restore persisted Layer 1 centralized Start.gg snapshot on panel boot (never mutates Live OBS `state`!)
-    fetch('/api/tournament/sync', { cache: 'no-store' })
+    // Restore persisted Layer 1 centralized tournament snapshot on panel boot (never mutates Live OBS `state`!)
+    const syncReady = fetch('/api/tournament/sync', { cache: 'no-store' })
       .then(r => r.json())
-      .then(snap => { if (snap && snap.syncMeta) applyTournamentSyncSnapshot(snap); })
-      .catch(() => {});
-    Promise.all([stateReady, cfgReady]).then(([, cfg]) => {
+      .then(snap => { if (snap && snap.syncMeta) applyTournamentSyncSnapshot(snap); return snap; })
+      .catch(() => null);
+    Promise.all([stateReady, cfgReady, syncReady]).then(([, cfg, snap]) => {
       if (!cfg) return;
+      if (cfg.autoSync === false) {
+        trnState.autoSyncUserDisabled = true;
+      }
+      const liveProv = trnState.activeLiveProvider
+        || (isRealTournamentProvider(snap?.data?.provider) ? snap.data.provider : null)
+        || (isRealTournamentProvider(state.brackets?.dataOrigin) ? state.brackets.dataOrigin : null);
+      if (liveProv && !trnState.autoSyncUserDisabled && !trnState.autoSyncTimer && canAutoSyncProvider(liveProv)) {
+        setTournamentAutoSync(true, true);
+      }
       const hasSavedTournament =
         (cfg.provider === 'startgg' && cfg.startggUrl && cfg.hasStartggToken) ||
         (cfg.provider === 'challonge' && cfg.challongeUrl && cfg.hasChallongeKey) ||
@@ -15135,6 +15288,8 @@
           if (data._cid === CLIENT_ID && Number(data._seq || 0) <= localSeq) return;
           state = data;
           renderUI();
+          window.FGC_BK_CAROUSEL_PANEL?.syncUI?.();
+          window.FGC_VS_CAROUSEL_PANEL?.syncUI?.();
           window.__FGC_AUDIO_UI__?.refresh();
           pushPreviewConfig();
           if (bc) bc.postMessage({ type: 'state', payload: data, fromSse: true });
@@ -15167,6 +15322,30 @@
           if (bc) bc.postMessage({ type: 'tournament', payload, fromSse: true });
         } catch {}
       });
+      es.addEventListener('brackets-carousel-status', (ev) => {
+        try {
+          const st = JSON.parse(ev.data);
+          window.FGC_BK_CAROUSEL_PANEL?.onRuntimeStatus?.({ ...st, hasLiveOverlay: true });
+        } catch {}
+      });
+      es.addEventListener('brackets-carousel-cmd', (ev) => {
+        try {
+          const cmd = JSON.parse(ev.data);
+          try { bracketsPreviewFrame?.contentWindow?.postMessage({ type: 'brackets-carousel-cmd', cmd }, '*'); } catch {}
+        } catch {}
+      });
+      es.addEventListener('vs-carousel-status', (ev) => {
+        try {
+          const st = JSON.parse(ev.data);
+          window.FGC_VS_CAROUSEL_PANEL?.onRuntimeStatus?.(st);
+        } catch {}
+      });
+      es.addEventListener('vs-carousel-cmd', (ev) => {
+        try {
+          const cmd = JSON.parse(ev.data);
+          try { vsPreviewFrame?.contentWindow?.postMessage({ type: 'vs-carousel-cmd', cmd }, '*'); } catch {}
+        } catch {}
+      });
       es.addEventListener('teambattle', (ev) => {
         try {
           const payload = JSON.parse(ev.data);
@@ -15179,6 +15358,7 @@
           const list = JSON.parse(ev.data);
           window.FGC_CUSTOM_STUDIO?.setOverlays?.(list);
           try { previewFrame?.contentWindow?.postMessage({ type: 'custom-overlays-update', overlays: list }, '*'); } catch {}
+          try { vsPreviewFrame?.contentWindow?.postMessage({ type: 'custom-overlays-update', overlays: list }, '*'); } catch {}
           if (bc) bc.postMessage({ type: 'custom-overlays', payload: list, fromSse: true });
         } catch {}
       });
@@ -16153,8 +16333,17 @@
         gameSel.dispatchEvent(new Event('change', { bubbles: true }));
       }
       commitState(buildBuiltInThemeResetPatch(t), true);
+      window.FGC_PACK_LINK?.onDesignSelected?.(t);
       return true;
     },
+    getActiveRoster: () => activeRoster,
+    getGamesCatalog: () => gamesCatalog,
+    loadActiveRoster,
+    loadResultsRoster,
+    syncPackSelectForGame,
+    populateCharSelects,
+    resolveGameProfile,
+    triggerDownloadPack: () => ($('btn-sb-dl-pack') || $('btn-dl-pack'))?.click(),
     isTournamentSynced: () => Boolean(trnState.snapshot || trnSyncStore?.data?.tournament?.name),
     getCurrentCats: () => ({ sb: currentCat, vs: vsDesignCat, bk: bkDesignCat, res: resDesignCat })
   };
