@@ -142,11 +142,11 @@
       supportsStage: false,
       variantLabel: 'Support',
       variantOptions: [
-        'Appa', 'Badgermole', 'Dark Spirit', 'Ghazan', 'Guru Pathik', 'Gyatso', 'Hakoda',
+        'Ancient Bison', 'Appa', 'Badgermole', 'Dark Spirit', 'Ghazan', 'Guru Pathik', 'Gyatso', 'Hakoda',
         'Imperial Firebender', 'Joo Dee', 'June', 'Kanna', 'Katara', 'Kelsang', 'Li & Lo',
         'Mai', 'Master Pakku', 'Ming-Hua', 'Momo', 'Naga', 'P\'Li', 'Piandao', 'Raava',
-        'Ran & Shaw', 'Rangi', 'Roku', 'Sozin', 'Suki', 'The Big Bad Hippo', 'The Boulder',
-        'Tonraq', 'Unalaq', 'Ursa', 'Vaatu', 'Yue', 'Yun', 'Zhao'
+        'Ran & Shaw', 'Rangi', 'Roku', 'Sonam', 'Sozin', 'Suki', 'The Big Bad Hippo', 'The Boulder',
+        'The Denied', 'Tonraq', 'Unalaq', 'Ursa', 'Vaatu', 'Yue', 'Yun', 'Zhao'
       ],
       fallbackChars: [
         'Aang', 'Avatar State Aang', 'Azula', 'Bolin', 'Iroh', 'Katara', 'Korra', 'Kyoshi',

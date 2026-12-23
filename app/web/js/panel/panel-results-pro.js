@@ -727,6 +727,10 @@
         const list = getPlacements();
         if (!list[i]?.teamChars?.[k]) return;
         list[i].teamChars[k].character = charSel.value || '';
+        const opt = charSel.selectedOptions?.[0];
+        const inSupGroup = Boolean(opt?.parentElement?.tagName === 'OPTGROUP' && /support/i.test(opt.parentElement.label || ''));
+        if (inSupGroup) list[i].teamChars[k].pack = 'support';
+        else delete list[i].teamChars[k].pack;
         if (k === 0 && charSel.value) list[i].character = charSel.value;
         commitPlacements(list, true);
         refreshAll(true);

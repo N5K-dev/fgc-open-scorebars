@@ -1632,7 +1632,7 @@
     if (gameMetaCache.has(assetGame)) {
       const m = gameMetaCache.get(assetGame);
       if (m.characters?.length && shouldPopulateFromProfile()) populateCharSelects(m.characters, profile.name);
-      if (m.variants?.length && profile.supportsVariant && profile.id === 'mk1') {
+      if (m.variants?.length && profile.supportsVariant && (profile.id === 'mk1' || profile.id === 'avatar')) {
         const vNames = m.variants.map(v => v.name).sort((a, b) => a.localeCompare(b));
         populateSelectOptions($('p1-variant'), vNames, `— ${profile.variantLabel || 'Kameo'} —`);
         populateSelectOptions($('p2-variant'), vNames, `— ${profile.variantLabel || 'Kameo'} —`);
@@ -1650,7 +1650,7 @@
       const curProf = resolveGameProfile(state.theme);
       if (curProf.assetGameId === assetGame) {
         if (meta.characters?.length && shouldPopulateFromProfile()) populateCharSelects(meta.characters, profile.name);
-        if (meta.variants?.length && profile.supportsVariant && profile.id === 'mk1') {
+        if (meta.variants?.length && profile.supportsVariant && (profile.id === 'mk1' || profile.id === 'avatar')) {
           const vNames = meta.variants.map(v => v.name).sort((a, b) => a.localeCompare(b));
           populateSelectOptions($('p1-variant'), vNames, `— ${profile.variantLabel || 'Kameo'} —`);
           populateSelectOptions($('p2-variant'), vNames, `— ${profile.variantLabel || 'Kameo'} —`);
@@ -11182,8 +11182,14 @@
     const names = (resRoster.characters && resRoster.characters.length)
       ? ['', ...resRoster.characters.map(c => c.name)]
       : T8_CHARS;
-    const list = (extraChar && !names.includes(extraChar)) ? [...names, extraChar] : names;
-    return list.map(ch => `<option value="${ch.replace(/"/g, '&quot;')}">${ch || '— None —'}</option>`).join('');
+    const supNames = Array.isArray(resRoster.supportCharacters) ? resRoster.supportCharacters.map(c => c.name).filter(Boolean) : [];
+    const list = (extraChar && !names.includes(extraChar) && !supNames.includes(extraChar)) ? [...names, extraChar] : names;
+    const escOpt = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    let html = list.map(ch => `<option value="${escOpt(ch)}">${escOpt(ch) || '— None —'}</option>`).join('');
+    if (supNames.length) {
+      html += `<optgroup label="🛡️ ${escOpt(tr('Supports (Avatar)'))}">${supNames.map(ch => `<option value="${escOpt(ch)}">${escOpt(ch)}</option>`).join('')}</optgroup>`;
+    }
+    return html;
   }
 
   function buildResultsPlayersRows() {
@@ -11481,13 +11487,19 @@
       if (!assignedMap.has(k)) assignedMap.set(k, []);
       assignedMap.get(k).push(idx + 1);
     });
-    const sig = `${resRoster.game}|${resRoster.pack}|${resRoster.cachedCount}|${resRoster.customCount || 0}|${resRoster.total}|${q}|${resQuickAssignSlot}|${placements.map(p => p.character || '').join(',')}`;
+    const slotTeamSig = Array.isArray(placements[resQuickAssignSlot]?.teamChars)
+      ? placements[resQuickAssignSlot].teamChars.map(t => `${t.character || ''}:${t.pack || ''}`).join('+')
+      : '';
+    const supTotal = Array.isArray(resRoster.supportCharacters) ? resRoster.supportCharacters.length : 0;
+    const sig = `${resRoster.game}|${resRoster.pack}|${resRoster.cachedCount}|${resRoster.customCount || 0}|${resRoster.total}|${supTotal}|${q}|${resQuickAssignSlot}|${placements.map(p => p.character || '').join(',')}|${slotTeamSig}`;
     if (!force && sig === lastResRosterSig) return;
     lastResRosterSig = sig;
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const chars = (resRoster.characters || []).filter(c => !q || normText(`${c.name} ${c.shortName} ${c.codename}`).includes(q));
+    const supChars = (resRoster.supportCharacters || []).filter(c => !q || normText(`${c.name} ${c.parentChar || ''} ${c.codename}`).includes(q));
     const slotNum = resQuickAssignSlot + 1;
-    host.innerHTML = chars.map(c => {
+    const activeTeam = Array.isArray(placements[resQuickAssignSlot]?.teamChars) ? placements[resQuickAssignSlot].teamChars : [];
+    const mainHtml = chars.map(c => {
       const cn = normText(c.name).trim();
       const slots = assignedMap.get(cn) || [];
       const isCurSlot = slots.includes(slotNum);
@@ -11517,7 +11529,41 @@
           ${delBtn}
         </span>
       </div>`;
-    }).join('') || `<div style="grid-column:1/-1;color:var(--muted);font-size:11px;padding:8px;">${resRoster.isCustomPack ? esc(tr('This Custom Pack has no characters yet — click "📁 Import Folder" or "⬆ Custom PNG" above.')) : esc(tr('No characters matched.'))}</div>`;
+    }).join('');
+    let supHtml = '';
+    if (supChars.length) {
+      const supRows = supChars.map(c => {
+        const cn = normText(c.name).trim();
+        const inTeam = activeTeam.some(tc => normText(tc.character).trim() === cn);
+        const isMainCur = normText(placements[resQuickAssignSlot]?.character || '').trim() === cn;
+        const teamBtnStyle = inTeam
+          ? 'border-color:#22d3ee;background:rgba(34,211,238,0.22);color:#bae6fd;font-weight:900;'
+          : 'border-color:rgba(56,189,248,0.55);color:#7dd3fc;';
+        const assignStyle = isMainCur
+          ? 'border-color:var(--gold);background:var(--gold);color:#0b0d14;font-weight:900;'
+          : 'border-color:rgba(99,102,241,0.55);';
+        return `
+        <div class="roster-chip is-support ${c.cached ? 'cached' : ''}">
+          <span class="roster-chip-left">
+            <span class="roster-chip-name" title="${esc(c.name)} · ${esc(tr('Support of'))} ${esc(c.parentChar || '')}${c.cached ? ' (Cached Offline)' : ' (Auto-downloads on select)'}">
+              ${c.cached ? '✅ ' : ''}${esc(c.name)}
+            </span>
+            ${c.parentChar ? `<span class="roster-chip-parent">${esc(c.parentChar)}</span>` : ''}
+          </span>
+          <span class="roster-chip-btns">
+            <button type="button" data-res-support-add="${esc(c.name)}" style="${teamBtnStyle}" title="${esc(tr('Toggle Support in 3-character team for'))} #${slotNum}">${inTeam ? '✓👥' : '+👥'}</button>
+            <button type="button" data-res-char-assign="${esc(c.name)}" data-res-char-pack="support" style="${assignStyle}" title="${esc(tr('Assign to Placement'))} #${slotNum}">#${slotNum}</button>
+          </span>
+        </div>`;
+      }).join('');
+      supHtml = `
+        <div class="roster-subsection-head">
+          <span>🛡️ ${esc(tr('Supports (Avatar)'))} <b class="roster-sub-count">${supChars.length}</b></span>
+          <small>${esc(tr('Click +👥 to add up to 3 fighters/supports to'))} #${slotNum}</small>
+        </div>
+        ${supRows}`;
+    }
+    host.innerHTML = (mainHtml + supHtml) || `<div style="grid-column:1/-1;color:var(--muted);font-size:11px;padding:8px;">${resRoster.isCustomPack ? esc(tr('This Custom Pack has no characters yet — click "📁 Import Folder" or "⬆ Custom PNG" above.')) : esc(tr('No characters matched.'))}</div>`;
   }
 
   async function loadResultsRoster(gameId, packId) {
@@ -12815,13 +12861,66 @@
         }
         return;
       }
+      const supAddBtn = e.target.closest('[data-res-support-add]');
+      if (supAddBtn) {
+        const charName = supAddBtn.dataset.resSupportAdd;
+        const idx = resQuickAssignSlot;
+        const pls = getResPlacementsClone();
+        const pl = pls[idx];
+        if (!pl) return;
+        const mk = (name, pack = '') => ({
+          id: `tc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          character: String(name || '').trim(),
+          pack,
+          imageUrl: '',
+          zoom: 100,
+          x: 0,
+          y: 0,
+          flip: false
+        });
+        let arr = Array.isArray(pl.teamChars) && pl.teamChars.length
+          ? pl.teamChars.map(t => ({ ...t }))
+          : (pl.character ? [mk(pl.character)] : []);
+        const existingIdx = arr.findIndex(t => normText(t.character) === normText(charName));
+        if (existingIdx >= 0) {
+          arr.splice(existingIdx, 1);
+          if (arr.length <= 1) {
+            pl.character = arr[0]?.character || '';
+            pl.teamChars = [];
+          } else {
+            pl.teamChars = arr;
+          }
+          commitState({ results: { placements: pls } }, true);
+          renderResRosterStrip(true);
+          toast(`➖ #${idx + 1} · ${tr('Removed support')} ${charName}`);
+          return;
+        }
+        if (arr.length >= 3) {
+          toast(`👥 ${tr('Team full (3 max) — remove one or edit in 👥')}`);
+          return;
+        }
+        arr.push(mk(charName, 'support'));
+        pl.teamChars = arr;
+        if (!pl.teamLayout) pl.teamLayout = 'auto';
+        if (!pl.character && arr[0]?.character) pl.character = arr[0].character;
+        commitState({ results: { placements: pls } }, true);
+        renderResRosterStrip(true);
+        toast(`✅ #${idx + 1} (${pl.name || `Player ${idx + 1}`}) + ${charName} (Support)`);
+        return;
+      }
       const assignBtn = e.target.closest('[data-res-char-assign]');
       if (assignBtn) {
         const charName = assignBtn.dataset.resCharAssign;
+        const assignPack = assignBtn.dataset.resCharPack || '';
         const idx = resQuickAssignSlot;
         const pls = getResPlacementsClone();
         if (pls[idx]) {
           pls[idx].character = charName;
+          if (Array.isArray(pls[idx].teamChars) && pls[idx].teamChars.length) {
+            pls[idx].teamChars[0].character = charName;
+            if (assignPack) pls[idx].teamChars[0].pack = assignPack;
+            else delete pls[idx].teamChars[0].pack;
+          }
           commitState({ results: { placements: pls } }, true);
           renderResRosterStrip(true);
           toast(`✅ #${idx + 1} (${pls[idx].name || `Player ${idx + 1}`}) → ${charName}`);
@@ -16294,6 +16393,7 @@
     getResPlacementsClone,
     selectResultsPlayerForFraming,
     getResRosterCount: () => (resRoster.characters || []).length,
+    getResRoster: () => resRoster,
     getPresetsDb: () => presetsDb,
     setPresetsDb: (list) => { presetsDb = Array.isArray(list) ? list : []; renderPresetsList(); },
     renderThemeGallery,

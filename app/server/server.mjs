@@ -93,11 +93,45 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const WEB_DIR = path.join(ROOT_DIR, 'app', 'web');
 const ASSETS_STATIC_DIR = path.join(ROOT_DIR, 'assets');
 
-export const APP_VERSION = '3.4.5';
+export const APP_VERSION = '3.4.6';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
 
 // Curated offline-ready multi-locale highlights for installed versions (shown in Version & What's New modal)
 const RELEASE_HIGHLIGHTS = {
+  '3.4.6': {
+    title: {
+      en: 'Minor Fixes & Stability Improvements',
+      es: 'Correcciones Menores y Mejoras de Estabilidad',
+      ja: '軽微な修正および安定性の向上',
+      de: 'Kleinere Korrekturen & Stabilitätsverbesserungen',
+      fr: 'Corrections mineures et améliorations de stabilité',
+      it: 'Correzioni minori e miglioramenti di stabilità',
+      pt: 'Correções menores e melhorias de estabilidade'
+    },
+    items: {
+      en: [
+        'Minor fixes and general improvements across character asset resolution, Results, and Scorebars.'
+      ],
+      es: [
+        'Correcciones menores y mejoras generales en la resolución de assets, Resultados y Marcadores.'
+      ],
+      ja: [
+        'キャラクターアセット取得、リザルト、スコアバーに関する軽微な修正と全般的な改善。'
+      ],
+      de: [
+        'Kleinere Korrekturen und allgemeine Verbesserungen bei Charakter-Assets, Ergebnissen und Scorebars.'
+      ],
+      fr: [
+        'Corrections mineures et améliorations générales sur les assets de personnages, Résultats et Scorebars.'
+      ],
+      it: [
+        'Correzioni minori e miglioramenti generali su asset personaggi, Risultati e Scorebar.'
+      ],
+      pt: [
+        'Correções menores e melhorias gerais na resolução de assets, Resultados e Marcadores.'
+      ]
+    }
+  },
   '3.4.5': {
     title: {
       en: 'VS History Pro Studio, VS Carousel, Smart Pack Link, Bar Geometry & 4 New Avatar HUDs',

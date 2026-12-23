@@ -984,6 +984,65 @@ export function createAssetManager(dataDir) {
     return null;
   }
 
+  function buildSupportRosterEntries(gameId, baseCfg, supportCfg) {
+    const packDir = path.join(ASSETS_DIR, gameId, 'support');
+    const map = baseCfg?.character_to_codename || {};
+    const hasSizes = Boolean(supportCfg?.image_sizes && Object.keys(supportCfg.image_sizes).length);
+    const out = [];
+    for (const [parentName, meta] of Object.entries(map)) {
+      if (parentName.toLowerCase() === 'random') continue;
+      const codename = meta?.codename;
+      const skins = meta?.skin_name;
+      if (!codename || !skins || typeof skins !== 'object') continue;
+      for (const [k, skinObj] of Object.entries(skins)) {
+        const supName = String(skinObj?.name || '').trim();
+        if (!supName) continue;
+        const skinIdx = Number(k);
+        if (!Number.isFinite(skinIdx)) continue;
+        const size = supportCfg?.image_sizes?.[codename]?.[String(skinIdx)] || null;
+        if (hasSizes && !size) continue;
+        const { candidates } = buildCharFilenameCandidates(gameId, 'support', supportCfg, codename, skinIdx);
+        const hit = findCachedCharFile(packDir, candidates);
+        out.push({
+          name: supName,
+          shortName: supName,
+          parentChar: parentName,
+          codename,
+          skinIdx,
+          pack: 'support',
+          isSupport: true,
+          filename: hit ? hit.filename : candidates[0],
+          cached: Boolean(hit),
+          custom: false,
+          customOnly: false,
+          thumbUrl: '',
+          updatedAt: 0,
+          hasAsset: true,
+          eyesight: null,
+          size,
+          rescale: 1
+        });
+      }
+    }
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+
+  function matchSupportEntry(baseCfg, supportCfg, queryName) {
+    const cleanQ = String(queryName || '').replace(/^support:/i, '').replace(/\s*\(support\)\s*$/i, '').trim();
+    const q = norm(cleanQ);
+    if (!q) return null;
+    const entries = buildSupportRosterEntries('', baseCfg, supportCfg);
+    for (const e of entries) {
+      if (norm(e.name) === q) return { displayName: e.name, codename: e.codename, skinIdx: e.skinIdx, parentChar: e.parentChar };
+    }
+    for (const e of entries) {
+      const en = norm(e.name);
+      if (en.includes(q) || q.includes(en)) return { displayName: e.name, codename: e.codename, skinIdx: e.skinIdx, parentChar: e.parentChar };
+    }
+    return null;
+  }
+
   async function getRoster(gameId = 'tekken8', packId = 'full') {
     const g = safeSeg(gameId || 'tekken8');
     const p = safeSeg(packId || 'full');
@@ -1053,6 +1112,25 @@ export function createAssetManager(dataDir) {
 
     try {
       const { baseCfg, packCfg } = await getGameConfigs(g, p);
+      const isSupportPack = p === 'support' || (Array.isArray(packCfg?.type) && packCfg.type.includes('support'));
+      if (isSupportPack) {
+        const characters = buildSupportRosterEntries(g, baseCfg, packCfg);
+        const cachedCount = characters.filter(c => c.cached).length;
+        return {
+          game: g,
+          gameName: baseCfg.name || g.toUpperCase(),
+          pack: p,
+          packName: packCfg.name || p,
+          isCustomPack: false,
+          isSupportPack: true,
+          credits: packCfg.credits || 'StreamHelperAssets Community',
+          total: characters.length,
+          cachedCount,
+          customCount: 0,
+          characters,
+          supportCharacters: []
+        };
+      }
       const packDir = path.join(ASSETS_DIR, g, p);
       const map = baseCfg.character_to_codename || {};
       const characters = [];
@@ -1096,6 +1174,14 @@ export function createAssetManager(dataDir) {
       }
       appendExtraCustomChars(characters);
       characters.sort((a, b) => a.name.localeCompare(b.name));
+      let supportCharacters = [];
+      const catGame = FEATURED_GAMES.find(x => x.id === g);
+      if (catGame?.packs?.includes('support')) {
+        try {
+          const { packCfg: supCfg } = await getGameConfigs(g, 'support');
+          supportCharacters = buildSupportRosterEntries(g, baseCfg, supCfg);
+        } catch {}
+      }
       const cachedCount = characters.filter(c => c.cached).length;
       const customCount = characters.filter(c => c.custom).length;
       return {
@@ -1108,7 +1194,8 @@ export function createAssetManager(dataDir) {
         total: characters.length,
         cachedCount,
         customCount,
-        characters
+        characters,
+        supportCharacters
       };
     } catch (err) {
       // Offline fallback for Tekken 8 if never fetched yet
@@ -1149,7 +1236,8 @@ export function createAssetManager(dataDir) {
    */
   async function ensureCharacterRender(gameId, packId, charQuery, skinIdx = 0) {
     const g = safeSeg(gameId || 'tekken8');
-    const rawP = safeSeg(packId || 'full');
+    const forceSupport = /^support:/i.test(String(charQuery || '').trim());
+    const rawP = safeSeg(forceSupport ? 'support' : (packId || 'full'));
     const catEntry = FEATURED_GAMES.find(x => x.id === g);
     const p = (catEntry && Array.isArray(catEntry.packs) && catEntry.packs.length && !catEntry.packs.includes(rawP))
       ? (catEntry.defaultPack || catEntry.packs[0] || 'full')
@@ -1189,14 +1277,23 @@ export function createAssetManager(dataDir) {
     }
 
     const { baseCfg, packCfg } = await getGameConfigs(g, p);
-    const matched = matchCharacterEntry(baseCfg, charQuery);
-    if (!matched?.codename) return null;
+    const isSupportPack = p === 'support' || (Array.isArray(packCfg?.type) && packCfg.type.includes('support'));
+    let matched = isSupportPack
+      ? matchSupportEntry(baseCfg, packCfg, charQuery)
+      : matchCharacterEntry(baseCfg, charQuery);
+    if (!matched?.codename) {
+      if (!isSupportPack && catEntry?.packs?.includes('support')) {
+        return ensureCharacterRender(g, 'support', charQuery, 0);
+      }
+      return null;
+    }
+    const effectiveSkinIdx = (typeof matched.skinIdx === 'number') ? matched.skinIdx : skinIdx;
 
     // Also check custom upload keyed by canonical displayName
     const customCanon = getCustomCharFile(g, matched.displayName);
     if (customCanon) return { filePath: customCanon, custom: true };
 
-    const { candidates, pad2, raw1 } = buildCharFilenameCandidates(g, p, packCfg, matched.codename, skinIdx);
+    const { candidates, pad2, raw1 } = buildCharFilenameCandidates(g, p, packCfg, matched.codename, effectiveSkinIdx);
     const packDir = path.join(ASSETS_DIR, g, p);
     fs.mkdirSync(packDir, { recursive: true });
 
@@ -1206,13 +1303,13 @@ export function createAssetManager(dataDir) {
         filePath: cachedHit.localPath,
         codename: matched.codename,
         displayName: matched.displayName,
-        eyesight: packCfg?.eyesights?.[matched.codename]?.[String(skinIdx)] || null,
-        size: packCfg?.image_sizes?.[matched.codename]?.[String(skinIdx)] || null
+        eyesight: packCfg?.eyesights?.[matched.codename]?.[String(effectiveSkinIdx)] || null,
+        size: packCfg?.image_sizes?.[matched.codename]?.[String(effectiveSkinIdx)] || null
       };
     }
 
     // Download from StreamHelperAssets raw CDN and cache atomically (coalesce concurrent requests)
-    const flightKey = `${g}/${p}/${matched.codename}/${skinIdx}`;
+    const flightKey = `${g}/${p}/${matched.codename}/${effectiveSkinIdx}`;
     if (inFlightRenders.has(flightKey)) {
       return inFlightRenders.get(flightKey);
     }
@@ -1239,12 +1336,12 @@ export function createAssetManager(dataDir) {
           filePath: localPath,
           codename: matched.codename,
           displayName: matched.displayName,
-          eyesight: packCfg?.eyesights?.[matched.codename]?.[String(skinIdx)] || null,
-          size: packCfg?.image_sizes?.[matched.codename]?.[String(skinIdx)] || null
+          eyesight: packCfg?.eyesights?.[matched.codename]?.[String(effectiveSkinIdx)] || null,
+          size: packCfg?.image_sizes?.[matched.codename]?.[String(effectiveSkinIdx)] || null
         };
       }
       // Fallback to skin 0 if requested alt skin doesn't exist
-      if (skinIdx !== 0) return ensureCharacterRender(g, p, charQuery, 0);
+      if (effectiveSkinIdx !== 0 && !isSupportPack) return ensureCharacterRender(g, p, charQuery, 0);
       return null;
     })();
     inFlightRenders.set(flightKey, task);
@@ -1291,7 +1388,7 @@ export function createAssetManager(dataDir) {
         if (!ch) break;
         downloadJob.currentChar = ch.name;
         try {
-          const ok = await ensureCharacterRender(g, p, ch.name, 0);
+          const ok = await ensureCharacterRender(g, p, ch.name, ch.skinIdx ?? 0);
           if (ok) downloadJob.cached++;
           else downloadJob.failed++;
         } catch {
@@ -1957,9 +2054,16 @@ export function createAssetManager(dataDir) {
       }
     }
     characters.sort((a, b) => a.name.localeCompare(b.name));
-    const variants = Object.entries(baseCfg.variant_to_codename || {})
+    let variants = Object.entries(baseCfg.variant_to_codename || {})
       .map(([name, meta]) => ({ name, codename: meta?.codename || '' }))
       .filter(v => v.codename);
+    if (!variants.length && FEATURED_GAMES.find(x => x.id === g)?.packs?.includes('support')) {
+      try {
+        const { packCfg: supCfg } = await getGameConfigs(g, 'support');
+        variants = buildSupportRosterEntries(g, baseCfg, supCfg)
+          .map(s => ({ name: s.name, codename: s.codename }));
+      } catch {}
+    }
     const stages = Object.entries(baseCfg.stage_to_codename || {})
       .map(([name, meta]) => ({ name, codename: meta?.codename || '' }))
       .filter(s => s.codename)

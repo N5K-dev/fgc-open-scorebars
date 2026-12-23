@@ -1738,13 +1738,15 @@
         if (!it || typeof it !== 'object') continue;
         const customSrc = resolveMediaSrc(it.imageUrl || '');
         const charName = String(it.character || '').trim();
-        const src = customSrc || (charName ? buildCharRenderUrl(game, pack, charName) : '');
+        const itemPack = it.pack ? String(it.pack).trim() : pack;
+        const src = customSrc || (charName ? buildCharRenderUrl(game, itemPack, charName) : '');
         if (!src && !charName) continue;
         out.push({
           idx: k,
           origIdx: k,
           id: String(it.id || `tc-${k}`),
           character: charName,
+          pack: it.pack ? String(it.pack).trim() : '',
           imageUrl: customSrc,
           src,
           zoom: Math.max(30, Math.min(360, Number(it.zoom ?? 100))),
