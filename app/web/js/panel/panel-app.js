@@ -1,6 +1,51 @@
 // Copyright (c) 2026 Nordi5ke (N5K-dev)
 // SPDX-License-Identifier: GPL-3.0-only
 (() => {
+  function escHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function safeHttpUrl(u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    if (/^(https?:\/\/|\/media\/|\/api\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s)) return s;
+    return '';
+  }
+  function armTwoClick(btn, confirmLabel, toastMsg, windowMs = 4200) {
+    if (!btn) return true;
+    const now = Date.now();
+    const armedUntil = Number(btn.dataset.armUntil || 0);
+    if (now <= armedUntil) {
+      btn.dataset.armUntil = '0';
+      if (btn._armTimer) { clearTimeout(btn._armTimer); btn._armTimer = null; }
+      if (btn.dataset.armOrig != null) {
+        btn.textContent = btn.dataset.armOrig;
+        delete btn.dataset.armOrig;
+      }
+      btn.classList.remove('is-armed');
+      return true;
+    }
+    if (btn.dataset.armOrig == null) btn.dataset.armOrig = btn.textContent;
+    btn.dataset.armUntil = String(now + windowMs);
+    btn.textContent = confirmLabel;
+    btn.classList.add('is-armed');
+    if (toastMsg) toast(toastMsg);
+    if (btn._armTimer) clearTimeout(btn._armTimer);
+    btn._armTimer = setTimeout(() => {
+      btn.dataset.armUntil = '0';
+      if (btn.dataset.armOrig != null) {
+        btn.textContent = btn.dataset.armOrig;
+        delete btn.dataset.armOrig;
+      }
+      btn.classList.remove('is-armed');
+    }, windowMs);
+    return false;
+  }
+
   /* =========================================================================
      CATALOGS: 33 T8/FGC + 24 SF6 DESIGNS, 12+ CUSTOM PC FONTS, 114 FLAGS
      ========================================================================= */
@@ -14,6 +59,9 @@
     { id: 't8-twt-2026-official', name: '★ TWT 2026 Official Blade', cat: 'blade',   layout: 'Blade T8',     colors: ['#f41f64','#181822','#f41f64'],
       pv: { lay:'blade', sh:'blade', fs:'blade', cs:'float', edge:true,  bg:'rgba(20,20,30,0.9)',  p1:'#f41f64', p2:'#f41f64', sc1:'linear-gradient(135deg,#f41f64,#a50f46)', sc2:'linear-gradient(135deg,#f41f64,#a50f46)', sct:'#fff', cbg:'transparent', ct:'#fff', tx:'#fff', sp1:'#f43f5e', sp2:'#f43f5e' },
       desc: 'Modern TWT broadcast blade: smoked dark glass, crimson-magenta portrait edge, slanted score trapezoid, and integrated flags.' },
+    { id: 't8-mixup-2025',        name: '★ T8 The Mixup 2025',        cat: 'blade',   layout: 'Mixup 2025',   colors: ['#e11d48','#15161f','#fb7185'],
+      pv: { lay:'blade', sh:'blade', fs:'blade', cs:'trap',  edge:true,  bg:'linear-gradient(90deg,rgba(225,29,72,0.48),rgba(18,19,27,0.95) 68%)', p1:'#e11d48', p2:'#e11d48', sc1:'linear-gradient(180deg,#f43f5e,#be123c)', sc2:'linear-gradient(180deg,#f43f5e,#be123c)', sct:'#fff', cbg:'linear-gradient(90deg,#e11d48 0%,#e11d48 14%,#161720 15%,#161720 85%,#e11d48 86%,#e11d48 100%)', ct:'#fff', tx:'#fff', sp1:'#fb7185', sp2:'#fb7185' },
+      desc: 'The Mixup 2025 Tekken 8 broadcast HUD: 60px CAD-slanted blades, ISO code blocks, pointed score chevrons & nested center trapezoid — 100% Style Studio color reactive.' },
     { id: 't8-twt-finals-pro',    name: '★ TWT 2019 Grand Finals',   cat: 'blade',   layout: 'Crown TWT',    colors: ['#e53927','#161c28','#2474f5'],
       pv: { lay:'crown', sh:'diag',  fs:'blade', cs:'trap',  edge:false, bg:'linear-gradient(180deg,#1b2230,#0d1118)', p1:'#e53927', p2:'#2474f5', sc1:'#e53927', sc2:'#2474f5', sct:'#fff', cbg:'#111622', ct:'#fff', tx:'#fff', sp1:'#f44336', sp2:'#3b82f6' },
       desc: 'Classic TWT Finals silhouette: full-height slanted flags with sharp red vs. blue broadcast plates.' },
@@ -206,7 +254,7 @@
     centerOffsetX: 0, centerOffsetY: 0, centerLayout: 'theme', centerRadius: -1, centerBorderW: -1, centerOpacity: 100,
     centerGlow: 'theme', centerCustomColors: false, centerBgAlpha: 94, centerTextColor: '#ffffff',
     centerBorderColor: '#ffd24d', centerFormatBg: '#ffd24d', centerFormatText: '#0b0d14',
-    outerBlade: 'theme', bladeSlant: 22, barHeight: 0, flagWidth: 62, flagOpacity: 100,
+    outerBlade: 'theme', bladeSlant: 22, barHeight: 0, flagScale: 100, flagWidth: 62, flagHeight: 0, flagOffsetX: 0, flagOffsetY: 0, flagRadius: -1, flagSlant: -1, flagGap: -1, flagOpacity: 100,
     flagFadeMode: 'fade-out', flagFadeCurve: 'smooth', flagFadeIn: 0, flagFadeStart: 34, flagFadeEnd: 98,
     flagFadeAngle: 0, flagFit: 'fit', flagZoom: 100, flagShiftX: 0, flagShiftY: 0, flagSaturation: 100, flagBrightness: 96,
     showIsoCode: 'theme',
@@ -230,7 +278,7 @@
   };
 
   const THEME_SLANTS = {
-    't8-native-hud': 26, 't8-twt-2026-official': 26, 't8-twt-finals-pro': 14, 't8-blade-cyber-gold': 26,
+    't8-native-hud': 26, 't8-twt-2026-official': 26, 't8-mixup-2025': 16, 't8-twt-finals-pro': 14, 't8-blade-cyber-gold': 26,
     't8-blade-heat-neon': 24, 't8-heat-ignited': 14, 't8-twt-official': 14, 't8-iron-fist-gold': 16,
     't8-ewc-riyadh': 14, 't8-mishima-electric': 16, 't8-devil-gene': 18, 't8-g-corp-tactical': 14,
     't8-evo-grand-finals': 16, 't8-jin-flame': 18, 't8-kazuya-crimson': 14, 't8-kazama-sanctuary': 12,
@@ -995,10 +1043,10 @@
       resultsPreviewFrame.contentWindow.postMessage({ type: 'state-update', state }, '*');
     }
   }
-  previewFrame.addEventListener('load', () => { if (activeWorkspace === 'scorebars') pushPreviewConfig('scorebars'); });
-  vsPreviewFrame?.addEventListener('load', () => { if (activeWorkspace === 'vs') pushPreviewConfig('vs'); });
-  bracketsPreviewFrame?.addEventListener('load', () => { if (activeWorkspace === 'brackets') pushPreviewConfig('brackets'); });
-  resultsPreviewFrame?.addEventListener('load', () => { if (activeWorkspace === 'results') pushPreviewConfig('results'); });
+  previewFrame.addEventListener('load', () => pushPreviewConfig('scorebars'));
+  vsPreviewFrame?.addEventListener('load', () => pushPreviewConfig('vs'));
+  bracketsPreviewFrame?.addEventListener('load', () => pushPreviewConfig('brackets'));
+  resultsPreviewFrame?.addEventListener('load', () => pushPreviewConfig('results'));
 
   let pushTimer = null;
   function commitState(patch, immediate = false) {
@@ -1226,25 +1274,77 @@
     pushPreviewConfig();
 
     if (isHttp) {
-      const send = () => {
-        const payload = {
-          ...state,
-          ...(isSilentAudio ? { _silentAudio: true } : {}),
-          ...(state.audio ? { audio: { __replace: true, ...state.audio } } : {}),
-          vs: {
-            ...(state.vs || {}),
-            matchupArtPos: { __replace: true, ...(state.vs?.matchupArtPos || {}) }
-          },
-          top8: {
-            ...(state.top8 || {}),
-            sourceSlots: { __replace: true, ...(state.top8?.sourceSlots || {}) }
+      if (!commitState._mergeDiff) {
+        commitState._mergeDiff = function mergeDiff(a, b) {
+          const out = { ...(a || {}) };
+          for (const [k, v] of Object.entries(b || {})) {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+            if (v && typeof v === 'object' && !Array.isArray(v)) {
+              if (v.__replace === true) {
+                out[k] = structuredClone(v);
+              } else if (out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) {
+                out[k] = mergeDiff(out[k], v);
+              } else {
+                out[k] = structuredClone(v);
+              }
+            } else {
+              out[k] = v;
+            }
           }
+          return out;
         };
+      }
+      commitState._pendingDiff = commitState._pendingDiff
+        ? commitState._mergeDiff(commitState._pendingDiff, cleanPatch)
+        : structuredClone(cleanPatch);
+      if (isSilentAudio) commitState._pendingSilent = true;
+
+      const send = () => {
+        const diff = commitState._pendingDiff;
+        const silentFlag = Boolean(commitState._pendingSilent);
+        commitState._pendingDiff = null;
+        commitState._pendingSilent = false;
+        if (!diff) return Promise.resolve();
+        const payload = {
+          ...diff,
+          _cid: CLIENT_ID,
+          _seq: localSeq,
+          ...(silentFlag ? { _silentAudio: true } : {})
+        };
+        if (diff.audio && state.audio) {
+          payload.audio = { __replace: true, ...state.audio };
+        }
+        if (diff.vs && Object.prototype.hasOwnProperty.call(diff.vs, 'matchupArtPos')) {
+          payload.vs = {
+            ...payload.vs,
+            matchupArtPos: { __replace: true, ...(state.vs?.matchupArtPos || {}) }
+          };
+        }
+        if (diff.top8 && Object.prototype.hasOwnProperty.call(diff.top8, 'sourceSlots')) {
+          payload.top8 = {
+            ...payload.top8,
+            sourceSlots: { __replace: true, ...(state.top8?.sourceSlots || {}) }
+          };
+        }
         return fetch('/api/state', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
-        }).catch(() => {});
+        }).then((res) => {
+          if (!res.ok) {
+            const now = Date.now();
+            if (now - (commitState._lastErrToast || 0) > 4000) {
+              commitState._lastErrToast = now;
+              toast(`⚠️ Failed to save state (HTTP ${res.status})`);
+            }
+          }
+        }).catch(() => {
+          const now = Date.now();
+          if (now - (commitState._lastErrToast || 0) > 4000) {
+            commitState._lastErrToast = now;
+            toast('⚠️ Server unreachable — changes not saved');
+          }
+        });
       };
       clearTimeout(pushTimer);
       if (immediate) send();
@@ -1556,8 +1656,9 @@
       el.style.maskRepeat = 'no-repeat';
       el.style.webkitMaskSize = '100% 100%';
       el.style.maskSize = '100% 100%';
+      const shiftY = Number(st.flagShiftY ?? 0);
       const sx = side === 'p1' ? shiftX : -shiftX;
-      const svgStyle = `transform:scale(${(zoom / 100).toFixed(2)}) translateX(${sx}%);filter:saturate(${(sat / 100).toFixed(2)}) brightness(${(bright / 100).toFixed(2)});`;
+      const svgStyle = `transform:scale(${(zoom / 100).toFixed(2)}) translate(${sx}%, ${shiftY}%);filter:saturate(${(sat / 100).toFixed(2)}) brightness(${(bright / 100).toFixed(2)});`;
       el.innerHTML = flags.map((svg, idx) => {
         let extra = `width:${itemW}px;`;
         if (isDual && idx === 1) {
@@ -1565,7 +1666,10 @@
           extra += side === 'p1' ? 'margin-left:-12px;' : 'margin-right:-12px;';
           extra += `-webkit-mask-image:linear-gradient(${dir},transparent 0%,rgba(0,0,0,0.45) 14%,#000 30%,#000 100%);mask-image:linear-gradient(${dir},transparent 0%,rgba(0,0,0,0.45) 14%,#000 30%,#000 100%);`;
         }
-        return `<span class="ff-flag-item" style="${extra}">${svg.replace('<svg ', `<svg style="${svgStyle}" `)}</span>`;
+        const cleanSvg = /preserveAspectRatio=/i.test(svg)
+          ? svg.replace(/preserveAspectRatio="[^"]*"/i, 'preserveAspectRatio="xMidYMid slice"')
+          : svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ');
+        return `<span class="ff-flag-item" style="${extra}">${cleanSvg.replace('<svg ', `<svg style="${svgStyle}" `)}</span>`;
       }).join('');
     };
     renderDemoSide($('ff-live-p1-flags'), 'p1', r1.list);
@@ -1808,8 +1912,13 @@
     const status = $(`${side}-avatar-status`);
     const clr = $(`btn-${side}-avatar-clear`);
     if (url) {
-      const src = /^https?:\/\//i.test(url) && isHttp ? `/api/avatar-proxy?url=${encodeURIComponent(url)}` : url;
-      thumb.innerHTML = `<img src="${src}" alt="" />`;
+      const safe = safeHttpUrl(url);
+      if (safe) {
+        const src = /^https?:\/\//i.test(safe) && isHttp ? `/api/avatar-proxy?url=${encodeURIComponent(safe)}` : safe;
+        thumb.innerHTML = `<img src="${escHtml(src)}" alt="" />`;
+      } else {
+        thumb.textContent = '👤';
+      }
       status.textContent = url.startsWith('/media/') ? 'Local photo uploaded' : 'Synced from tournament';
       clr.style.display = 'inline-flex';
     } else {
@@ -1918,8 +2027,8 @@
         ${thumbHtml}
         <div class="preset-item" style="border:0;padding:2px 0 0;background:transparent;">
           <div>
-            <strong>${p.name}</strong>
-            <span>Base theme: ${p.theme}${hasPos ? ' · 📍 Custom Layout' : ''}</span>
+            <strong>${escHtml(p.name)}</strong>
+            <span>Base theme: ${escHtml(p.theme)}${hasPos ? ' · 📍 Custom Layout' : ''}</span>
           </div>
           <div style="display:flex;gap:5px;">
             <button type="button" data-apply-preset="${idx}" class="primary" style="padding:4px 9px;font-size:11px;">Apply</button>
@@ -2397,11 +2506,11 @@
     const borderP1 = pv.fullBorder ? `border:1.5px solid ${pv.p1}` : `border-bottom:1.8px solid ${pv.p1}`;
     const borderP2 = pv.fullBorder ? `border:1.5px solid ${pv.p2}` : `border-bottom:1.8px solid ${pv.p2}`;
     const prismCls = pv.prism ? 'mt-prism' : '';
-    const n1 = (state.p1?.name || 'PLAYER 1').slice(0, 10);
-    const n2 = (state.p2?.name || 'PLAYER 2').slice(0, 10);
-    const sp1 = state.p1?.sponsor ? `<i style="color:${pv.sp1}">${state.p1.sponsor.slice(0, 7)}</i>` : '';
-    const sp2 = state.p2?.sponsor ? `<i style="color:${pv.sp2}">${state.p2.sponsor.slice(0, 7)}</i>` : '';
-    const rd = (state.round || 'ROUND 1').slice(0, 12);
+    const n1 = escHtml((state.p1?.name || 'PLAYER 1').slice(0, 10));
+    const n2 = escHtml((state.p2?.name || 'PLAYER 2').slice(0, 10));
+    const sp1 = state.p1?.sponsor ? `<i style="color:${pv.sp1}">${escHtml(state.p1.sponsor.slice(0, 7))}</i>` : '';
+    const sp2 = state.p2?.sponsor ? `<i style="color:${pv.sp2}">${escHtml(state.p2.sponsor.slice(0, 7))}</i>` : '';
+    const rd = escHtml((state.round || 'ROUND 1').slice(0, 12));
 
     const gm = getThemeGameMeta(t);
     const isSf6 = gm.gameKey === 'sf6';
@@ -2437,8 +2546,9 @@
           : `background:${p2Bg};border-bottom:2px solid ${pv.p2};`;
       const infoExtraStyle = isKagaribi ? 'background:#fff;color:#0f172a;border-left-color:#dc2626;' : '';
       const logoExtraStyle = isKagaribi ? 'background:#fff;color:#0f172a;' : '';
-      const logoHtml = state.vs?.logoUrl
-        ? `<img src="${state.vs.logoUrl}" style="width:100%;height:100%;object-fit:contain;" alt="" />`
+      const safeVsLogo = safeHttpUrl(state.vs?.logoUrl);
+      const logoHtml = safeVsLogo
+        ? `<img src="${escHtml(safeVsLogo)}" style="width:100%;height:100%;object-fit:contain;" alt="" />`
         : 'SSBU';
       return `
         <div class="theme-thumb is-ssbu">
@@ -2456,9 +2566,9 @@
                 <div class="mt-sm-bar ${styleCls}" style="${bar1Style}">
                   <div class="mt-sm-body">
                     <span>${sp1}${n1}</span>
-                    ${isDoubles ? `<span class="mt-sm-p2row">${(state.p1?.partnerName || 'TEAMMATE 1').slice(0, 10)}</span>` : ''}
+                    ${isDoubles ? `<span class="mt-sm-p2row">${escHtml((state.p1?.partnerName || 'TEAMMATE 1').slice(0, 10))}</span>` : ''}
                   </div>
-                  <div class="mt-sm-score" style="background:${pv.sc1};color:${pv.sct || '#fff'}">${state.p1?.score ?? 0}</div>
+                  <div class="mt-sm-score" style="background:${pv.sc1};color:${pv.sct || '#fff'}">${Number(state.p1?.score ?? 0) || 0}</div>
                 </div>
                 <div class="mt-sm-sub"><i>S1</i>${f1}</div>
               </div>
@@ -2467,9 +2577,9 @@
                 <div class="mt-sm-bar ${styleCls}" style="${bar2Style}">
                   <div class="mt-sm-body">
                     <span>${n2}${sp2}</span>
-                    ${isDoubles ? `<span class="mt-sm-p2row">${(state.p2?.partnerName || 'TEAMMATE 2').slice(0, 10)}</span>` : ''}
+                    ${isDoubles ? `<span class="mt-sm-p2row">${escHtml((state.p2?.partnerName || 'TEAMMATE 2').slice(0, 10))}</span>` : ''}
                   </div>
-                  <div class="mt-sm-score" style="background:${pv.sc2};color:${pv.sct2 || pv.sct || '#fff'}">${state.p2?.score ?? 0}</div>
+                  <div class="mt-sm-score" style="background:${pv.sc2};color:${pv.sct2 || pv.sct || '#fff'}">${Number(state.p2?.score ?? 0) || 0}</div>
                 </div>
                 <div class="mt-sm-sub">${f2}<i>S2</i></div>
               </div>
@@ -2662,6 +2772,15 @@
     if ($('btn-am-go-scorebar')) $('btn-am-go-scorebar').style.display = ws === 'scorebars' ? 'none' : 'inline-flex';
     syncWorkspaceLayout();
     if (prevWs !== ws) window.scrollTo(0, 0);
+    if (isVs) {
+      renderVsUI();
+      window.FGC_VS_STATS?.syncUI?.();
+      window.FGC_VS_HISTORY?.syncUI?.();
+    } else if (isBk) {
+      renderBracketsUI();
+    } else if (isRes) {
+      renderResultsUI();
+    }
     if (ws === 'scorebars' || isVs || isBk || isRes) pushPreviewConfig(ws);
     if (isStudio) window.FGC_CUSTOM_STUDIO?.openOverlay?.();
   }
@@ -2719,8 +2838,8 @@
       return `
       <div class="player-row">
         <div class="player-row-meta">
-          <strong>${p.seed ? `<span class="trn-seed-chip" style="margin-right:4px;">#${p.seed}</span>` : ''}${flagsHtml}${p.sponsor ? `<span style="color:var(--gold)">${p.sponsor}</span> ` : ''}${p.name}</strong>
-          <span>${label}${p.character ? ` · ${p.character}` : ''}</span>
+          <strong>${p.seed ? `<span class="trn-seed-chip" style="margin-right:4px;">#${escHtml(p.seed)}</span>` : ''}${flagsHtml}${p.sponsor ? `<span style="color:var(--gold)">${escHtml(p.sponsor)}</span> ` : ''}${escHtml(p.name)}</strong>
+          <span>${escHtml(label)}${p.character ? ` · ${escHtml(p.character)}` : ''}</span>
         </div>
         <div class="player-row-btns">
           <button data-load-p1="${idx}" style="border-color:var(--p1);">P1</button>
@@ -2877,7 +2996,8 @@
     if (p.pronouns) patch.pronouns = p.pronouns;
     if (p.handle) patch.handle = p.handle;
     if (p.seed) patch.seed = String(p.seed);
-    commitState({ [slotKey]: patch }, true);
+    const vsReset = state.vs?.source === 'custom' ? { vs: { source: 'current' } } : {};
+    commitState({ [slotKey]: patch, ...vsReset }, true);
     $(`${slotKey}-name`).value = p.name;
     closePlayerPopover();
     toast(`${slotKey.toUpperCase()} → ${p.sponsor ? `[${p.sponsor}] ` : ''}${p.name}`);
@@ -2896,21 +3016,21 @@
       const f1 = p.flag && FLAGS_MAP[p.flag] ? `<span>${FLAGS_MAP[p.flag].svg}</span>` : '';
       const f2 = p.region && FLAGS_MAP[p.region] ? `<span>${FLAGS_MAP[p.region].svg}</span>` : '';
       const flags = (f1 || f2) ? `<span class="pop-flags">${f1}${f2}</span>` : '';
-      const sp = p.sponsor ? `<span class="pop-sp">${p.sponsor}</span>` : '';
-      const ch = p.character ? `<span class="pop-ch">${p.character}</span>` : '';
-      const rawAv = p.avatar || lookupPlayerProfile(p.name)?.avatar || '';
+      const sp = p.sponsor ? `<span class="pop-sp">${escHtml(p.sponsor)}</span>` : '';
+      const ch = p.character ? `<span class="pop-ch">${escHtml(p.character)}</span>` : '';
+      const rawAv = safeHttpUrl(p.avatar || lookupPlayerProfile(p.name)?.avatar || '');
       const avSrc = rawAv ? (/^https?:\/\//i.test(rawAv) && isHttp ? `/api/avatar-proxy?url=${encodeURIComponent(rawAv)}` : rawAv) : '';
-      const avHtml = avSrc ? `<img class="pop-av" src="${avSrc}" alt="" />` : '';
+      const avHtml = avSrc ? `<img class="pop-av" src="${escHtml(avSrc)}" alt="" />` : '';
       return `
-        <button type="button" class="pop-item ${i === comboHighlight ? 'hl' : ''}" data-pop-name="${p.name.replace(/"/g, '&quot;')}">
-          <span class="pop-item-left">${avHtml}${flags}${sp}<span class="pop-nm">${p.name}</span></span>
+        <button type="button" class="pop-item ${i === comboHighlight ? 'hl' : ''}" data-pop-name="${escHtml(p.name)}">
+          <span class="pop-item-left">${avHtml}${flags}${sp}<span class="pop-nm">${escHtml(p.name)}</span></span>
           ${ch}
         </button>`;
     }).join('');
 
     const exactExists = rawVal.trim() && playersDb.some(p => p.name.toLowerCase() === rawVal.trim().toLowerCase());
     const saveFooter = (rawVal.trim() && !exactExists)
-      ? `<button type="button" class="pop-save-btn" data-pop-save="1">💾 Save "${rawVal.trim()}" to roster</button>`
+      ? `<button type="button" class="pop-save-btn" data-pop-save="1">💾 Save "${escHtml(rawVal.trim())}" to roster</button>`
       : '';
 
     pop.innerHTML = `
@@ -3174,6 +3294,7 @@
     syncSeg('seg-smashLogoMode-eb', st.smashLogoMode || 'auto');
     syncSeg('seg-smashInfoPos', st.smashInfoPos || 'left');
     renderFlagFadeEditor(st);
+    window.FGC_FLAG_STUDIO?.syncUI?.();
 
     // Sync Event Bar & Commentators Studio UI
     if ($('chk-eb-vis-mirror')) $('chk-eb-vis-mirror').checked = Boolean(state.showBottomBar);
@@ -3219,7 +3340,8 @@
         ? ((state.vs?.logoSource === 'none' ? '' : (state.vs?.logoUrl || '')) || eb.logoUrl || '')
         : (eb.logoUrl || ''));
     if ($('eb-logo-thumb')) {
-      $('eb-logo-thumb').innerHTML = effLogo ? `<img src="${effLogo}" alt="" />` : '🏷️';
+      const safeEbLogo = safeHttpUrl(effLogo);
+      $('eb-logo-thumb').innerHTML = safeEbLogo ? `<img src="${escHtml(safeEbLogo)}" alt="" />` : '🏷️';
       $('eb-logo-thumb').style.cursor = 'pointer';
       $('eb-logo-thumb').title = 'Click to open Event Logo Studio';
     }
@@ -3462,7 +3584,22 @@
       const nextActive = state.activeMatch
         ? { ...state.activeMatch, swapped: !state.activeMatch.swapped }
         : null;
-      commitState({ p1: { ...state.p2 }, p2: { ...state.p1 }, activeMatch: nextActive }, true);
+      const vsSwap = state.vs
+        ? {
+            p1CustomImage: state.vs.p2CustomImage || '',
+            p2CustomImage: state.vs.p1CustomImage || '',
+            ...(state.vs.p1Stats || state.vs.p2Stats ? {
+              p1Stats: state.vs.p2Stats || structuredClone(DEFAULT_VS.p1Stats),
+              p2Stats: state.vs.p1Stats || structuredClone(DEFAULT_VS.p2Stats)
+            } : {})
+          }
+        : undefined;
+      commitState({
+        p1: { ...state.p2 },
+        p2: { ...state.p1 },
+        ...(vsSwap ? { vs: vsSwap } : {}),
+        activeMatch: nextActive
+      }, true);
       toast(nextActive ? '⇄ Sides swapped (bracket reporting auto-adjusted)' : '⇄ Players swapped');
     });
     $('btn-reset-scores').addEventListener('click', () => {
@@ -3677,7 +3814,7 @@
       const continent = (pickerState.cont && pickerState.cont !== 'all' && pickerState.cont !== 'cached') ? pickerState.cont : 'EU';
       let country = pickerState.country && pickerState.country !== 'ALL' ? pickerState.country : 'ES';
       if (scope === 'full-world') {
-        if (!window.confirm(tr('Download all 3,400+ world & regional flags for 100% offline use? (You can press Stop at any time)'))) return;
+        if (!armTwoClick($('btn-flag-dl-pack'), tr('⚠️ Confirm 3,400+ Flags'), tr('Click again within 4s to download all 3,400+ world & regional flags (Stop anytime)'))) return;
       }
       try {
         const res = await fetch('/api/flags/download-pack', {
@@ -3701,7 +3838,7 @@
     });
     $('btn-flag-clear-cache')?.addEventListener('click', async () => {
       if (!isHttp) return;
-      if (!window.confirm(tr('Clear downloaded offline flag images from data/flags/? (Built-in offline SVGs stay intact)'))) return;
+      if (!armTwoClick($('btn-flag-clear-cache'), tr('⚠️ Confirm Clear Cache'), tr('Click again within 4s to clear downloaded offline flag images from data/flags/'))) return;
       await fetch('/api/flags/clear-cache', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4133,12 +4270,12 @@
     bindFadeRange('rng-flagFadeStart', 'flagFadeStart');
     bindFadeRange('rng-flagFadeEnd', 'flagFadeEnd');
     bindFadeRange('rng-flagFadeAngle', 'flagFadeAngle');
-    bindFadeRange('rng-ff-flagWidth', 'flagWidth');
-    bindFadeRange('rng-ff-flagOpacity', 'flagOpacity');
-    bindFadeRange('rng-flagZoom', 'flagZoom');
-    bindFadeRange('rng-flagShiftX', 'flagShiftX');
-    bindFadeRange('rng-flagSaturation', 'flagSaturation');
-    bindFadeRange('rng-flagBrightness', 'flagBrightness');
+    bindStyleRange('rng-ff-flagWidth', 'flagWidth');
+    bindStyleRange('rng-ff-flagOpacity', 'flagOpacity');
+    bindStyleRange('rng-flagZoom', 'flagZoom');
+    bindStyleRange('rng-flagShiftX', 'flagShiftX');
+    bindStyleRange('rng-flagSaturation', 'flagSaturation');
+    bindStyleRange('rng-flagBrightness', 'flagBrightness');
 
     const bindStyleSelect = (id, key) => {
       $(id).addEventListener('change', (e) => commitState({ style: { [key]: e.target.value } }, true));
@@ -4924,13 +5061,13 @@
       return `
         <div class="history-row">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="am-pill ${h.provider === 'challonge' ? 'challonge' : h.provider === 'parrygg' ? 'parrygg' : h.provider === 'demo' ? 'demo' : ''}" style="font-size:9px;">${h.provider || 'local'}</span>
-            <span style="color:var(--muted);font-size:11px;">${dt} · ${h.round || 'Set'}</span>
-            <span>${f1}<b style="color:${p1Win ? '#4ade80' : '#fff'}">${h.p1?.sponsor ? `[${h.p1.sponsor}] ` : ''}${h.p1?.name}</b></span>
-            <span class="history-score">${h.p1?.score ?? 0} - ${h.p2?.score ?? 0}</span>
-            <span><b style="color:${!p1Win ? '#4ade80' : '#fff'}">${h.p2?.sponsor ? `[${h.p2.sponsor}] ` : ''}${h.p2?.name}</b>${f2}</span>
+            <span class="am-pill ${h.provider === 'challonge' ? 'challonge' : h.provider === 'parrygg' ? 'parrygg' : h.provider === 'demo' ? 'demo' : ''}" style="font-size:9px;">${escHtml(h.provider || 'local')}</span>
+            <span style="color:var(--muted);font-size:11px;">${escHtml(dt)} · ${escHtml(h.round || 'Set')}</span>
+            <span>${f1}<b style="color:${p1Win ? '#4ade80' : '#fff'}">${h.p1?.sponsor ? `[${escHtml(h.p1.sponsor)}] ` : ''}${escHtml(h.p1?.name)}</b></span>
+            <span class="history-score">${Number(h.p1?.score ?? 0) || 0} - ${Number(h.p2?.score ?? 0) || 0}</span>
+            <span><b style="color:${!p1Win ? '#4ade80' : '#fff'}">${h.p2?.sponsor ? `[${escHtml(h.p2.sponsor)}] ` : ''}${escHtml(h.p2?.name)}</b>${f2}</span>
           </div>
-          <button type="button" data-del-hist="${h.id}" style="padding:3px 7px;font-size:10px;" title="Remove from history">✕</button>
+          <button type="button" data-del-hist="${escHtml(h.id)}" style="padding:3px 7px;font-size:10px;" title="Remove from history">✕</button>
         </div>`;
     }).join('') || '<div style="padding:16px;text-align:center;color:var(--muted);font-size:11px;">No sets recorded yet. Click "💾 Save Current Set" or report a tournament match.</div>';
   }
@@ -5717,8 +5854,31 @@
         trnState.snapshot = trnSyncStore.data;
       }
       renderTournamentSets();
-      if (state.brackets?.dataOrigin === prov) {
-        if (bkPreviewDraft?.brackets?.dataOrigin === prov) bkPreviewDraft = null;
+      window.FGC_VS_STATS?.onTournamentUpdated?.();
+      if (bkPreviewDraft?.brackets?.dataOrigin === prov) {
+        const dBk = bkPreviewDraft.brackets;
+        const dCut = normalizeBkCut(dBk.bracketCut || 8);
+        const dSlice = trnSyncStore.data?.bracket?.byCut?.[dCut] || trnSyncStore.data?.bracket?.byCut?.[String(dCut)] || trnSyncStore.data?.bracket || {};
+        const dPools = Array.isArray(trnSyncStore.data?.pools?.list) ? trnSyncStore.data.pools.list : [];
+        const dPoolId = (dBk.poolTreePoolId && dPools.some(p => String(p.id) === String(dBk.poolTreePoolId)))
+          ? dBk.poolTreePoolId
+          : (trnSyncStore.data?.pools?.poolTreePoolId || dPools[0]?.id || '');
+        Object.assign(dBk, {
+          bracketTree: dSlice.bracketTree !== undefined ? dSlice.bracketTree : dBk.bracketTree,
+          availablePhases: Array.isArray(trnSyncStore.data?.phases) ? trnSyncStore.data.phases : dBk.availablePhases,
+          pools: dPools,
+          poolTreePoolId: dPools.length ? String(dPoolId) : '',
+          poolTreeData: dPools.length ? ((dPoolId && trnSyncStore.data?.pools?.treesByPoolId?.[dPoolId]) || trnSyncStore.data?.pools?.poolTreeData || null) : null,
+          top16Rows: Array.isArray(trnSyncStore.data?.standings?.rows) ? trnSyncStore.data.standings.rows : [],
+          entrants: Array.isArray(trnSyncStore.data?.entrants) ? trnSyncStore.data.entrants : [],
+          entrantsCount: Number(trnSyncStore.data?.entrantsCount || trnSyncStore.data?.entrants?.length || 0)
+        });
+        if (dSlice.slots) {
+          bkPreviewDraft.top8 = { ...(bkPreviewDraft.top8 || {}), sourceSlots: { ...dSlice.slots } };
+        }
+        renderBracketsUI();
+        pushPreviewConfig('brackets');
+      } else if (state.brackets?.dataOrigin === prov) {
         renderBracketsUI();
         pushPreviewConfig('brackets');
         if (!trnState.autoSyncUserDisabled && !trnState.autoSyncTimer) {
@@ -5871,7 +6031,7 @@
     }
 
     $('trn-event-select').innerHTML = (snap.events || []).map(ev =>
-      `<option value="${ev.id}" ${ev.id === snap.selectedEventId ? 'selected' : ''}>${ev.name}${ev.numEntrants ? ` (${ev.numEntrants})` : ''}</option>`
+      `<option value="${escHtml(ev.id)}" ${ev.id === snap.selectedEventId ? 'selected' : ''}>${escHtml(ev.name)}${ev.numEntrants ? ` (${Number(ev.numEntrants) || 0})` : ''}</option>`
     ).join('');
 
     const streamList = snap.streamQueue || [];
@@ -5916,32 +6076,32 @@
       return `
         <div class="trn-set-card ${isLinked ? 'is-linked' : ''}">
           <div class="trn-set-head">
-            <span>${s.roundText} ${s.streamName ? `<span class="trn-stream-pill">📺 ${s.streamName}</span>` : ''} ${up ? `<span class="trn-upset-pill" title="Seed #${up.winnerSeed} defeated Seed #${up.loserSeed}">🔥 UPSET${up.upsetFactor > 0 ? ` · UF +${up.upsetFactor}` : ''}</span>` : ''}</span>
-            <span class="trn-status ${s.state}">${stLabel[s.state] || s.state}</span>
+            <span>${escHtml(s.roundText)} ${s.streamName ? `<span class="trn-stream-pill">📺 ${escHtml(s.streamName)}</span>` : ''} ${up ? `<span class="trn-upset-pill" title="Seed #${Number(up.winnerSeed) || 0} defeated Seed #${Number(up.loserSeed) || 0}">🔥 UPSET${up.upsetFactor > 0 ? ` · UF +${Number(up.upsetFactor) || 0}` : ''}</span>` : ''}</span>
+            <span class="trn-status ${escHtml(s.state)}">${escHtml(stLabel[s.state] || s.state)}</span>
           </div>
           <div class="trn-player-line ${p1Win ? 'winner' : ''}">
             <span class="trn-player-left">
               ${sd1 ? `<span class="trn-seed-chip" title="Seed #${sd1}">#${sd1}</span>` : ''}
               ${fmtFlags(s.p1)}
-              ${s.p1.sponsor ? `<span class="pop-sp">${s.p1.sponsor}</span>` : ''}
-              <b>${s.p1.name}</b>
-              ${s.p1.bracket ? `<span style="font-size:9px;color:var(--gold)">[${s.p1.bracket}]</span>` : ''}
+              ${s.p1.sponsor ? `<span class="pop-sp">${escHtml(s.p1.sponsor)}</span>` : ''}
+              <b>${escHtml(s.p1.name)}</b>
+              ${s.p1.bracket ? `<span style="font-size:9px;color:var(--gold)">[${escHtml(s.p1.bracket)}]</span>` : ''}
             </span>
-            <span>${s.p1.score}</span>
+            <span>${Number(s.p1.score ?? 0) || 0}</span>
           </div>
           <div class="trn-player-line ${p2Win ? 'winner' : ''}">
             <span class="trn-player-left">
               ${sd2 ? `<span class="trn-seed-chip" title="Seed #${sd2}">#${sd2}</span>` : ''}
               ${fmtFlags(s.p2)}
-              ${s.p2.sponsor ? `<span class="pop-sp">${s.p2.sponsor}</span>` : ''}
-              <b>${s.p2.name}</b>
-              ${s.p2.bracket ? `<span style="font-size:9px;color:var(--gold)">[${s.p2.bracket}]</span>` : ''}
+              ${s.p2.sponsor ? `<span class="pop-sp">${escHtml(s.p2.sponsor)}</span>` : ''}
+              <b>${escHtml(s.p2.name)}</b>
+              ${s.p2.bracket ? `<span style="font-size:9px;color:var(--gold)">[${escHtml(s.p2.bracket)}]</span>` : ''}
             </span>
-            <span>${s.p2.score}</span>
+            <span>${Number(s.p2.score ?? 0) || 0}</span>
           </div>
           <div class="trn-set-foot">
-            <span style="font-size:10px;color:var(--muted);">${isLinked ? '🔗 Live on Scorebar' : `ID #${s.id}`}</span>
-            <button type="button" class="primary" data-load-set="${s.id}">▶ Load to Scorebar</button>
+            <span style="font-size:10px;color:var(--muted);">${isLinked ? '🔗 Live on Scorebar' : `ID #${escHtml(s.id)}`}</span>
+            <button type="button" class="primary" data-load-set="${escHtml(s.id)}">▶ Load to Scorebar</button>
           </div>
         </div>`;
     }).join('') || '<div style="grid-column:1/-1;padding:16px;text-align:center;color:var(--muted);font-size:11px;">No sets match this filter. Try "Active / Open" or "All".</div>';
@@ -5996,7 +6156,7 @@
     if (phSel) {
       if (phases.length) {
         phSel.innerHTML = phases.map(ph =>
-          `<option value="${ph.id}" ${String(ph.id) === String(snap?.selectedPhaseId) ? 'selected' : ''}>${ph.name}${ph.numSeeds ? ` (${ph.numSeeds} seeds)` : ''}</option>`
+          `<option value="${escHtml(ph.id)}" ${String(ph.id) === String(snap?.selectedPhaseId) ? 'selected' : ''}>${escHtml(ph.name)}${ph.numSeeds ? ` (${Number(ph.numSeeds) || 0} seeds)` : ''}</option>`
         ).join('');
       } else {
         phSel.innerHTML = '<option value="">— No phases available —</option>';
@@ -6040,8 +6200,8 @@
         <div class="trn-seed-row">
           <span class="trn-seed-rank ${dispSeed && dispSeed <= 4 ? 'top4' : ''}">${dispSeed ? `#${dispSeed}` : '—'}</span>
           <div class="trn-seed-meta">
-            <strong>${fmtFlags(r)}${r.sponsor ? `<span class="pop-sp">${r.sponsor}</span>` : ''}${r.name}</strong>
-            <span>${subBits || 'Ready to load'}</span>
+            <strong>${fmtFlags(r)}${r.sponsor ? `<span class="pop-sp">${escHtml(r.sponsor)}</span>` : ''}${escHtml(r.name)}</strong>
+            <span>${escHtml(subBits || 'Ready to load')}</span>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
             <button type="button" data-seed-p1="${idx}" style="padding:3px 7px;font-size:10.5px;border-color:var(--p1);" title="Load into Player 1 with seed">→ P1</button>
@@ -6188,7 +6348,10 @@
         swapped: false
       }
     };
-    if (nextCandidate) setPatch.vs = { nextMatch: enrichSetForVs(nextCandidate) };
+    setPatch.vs = {
+      source: 'current',
+      ...(nextCandidate ? { nextMatch: enrichSetForVs(nextCandidate) } : {})
+    };
     if (state.style?.introOnSetChange) setPatch.introNonce = Date.now();
     commitState(setPatch, true);
     renderTournamentSets();
@@ -6270,6 +6433,8 @@
           rosterSearch: '',
           rosterScrollPaused: false,
           dataOrigin: 'demo',
+          linkedTournamentSlug: '',
+          linkedEventId: '',
           lifecycleState: 'finals_live',
           bracketNotice: '',
           ...clearAutoLogo(state.brackets),
@@ -6283,6 +6448,8 @@
           entrantsCount: String(entCnt),
           linkedProvider: 'demo',
           linkedTournament: tName,
+          linkedTournamentSlug: '',
+          linkedEventId: '',
           tournamentStatus: 'live',
           standingsStatus: 'provisional',
           lastSyncAt: Date.now(),
@@ -6453,9 +6620,9 @@
     if ($('trn-clear-title')) $('trn-clear-title').textContent = `🧹 Clean / Disconnect — ${provTitle}`;
     if ($('trn-clear-summary')) {
       const curDesc = curSnap
-        ? `Target provider: <b>${provTitle}</b> — "${curSnap.tournament?.name || provTitle}" (${trnState.activeLiveProvider === prov || trnSyncStore?.data?.provider === prov ? '🔒 ACTIVE TOURNAMENT' : '🛡️ Isolated Standby'}).`
-        : `No active <b>${provTitle}</b> tournament connected right now (you can still wipe leftover overlay data cleanly below).`;
-      const otherLoaded = loadedList.filter(p => p !== prov).map(p => p.toUpperCase());
+        ? `Target provider: <b>${escHtml(provTitle)}</b> — "${escHtml(curSnap.tournament?.name || provTitle)}" (${trnState.activeLiveProvider === prov || trnSyncStore?.data?.provider === prov ? '🔒 ACTIVE TOURNAMENT' : '🛡️ Isolated Standby'}).`
+        : `No active <b>${escHtml(provTitle)}</b> tournament connected right now (you can still wipe leftover overlay data cleanly below).`;
+      const otherLoaded = loadedList.filter(p => p !== prov).map(p => escHtml(p.toUpperCase()));
       $('trn-clear-summary').innerHTML = `${curDesc}${otherLoaded.length ? `<br/><span style="color:#fde68a;">Also loaded in memory: <b>${otherLoaded.join(', ')}</b> (protected unless you choose Wipe ALL).</span>` : ''}`;
     }
     modal.classList.add('open');
@@ -6492,6 +6659,8 @@
         entrantsCount: '',
         linkedProvider: '',
         linkedTournament: '',
+        linkedTournamentSlug: '',
+        linkedEventId: '',
         tournamentStatus: '',
         standingsStatus: 'provisional',
         lastSyncAt: 0,
@@ -6527,6 +6696,8 @@
         rosterFilterStatus: 'all',
         rosterSearch: '',
         dataOrigin: 'local',
+        linkedTournamentSlug: '',
+        linkedEventId: '',
         lifecycleState: '',
         bracketNotice: '',
         ...keepOrClearLogo(cur?.brackets)
@@ -6886,12 +7057,12 @@
       : (am.swapped ? am.slot1EntrantId : am.slot2EntrantId);
 
     if (!liveOnly) {
-      const ok = window.confirm(tr(
-        `Report match result to ${am.provider.toUpperCase()}?\n\n` +
-        `Round: ${am.roundText}\n` +
-        `Score: ${state.p1.name} ${s1} - ${s2} ${state.p2.name}\n` +
-        `Winner: ${winnerName}`
-      ));
+      const ok = armTwoClick(
+        $('btn-am-report'),
+        `⚠️ ${tr('Confirm')} ${s1}-${s2}?`,
+        `⚠️ ${am.provider.toUpperCase()}: ${state.p1.name} ${s1}-${s2} ${state.p2.name} (${winnerName}) — ${tr('Click Report again within 5s to confirm')}`,
+        5500
+      );
       if (!ok) return;
     }
 
@@ -6952,7 +7123,10 @@
         p1: prev.p1,
         p2: prev.p2,
         activeMatch: prev.activeMatch,
-        ...(nextCandidate ? { vs: { nextMatch: enrichSetForVs(nextCandidate) } } : {})
+        vs: {
+          source: 'current',
+          ...(nextCandidate ? { nextMatch: enrichSetForVs(nextCandidate) } : {})
+        }
       }, true);
       renderTournamentSets();
       renderSyncedMatchPickers();
@@ -6988,21 +7162,26 @@
     }
     if ($('chk-trn-autosync')) $('chk-trn-autosync').checked = Boolean(enabled);
     if (enabled) {
-      trnState.autoSyncTimer = setInterval(() => {
-        const liveProv = trnState.activeLiveProvider
-          || (isRealTournamentProvider(trnSyncStore?.data?.provider) ? trnSyncStore.data.provider : null)
-          || (isRealTournamentProvider(state.brackets?.dataOrigin) ? state.brackets.dataOrigin : null);
-        if (!liveProv) return;
-        if (!canAutoSyncProvider(liveProv)) {
-          setTournamentAutoSync(false, true);
-          return;
-        }
-        if (isRealTournamentProvider(liveProv)) {
-          syncStartGGData({ provider: liveProv, silentToast: true, background: true });
-        } else if (liveProv === 'demo' && trnState.snapshots?.demo) {
-          connectTournament(true, 'demo');
-        }
-      }, 15000);
+      // When connected to local HTTP server, server.mjs startServerAutoSyncLoop is the authoritative 15s poller
+      // for real providers (Start.gg / Challonge / Parry.gg) — avoid double-polling the API from panel.html.
+      const needsClientTimer = !isHttp || !isRealTournamentProvider(targetProv);
+      if (needsClientTimer) {
+        trnState.autoSyncTimer = setInterval(() => {
+          const liveProv = trnState.activeLiveProvider
+            || (isRealTournamentProvider(trnSyncStore?.data?.provider) ? trnSyncStore.data.provider : null)
+            || (isRealTournamentProvider(state.brackets?.dataOrigin) ? state.brackets.dataOrigin : null);
+          if (!liveProv) return;
+          if (!canAutoSyncProvider(liveProv)) {
+            setTournamentAutoSync(false, true);
+            return;
+          }
+          if (isRealTournamentProvider(liveProv)) {
+            if (!isHttp) syncStartGGData({ provider: liveProv, silentToast: true, background: true });
+          } else if (liveProv === 'demo' && trnState.snapshots?.demo) {
+            connectTournament(true, 'demo');
+          }
+        }, 15000);
+      }
       if (!silent) toast('🔄 Auto-Sync enabled (live Brackets, Results & Entrants · every 15s)');
     } else if (!silent) {
       toast('Auto-Sync paused');
@@ -7371,7 +7550,7 @@
       URL.revokeObjectURL(a.href);
     });
     $('btn-hist-clear').addEventListener('click', async () => {
-      if (!historyDb.length || !window.confirm(tr('Clear all local match history?'))) return;
+      if (!historyDb.length || !armTwoClick($('btn-hist-clear'), tr('⚠️ Confirm Clear'), tr('Click again within 4s to clear all local match history'))) return;
       if (isHttp) {
         const res = await fetch('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) });
         if (res.ok) historyDb = await res.json();
@@ -7546,10 +7725,10 @@
       const adj = (Number(pos.y || 0) !== 0 || Number(pos.x || 0) !== 0 || Number(pos.scale ?? 100) !== 100);
       const adjTxt = adj ? `Y${Number(pos.y || 0) >= 0 ? '+' : ''}${Number(pos.y || 0)} ${Number(pos.scale ?? 100)}%` : '';
       return `
-        <button type="button" class="mu-char-pill ${ent.side === 'p2' ? 'is-p2' : ''} ${selectedMuCharKey === ent.key ? 'active-chip' : ''}" data-mu-pick="${ent.key}">
-          <span class="mu-side-tag">${ent.short} ${ent.side.toUpperCase()}</span>
-          <span class="mu-pill-nm">${ent.name}${ent.char ? ' · ' + ent.char : ''}</span>
-          ${adjTxt ? `<span class="mu-pill-adj">${adjTxt}</span>` : ''}
+        <button type="button" class="mu-char-pill ${ent.side === 'p2' ? 'is-p2' : ''} ${selectedMuCharKey === ent.key ? 'active-chip' : ''}" data-mu-pick="${escHtml(ent.key)}">
+          <span class="mu-side-tag">${escHtml(ent.short)} ${escHtml(ent.side.toUpperCase())}</span>
+          <span class="mu-pill-nm">${escHtml(ent.name)}${ent.char ? ' · ' + escHtml(ent.char) : ''}</span>
+          ${adjTxt ? `<span class="mu-pill-adj">${escHtml(adjTxt)}</span>` : ''}
         </button>`;
     }).join('');
 
@@ -8554,7 +8733,7 @@
     const g = list.find(x => x.id === gameId);
     const packs = g?.packs?.length ? g.packs : [{ id: isCustomPackGameId(gameId) ? 'custom' : 'full', name: isCustomPackGameId(gameId) ? 'Custom Pack' : 'Full Renders', cachedCount: 0 }];
     const sel = $('vs-pack-select');
-    const packOptsHtml = packs.map(p => `<option value="${p.id}">${p.name}${p.cachedCount ? ` (${p.cachedCount} cached)` : ''}</option>`).join('');
+    const packOptsHtml = packs.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.name)}${p.cachedCount ? ` (${Number(p.cachedCount) || 0} cached)` : ''}</option>`).join('');
     sel.innerHTML = packOptsHtml;
     const chosen = packs.some(p => p.id === preferredPack) ? preferredPack : (g?.defaultPack || packs[0].id);
     sel.value = chosen;
@@ -9778,7 +9957,8 @@
         round: nm.roundText || state.round,
         ...(nm.format ? { format: nm.format } : {}),
         p1: { ...nm.p1, score: 0 },
-        p2: { ...nm.p2, score: 0 }
+        p2: { ...nm.p2, score: 0 },
+        vs: { source: 'current' }
       }, true);
     });
 
@@ -10337,7 +10517,7 @@
           `;
         }).join('');
       } catch (err) {
-        grid.innerHTML = `<div class="lp-gallery-empty">⚠️ ${err.message}</div>`;
+        grid.innerHTML = `<div class="lp-gallery-empty">⚠️ ${escHtml(err.message)}</div>`;
       }
     };
 
@@ -11410,12 +11590,14 @@
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Could not load bracket');
       const top8Patch = {
-        sourceSlots: data.slots || {},
+        sourceSlots: { __replace: true, ...(data.slots || {}) },
         lastBracketSyncAt: Date.now()
       };
       if (provider === 'demo') top8Patch.manualOverrides = {};
       const fullCap = cut >= 64 ? Math.min(64, Number(data.entrantsCount || resolveBkFullCap(null, state.brackets) || 64)) : 0;
       const dispCut = cut >= 64 ? (fullCap > 8 ? fullCap : 64) : cut;
+      const linkedSlug = provider === 'demo' ? '' : String(data.tournamentSlug || trnState.snapshot?.tournament?.slug || trnSyncStore?.data?.tournament?.slug || '');
+      const linkedEvId = provider === 'demo' ? '' : String(data.eventId || trnState.snapshot?.selectedEventId || trnSyncStore?.data?.selectedEventId || '');
       const bkPatch = {
         bracketCut: cut,
         ...(fullCap ? { bracketFullCount: fullCap } : {}),
@@ -11423,6 +11605,8 @@
         bracketPhaseName: data.selectedPhaseName || '',
         bracketTree: data.bracketTree || null,
         dataOrigin: data.provider || provider,
+        linkedTournamentSlug: linkedSlug,
+        linkedEventId: linkedEvId,
         lifecycleState: data.lifecycle?.state || (provider === 'demo' ? 'finals_live' : (state.brackets?.lifecycleState || '')),
         standingsStatus: data.lifecycle?.standingsStatus || state.brackets?.standingsStatus || 'provisional',
         bracketNotice: '',
@@ -11441,7 +11625,9 @@
           title: data.tournamentName ? `${data.tournamentName.toUpperCase()} — TOP 8` : (state.results?.title || 'TOP 8 RESULTS'),
           subtitle: data.eventName ? data.eventName.toUpperCase() : (state.results?.subtitle || 'TOURNAMENT FINALS'),
           linkedProvider: data.provider || provider,
-          linkedTournament: data.tournamentName || state.results?.linkedTournament || ''
+          linkedTournament: data.tournamentName || state.results?.linkedTournament || '',
+          linkedTournamentSlug: linkedSlug,
+          linkedEventId: linkedEvId
         }
       }, true);
       if (!silent) {
@@ -11467,7 +11653,7 @@
     const sel = $('res-pack-select');
     const fallbackPack = defaultResultsPackForGame(gameId);
     if (!sel) return preferredPack || fallbackPack;
-    sel.innerHTML = packs.map(p => `<option value="${p.id}">${p.name}${p.cachedCount ? ` (${p.cachedCount} cached)` : ''}</option>`).join('');
+    sel.innerHTML = packs.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.name)}${p.cachedCount ? ` (${Number(p.cachedCount) || 0} cached)` : ''}</option>`).join('');
     const chosen = packs.some(p => p.id === preferredPack)
       ? preferredPack
       : (packs.some(p => p.id === fallbackPack) ? fallbackPack : (g?.defaultPack || packs[0].id));
@@ -11974,6 +12160,8 @@
         entrantsCount: synced.entrantsCount ? String(synced.entrantsCount) : (synced.entrants?.length ? String(synced.entrants.length) : (state.results?.entrantsCount || '')),
         linkedProvider: synced.provider,
         linkedTournament: synced.tournament?.name || '',
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         tournamentStatus: trnStatus,
         standingsStatus: stStatus,
         lastSyncAt: synced.syncedAt || Date.now(),
@@ -12594,6 +12782,9 @@
           flag: slot.p1?.flag || '',
           region: slot.p1?.region || '',
           seed: slot.p1?.seed || '',
+          bracket: slot.p1?.bracket || '',
+          handle: slot.p1?.handle || '',
+          avatar: slot.p1?.avatar || '',
           character: slot.p1?.character || '',
           score: Number(slot.p1?.score || 0)
         },
@@ -12603,9 +12794,13 @@
           flag: slot.p2?.flag || '',
           region: slot.p2?.region || '',
           seed: slot.p2?.seed || '',
+          bracket: slot.p2?.bracket || '',
+          handle: slot.p2?.handle || '',
+          avatar: slot.p2?.avatar || '',
           character: slot.p2?.character || '',
           score: Number(slot.p2?.score || 0)
-        }
+        },
+        vs: { source: 'current' }
       }, true);
       toast(`▶ Pushed ${slot.roundText} to Live Scorebar!`);
     });
@@ -13166,7 +13361,7 @@
     const pills = $('bk-pool-pills');
     if (pills) {
       pills.innerHTML = pools.map((p, i) => `
-        <button type="button" class="bk-pool-pill ${i === bkActivePoolIdx ? 'active-chip' : ''}" data-bk-pool-idx="${i}">${p.name || `POOL ${i + 1}`} (${(p.players || []).length})</button>
+        <button type="button" class="bk-pool-pill ${i === bkActivePoolIdx ? 'active-chip' : ''}" data-bk-pool-idx="${i}">${escHtml(p.name || `POOL ${i + 1}`)} (${(p.players || []).length})</button>
       `).join('');
     }
     const perPage = Math.max(1, Number(bk.poolsPerPage || 4));
@@ -13191,10 +13386,10 @@
         const fItem = pl.flag ? FLAGS_MAP[String(pl.flag).toUpperCase()] : null;
         return `
         <div class="bk-pool-player-row" data-pool-row="${ri}">
-          <input type="text" data-pf="sponsor" data-ri="${ri}" placeholder="TAG" maxlength="12" value="${(pl.sponsor || '').replace(/"/g, '&quot;')}" />
-          <input type="text" data-pf="name" data-ri="${ri}" placeholder="Player" maxlength="28" value="${(pl.name || '').replace(/"/g, '&quot;')}" />
+          <input type="text" data-pf="sponsor" data-ri="${ri}" placeholder="TAG" maxlength="12" value="${escHtml(pl.sponsor || '')}" />
+          <input type="text" data-pf="name" data-ri="${ri}" placeholder="Player" maxlength="28" value="${escHtml(pl.name || '')}" />
           <button type="button" class="res-mini-flag-btn" data-pool-flag="${ri}" title="Pick Country Flag">${fItem ? fItem.svg : '🌍'}</button>
-          <input type="text" data-pf="seed" data-ri="${ri}" placeholder="#" maxlength="4" value="${String(pl.seed ?? '').replace(/"/g, '&quot;')}" />
+          <input type="text" data-pf="seed" data-ri="${ri}" placeholder="#" maxlength="4" value="${escHtml(pl.seed ?? '')}" />
           <input type="number" data-pf="wins" data-ri="${ri}" min="0" max="99" value="${Number(pl.wins || 0)}" />
           <input type="number" data-pf="losses" data-ri="${ri}" min="0" max="99" value="${Number(pl.losses || 0)}" />
           <select data-pf="status" data-ri="${ri}">
@@ -13243,19 +13438,19 @@
           const wlVal = (r.record && String(r.record).trim()) ? String(r.record).trim() : ((r.wins != null && r.losses != null) ? `${r.wins}-${r.losses}` : '');
           return `
           <div class="bk-top16-row" data-t16-row="${i}">
-            <input type="text" data-t16f="place" data-ri="${i}" value="${String(r.place ?? (i + 1))}" maxlength="4" />
-            <input type="text" data-t16f="sponsor" data-ri="${i}" value="${(r.sponsor || '').replace(/"/g, '&quot;')}" placeholder="TAG" maxlength="12" />
-            <input type="text" data-t16f="name" data-ri="${i}" value="${(r.name || '').replace(/"/g, '&quot;')}" placeholder="Player ${i + 1}" maxlength="28" />
+            <input type="text" data-t16f="place" data-ri="${i}" value="${escHtml(r.place ?? (i + 1))}" maxlength="4" />
+            <input type="text" data-t16f="sponsor" data-ri="${i}" value="${escHtml(r.sponsor || '')}" placeholder="TAG" maxlength="12" />
+            <input type="text" data-t16f="name" data-ri="${i}" value="${escHtml(r.name || '')}" placeholder="Player ${i + 1}" maxlength="28" />
             <button type="button" class="res-mini-flag-btn" data-t16-flag="${i}" title="Pick Country Flag">${fItem ? fItem.svg : '🌍'}</button>
-            <input type="text" data-t16f="seed" data-ri="${i}" value="${String(r.seed ?? '').replace(/"/g, '&quot;')}" placeholder="#" maxlength="4" />
-            <input type="text" data-t16f="record" data-ri="${i}" value="${wlVal.replace(/"/g, '&quot;')}" placeholder="4-1" maxlength="8" />
+            <input type="text" data-t16f="seed" data-ri="${i}" value="${escHtml(r.seed ?? '')}" placeholder="#" maxlength="4" />
+            <input type="text" data-t16f="record" data-ri="${i}" value="${escHtml(wlVal)}" placeholder="4-1" maxlength="8" />
             <select data-t16f="status" data-ri="${i}">
               <option value="winners" ${r.status === 'winners' ? 'selected' : ''}>🟢 Winners</option>
               <option value="losers" ${r.status === 'losers' ? 'selected' : ''}>🟡 Losers</option>
               <option value="alive" ${(!r.status || r.status === 'alive' || r.status === 'in') ? 'selected' : ''}>🔵 Active</option>
               <option value="out" ${r.status === 'out' ? 'selected' : ''}>⚪ Out</option>
             </select>
-            <input type="text" data-t16f="character" data-ri="${i}" value="${(r.character || '').replace(/"/g, '&quot;')}" placeholder="Char" maxlength="20" />
+            <input type="text" data-t16f="character" data-ri="${i}" value="${escHtml(r.character || '')}" placeholder="Char" maxlength="20" />
           </div>`;
         }).join('');
       }
@@ -13286,7 +13481,7 @@
       if (poolSel.dataset.sig !== sig) {
         poolSel.dataset.sig = sig;
         poolSel.innerHTML = '<option value="">All Pools</option>' + poolNames.map(p =>
-          `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`
+          `<option value="${escHtml(p)}">${escHtml(p)}</option>`
         ).join('');
       }
       poolSel.value = bk.rosterFilterPool || '';
@@ -13477,9 +13672,9 @@
       const sig = `${autoLabel}|${list.map(p => `${p.id}:${p.name}:${p.groupCount || 1}:${p.role || ''}`).join(',')}`;
       if (sel.dataset.sig !== sig) {
         sel.dataset.sig = sig;
-        sel.innerHTML = `<option value="">${autoLabel}</option>` + list.map(p => {
-          const cnt = Number(p.groupCount || 1) > 1 ? ` (${p.groupCount} pools)` : (p.numSeeds ? ` (${p.numSeeds}P)` : '');
-          return `<option value="${String(p.id).replace(/"/g, '&quot;')}">${roleTag(p)}${p.name}${cnt}</option>`;
+        sel.innerHTML = `<option value="">${escHtml(autoLabel)}</option>` + list.map(p => {
+          const cnt = Number(p.groupCount || 1) > 1 ? ` (${Number(p.groupCount) || 0} pools)` : (p.numSeeds ? ` (${Number(p.numSeeds) || 0}P)` : '');
+          return `<option value="${escHtml(p.id)}">${roleTag(p)}${escHtml(p.name)}${cnt}</option>`;
         }).join('');
       }
       sel.value = (shouldShow && curVal && list.some(p => String(p.id) === String(curVal))) ? curVal : '';
@@ -13520,7 +13715,7 @@
             const cnt = (p.players || []).length;
             const bt = String(p.bracketType || '').toUpperCase();
             const fmt = bt === 'ROUND_ROBIN' ? 'RR' : bt === 'SWISS' ? 'SWISS' : bt === 'SINGLE_ELIMINATION' ? 'SE' : bt === 'DOUBLE_ELIMINATION' ? 'DE' : '';
-            return `<option value="${String(p.id).replace(/"/g, '&quot;')}">${p.name}${cnt ? ` (${cnt}P${fmt ? ` · ${fmt}` : ''})` : ''}</option>`;
+            return `<option value="${escHtml(p.id)}">${escHtml(p.name)}${cnt ? ` (${cnt}P${fmt ? ` · ${fmt}` : ''})` : ''}</option>`;
           }).join('')
           : '<option value="">No pools loaded</option>';
       }
@@ -13745,6 +13940,8 @@
         bracketTree: slice.bracketTree || null,
         availablePhases: Array.isArray(synced.phases) ? synced.phases : (state.brackets?.availablePhases || []),
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         lifecycleState: lc.state || '',
         standingsStatus: lc.standingsStatus || 'provisional',
@@ -13759,7 +13956,7 @@
       const top8Slots = synced.bracket?.byCut?.[8]?.slots || synced.bracket?.byCut?.['8']?.slots || slice.slots || synced.bracket?.slots || {};
       const patch = {
         top8: {
-          sourceSlots: top8Slots,
+          sourceSlots: { __replace: true, ...top8Slots },
           lastBracketSyncAt: synced.syncedAt || Date.now()
         },
         brackets: bkPatch
@@ -13804,6 +14001,8 @@
         poolTreeTitle: syncedPools.poolTreeTitle || '',
         poolTreeData: syncedPools.poolTreeData || null,
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         lifecycleState: lc.state || '',
         standingsStatus: lc.standingsStatus || 'provisional',
@@ -13841,6 +14040,8 @@
         poolTreeTitle: `${cachedPool.name} — ${cachedPool.subtitle || 'POOLS'}`,
         poolTreeData: cachedTree,
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         lifecycleState: lc.state || '',
         introNonce: Date.now(),
@@ -13868,6 +14069,8 @@
         standingsStatus: stStatus,
         lifecycleState: lc.state || '',
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         introNonce: Date.now(),
         ...buildAutoLogoPatchForSurface(state.brackets, synced)
       };
@@ -13896,6 +14099,8 @@
         entrants: synced.entrants,
         rosterFilterPool: '',
         dataOrigin: synced.provider,
+        linkedTournamentSlug: String(synced.tournament?.slug || ''),
+        linkedEventId: String(synced.selectedEventId || ''),
         entrantsCount: Number(synced.entrantsCount || synced.entrants?.length || 0),
         lifecycleState: lc.state || '',
         standingsStatus: lc.standingsStatus || 'provisional',
@@ -15319,7 +15524,7 @@
           const extras = ifaces.filter(n => n.url !== $('lan-url-text').textContent);
           $('lan-alt-list').innerHTML = extras.map(n => {
             const tag = n.kind === 'vpn' ? 'VPN' : n.kind === 'virtual' ? 'Virtual' : 'LAN';
-            return `<button type="button" data-copy-alt-lan="${n.url}" style="padding:2px 7px;font-size:10px;opacity:${n.kind === 'lan' ? '1' : '0.68'};" title="Click to copy ${n.url}">[${tag}] ${n.name}: ${n.ip}</button>`;
+            return `<button type="button" data-copy-alt-lan="${escHtml(n.url)}" style="padding:2px 7px;font-size:10px;opacity:${n.kind === 'lan' ? '1' : '0.68'};" title="Click to copy ${escHtml(n.url)}">[${tag}] ${escHtml(n.name)}: ${escHtml(n.ip)}</button>`;
           }).join('');
         }
         $('conn-pill').classList.remove('offline');
@@ -15345,6 +15550,11 @@
           if (incoming._cid === CLIENT_ID && Number(incoming._seq || 0) <= localSeq) return;
           state = incoming;
           renderUI();
+          window.FGC_BK_CAROUSEL_PANEL?.syncUI?.();
+          window.FGC_VS_CAROUSEL_PANEL?.syncUI?.();
+          window.FGC_VS_HISTORY?.syncUI?.();
+          window.FGC_VS_STATS?.syncUI?.();
+          window.__FGC_AUDIO_UI__?.refresh();
           pushPreviewConfig();
         } else if (ev.data?.type === 'fonts' && Array.isArray(ev.data.payload)) {
           applyFontsListUpdate(ev.data.payload);
@@ -15389,6 +15599,8 @@
           renderUI();
           window.FGC_BK_CAROUSEL_PANEL?.syncUI?.();
           window.FGC_VS_CAROUSEL_PANEL?.syncUI?.();
+          window.FGC_VS_HISTORY?.syncUI?.();
+          window.FGC_VS_STATS?.syncUI?.();
           window.__FGC_AUDIO_UI__?.refresh();
           pushPreviewConfig();
           if (bc) bc.postMessage({ type: 'state', payload: data, fromSse: true });
@@ -15459,6 +15671,12 @@
           try { previewFrame?.contentWindow?.postMessage({ type: 'custom-overlays-update', overlays: list }, '*'); } catch {}
           try { vsPreviewFrame?.contentWindow?.postMessage({ type: 'custom-overlays-update', overlays: list }, '*'); } catch {}
           if (bc) bc.postMessage({ type: 'custom-overlays', payload: list, fromSse: true });
+        } catch {}
+      });
+      es.addEventListener('welcome-support', (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (data && !data.shouldShow) window.FGC_WELCOME_SUPPORT?.close?.(false);
         } catch {}
       });
       es.onerror = () => {
@@ -15687,7 +15905,10 @@
     const latV = info?.latestVersion ? `v${info.latestVersion}` : uc.offline;
     if (curEl) curEl.textContent = curV;
     if (latEl) latEl.textContent = latV;
-    if (ghLnk && info?.releaseUrl) ghLnk.href = info.releaseUrl;
+    if (ghLnk && info?.releaseUrl) {
+      const safeRelUrl = safeHttpUrl(info.releaseUrl);
+      if (safeRelUrl) ghLnk.href = safeRelUrl;
+    }
     const safeNotice = $('upd-safe-notice');
     if (safeNotice) safeNotice.innerHTML = uc.safeNotice;
 
@@ -15701,7 +15922,7 @@
       if (latEl) latEl.style.color = '#fef08a';
       if (callout) {
         callout.className = 'guide-callout';
-        callout.innerHTML = uc.calloutUpd(latV, info.releaseTitle, curV);
+        callout.innerHTML = uc.calloutUpd(escHtml(latV), escHtml(info.releaseTitle || ''), escHtml(curV));
       }
       if (bannerTxt) bannerTxt.textContent = uc.bannerUpd(latV, curV);
       if (applyBtn) applyBtn.style.display = 'inline-flex';

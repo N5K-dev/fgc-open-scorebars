@@ -4681,6 +4681,23 @@
   "When ON, text, flags and circular score discs scale proportionally with thickness (zero distortion). When OFF, only the bar frame grows or slims.": "ONにすると文字・国旗・スコア円が縦横比を保ったまま拡大縮小します。OFFのときはバー枠の厚みだけが変わります。",
   "Also adjust the Center Round plate height smoothly alongside bar thickness (unless Center Height is manually set).": "バーの厚みに合わせて中央のラウンド表示プレートの高さも連動させます（手動設定時を除く）。",
   "Wing geometry reset to factory defaults": "ウィング形状を初期値にリセットしました",
+  "🏳️ Flag Studio": "🏳️ 国旗スタジオ",
+  "🏳️ Open Full Flag Studio →": "🏳️ 国旗スタジオを開く →",
+  "🏳️ Flag Size, Style & Position (All Presets + Custom Overlays)": "🏳️ 国旗のサイズ・スタイル・位置（全プリセット＋カスタムオーバーレイ対応）",
+  "↺ Reset All Flags": "↺ 国旗をすべてリセット",
+  "Flag Integration Style": "国旗の統合スタイル",
+  "Quick Flag Size Presets (1-click)": "国旗サイズプリセット（ワンクリック）",
+  "🌊 Wide Panoramic": "🌊 ワイドパノラマ",
+  "Flag Size / Scale": "国旗サイズ / 倍率",
+  "Flag Width": "国旗の幅",
+  "Flag Height": "国旗の高さ",
+  "Offset X (In / Out)": "水平オフセット X（内 / 外）",
+  "Flag Slant Angle": "国旗の傾斜角度",
+  "🎯 Flag Framing, Crest Alignment & Color Blend": "🎯 国旗のフレーミング・位置・色調調整",
+  "Flag Zoom (50%–250%)": "国旗ズーム（50%–250%）",
+  "Dual Flag Gap": "二重国旗の間隔",
+  "Adjusting the Fade controls below activates smooth cubic Fade-In / Fade-Out on your overlay.": "下のフェード設定を調整すると、オーバーレイに滑らかなキュービック・フェードが適用されます。",
+  "All flag settings reset to theme defaults": "国旗設定をすべてテーマの初期値にリセットしました",
   "★ Avatar: Spirit Medallion HUD": "★ Avatar: スピリット・メダリオン HUD",
   "Tailored for the new Avatar Legends patch HUD: steel-blue P1 & amber-terracotta P2 bevelled bronze-filigree wings aligned to the 1000/1000 bars, leaving the center ∞ Spirit Medallion, angled corner portraits & 4 elemental orbs 100% clear.": "Avatar Legends新パッチHUD専用設計: 1000/1000ゲージに合わせたブロンズ金装飾のP1スチールブルー＆P2アンバー・テラコッタのウィングで、中央∞メダリオン・角ポートレート・4属性アイコンを完全に避けて配置します。",
   "★ Avatar: Order of the White Lotus": "★ Avatar: 白蓮結社 (ホワイトロータス)",
@@ -4688,8 +4705,31 @@
   "★ Avatar: Republic City Deco": "★ Avatar: リパブリックシティ・デコ",
   "Pro-Bending Arena Art Deco luxury: stepped metallic brass wing corners, midnight cobalt vs. burnished copper plates, seamless panoramic fade-blend flags & geometric sunburst gold crown.": "プロベンディング競技場のアール・デコ様式：段差真鍮コーナー、ミッドナイトコバルト対磨き銅プレート、シームレスなパノラマ・フェード国旗、幾何学ゴールドクラウン。",
   "★ Avatar: Blood Moon Eclipse": "★ Avatar: ブラッドムーン・エクリプス",
-  "High-stakes Day of Black Sun & Blood Moon contrast: razor-slanted obsidian blades, crimson solar-corona P1 vs. silver-indigo lunar eclipse P2, angled esports blade flags & luminous eclipse halo.": "黒き太陽の日＆ブラッドムーンの高コントラスト演出：鋭角オブシディアンブレード、紅蓮コロナ(P1)対銀藍ルナエクリプス(P2)、斜めカット国旗と発光エクリプスハロー。"
-};
+  "High-stakes Day of Black Sun & Blood Moon contrast: razor-slanted obsidian blades, crimson solar-corona P1 vs. silver-indigo lunar eclipse P2, angled esports blade flags & luminous eclipse halo.": "黒き太陽の日＆ブラッドムーンの高コントラスト演出：鋭角オブシディアンブレード、紅蓮コロナ(P1)対銀藍ルナエクリプス(P2)、斜めカット国旗と発光エクリプスハロー。",
+    // --- Parity Sync + T8 The Mixup 2025 ---
+    "★ T8 The Mixup 2025": "★ T8 The Mixup 2025",
+    "The Mixup 2025 Tekken 8 broadcast HUD: 60px CAD-slanted blades, ISO code blocks, pointed score chevrons & nested center trapezoid — 100% Style Studio color reactive.": "The Mixup 2025 Tekken 8 配信用HUD：60px CADスラントブレード、ISOコードブロック、シェブロンスコア＆入れ子中央トラペゾイド — Style Studioカラー完全対応。",
+    // --- One-Time Welcome / Update & Optional Ko-fi Support Modal ---
+    "100% Free & Open-Source · Optional Support": "100%無料・オープンソース · 任意の支援",
+    "Thanks for using FGC Open Scorebars!": "FGC Open Scorebars をご利用いただきありがとうございます！",
+    "Thanks for updating to {version}!": "{version} へのアップデートありがとうございます！",
+    "Thank you so much for downloading and giving FGC Open Scorebars a try. I hope it makes your local tournaments, weeklies, and streams smoother and more fun to run.": "FGC Open Scorebars をダウンロードして試してくださり本当にありがとうございます。対戦会やウィークリー大会、配信の運営が少しでも快適で楽しくなれば嬉しいです。",
+    "Thank you for sticking with FGC Open Scorebars and updating to {version}. I hope the latest improvements and fixes give your tournaments and streams a great boost.": "いつも FGC Open Scorebars を使い続け、{version} にアップデートしてくださりありがとうございます。今回の新機能や修正が大会や配信の力になれば嬉しいです。",
+    "This tool is 100% free and open-source — built by and for the Fighting Game Community, with zero paywalls. If it's helping your events and you'd ever like to buy me a coffee on Ko-fi, it genuinely helps keep updates coming.": "このツールは格闘ゲームコミュニティのために作られた完全無料・オープンソースのプロジェクトです（課金制限は一切ありません）。もしイベント運営のお役に立ち、気が向いたときに Ko-fi でコーヒー1杯ご馳走していただけたら、今後の開発・アップデートの大きな励みになります。",
+    "Support on Ko-fi": "Ko-fi で支援する",
+    "100% optional · opens in a new tab": "完全任意 · 新しいタブで開きます",
+    "Continue": "続ける",
+    "Maybe later": "また今度",
+    "🚀 Start 60s Quick Start": "🚀 60秒クイックスタートを開く",
+    "✨ See What's New in {version}": "✨ {version} の新機能を見る",
+    "☕ Ko-fi": "☕ Ko-fi",
+    "Optional support on Ko-fi": "Ko-fi での任意の支援",
+    // --- Cross-Workspace VS <-> Scorebar Sync Guard ---
+    "⚠️ VS Splash is showing \"Up Next / Queue\" (not synced with Live Scorebar)": "⚠️ VS画面は「次の試合（キュー）」を表示中です（スコアバーと未同期）",
+    "⚠️ VS Splash is showing a Custom Match (not synced with Scorebar)": "⚠️ VS画面はカスタム対戦を表示中です（スコアバーと未同期）",
+    "🔗 Sync VS to Live Match": "🔗 VS画面を現在の試合に同期",
+    "VS Splash is now synced with the Live Scorebar match": "VS画面をスコアバーの現在の試合と同期しました"
+  };
 
   const PATTERNS_JA = [
     [new RegExp("^(\\d+) entrants · Last synced (.+)$", ""), "参加者 $1名 · 最終同期 $2"],

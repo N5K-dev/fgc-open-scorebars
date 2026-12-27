@@ -18,8 +18,45 @@
  *  - Demo Mode (100% offline local test tournament to try every workflow without an API key)
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __trnDir = path.dirname(fileURLToPath(import.meta.url));
 const STARTGG_ENDPOINT = 'https://api.start.gg/gql/alpha';
 const CHALLONGE_BASE = 'https://api.challonge.com/v1';
+
+// Auto-load all 252 countries + 3,148 regions from flags-world-index.json once for full FGC coverage
+const WORLD_COUNTRY_LOOKUP = new Map(); // norm(name or iso2) -> ISO2
+const WORLD_REGION_BY_CC = new Map();   // ISO2 -> Map(norm(code/subcode/name) -> regionCode)
+try {
+  const idxPath = path.join(__trnDir, 'flags-world-index.json');
+  if (fs.existsSync(idxPath)) {
+    const worldIdx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
+    const normLoc = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    for (const c of (worldIdx.countries || [])) {
+      const code = String(c.c || '').trim().toUpperCase();
+      if (!code || code.length !== 2) continue;
+      WORLD_COUNTRY_LOOKUP.set(code.toLowerCase(), code);
+      if (c.en) WORLD_COUNTRY_LOOKUP.set(normLoc(c.en), code);
+      if (c.n) WORLD_COUNTRY_LOOKUP.set(normLoc(c.n), code);
+    }
+    for (const [ccRaw, regList] of Object.entries(worldIdx.regions || {})) {
+      const cc = String(ccRaw || '').trim().toUpperCase();
+      const rMap = new Map();
+      for (const r of (Array.isArray(regList) ? regList : [])) {
+        const rc = String(r.c || '').trim().toUpperCase();
+        if (!rc) continue;
+        const sub = rc.includes('-') ? rc.split('-').slice(1).join('-').toLowerCase() : '';
+        if (sub) rMap.set(sub, rc);
+        rMap.set(rc.toLowerCase(), rc);
+        if (r.en) rMap.set(normLoc(r.en), rc);
+        if (r.n) rMap.set(normLoc(r.n), rc);
+      }
+      if (rMap.size) WORLD_REGION_BY_CC.set(cc, rMap);
+    }
+  }
+} catch {}
 
 /* =========================================================================
    SEEDING & UPSET FACTOR HELPERS + SHORT TTL CACHE (Protects Start.gg Rate Limit)
@@ -201,7 +238,11 @@ export function mapLocationToFlags(country, state, city) {
   const cNorm = norm(country);
   const sNorm = norm(state);
   const ciNorm = norm(city);
-  let flag = COUNTRY_NAME_MAP[cNorm] || '';
+  let flag = COUNTRY_NAME_MAP[cNorm] || WORLD_COUNTRY_LOOKUP.get(cNorm) || '';
+  if (!flag && /^[a-z]{2}$/.test(cNorm)) {
+    const up = cNorm.toUpperCase();
+    if (WORLD_COUNTRY_LOOKUP.get(cNorm) === up) flag = up;
+  }
   let region = '';
 
   // Auto-detect UK constituent nations even if country is listed as England/Scotland/Wales
@@ -213,10 +254,13 @@ export function mapLocationToFlags(country, state, city) {
   // Spanish Autonomous Communities (match state OR city!)
   if (flag === 'ES') {
     const combined = `${sNorm} ${ciNorm}`.trim();
-    for (const [code, kws] of SPAIN_REGION_KEYWORDS) {
-      if (kws.some(k => k.length <= 2 ? (sNorm === k) : combined.includes(k))) {
-        region = code;
-        break;
+    if (sNorm === 'pm' || sNorm === 'es-pm' || sNorm === 'es pm') region = 'ES-IB';
+    if (!region) {
+      for (const [code, kws] of SPAIN_REGION_KEYWORDS) {
+        if (kws.some(k => k.length <= 2 ? (sNorm === k) : combined.includes(k))) {
+          region = code;
+          break;
+        }
       }
     }
   } else if (flag === 'US') {
@@ -234,12 +278,24 @@ export function mapLocationToFlags(country, state, city) {
   } else if (flag === 'FR') {
     if (sNorm.includes('bretagne') || sNorm.includes('brittany') || ciNorm.includes('rennes')) region = 'FR-BRE';
     else if (sNorm.includes('corse') || sNorm.includes('corsica')) region = 'FR-20R';
+    else if (ciNorm.includes('marseille') || sNorm.includes('marseille')) region = 'FR-MRS';
   } else if (flag === 'IT') {
     if (sNorm.includes('sicil') || ciNorm.includes('palermo')) region = 'IT-82';
     else if (sNorm.includes('sard') || ciNorm.includes('cagliari')) region = 'IT-88';
   } else if (flag === 'BE') {
     if (sNorm.includes('fland') || sNorm.includes('vlaand') || ciNorm.includes('antwerp')) region = 'BE-VLG';
     else if (sNorm.includes('wallon') || ciNorm.includes('liege')) region = 'BE-WAL';
+  }
+
+  // Universal fallback against all 3,148 regions in flags-world-index.json (US 50 states, JP 47 prefectures, CA 13, DE 16, etc.)
+  if (flag && !region && (sNorm || ciNorm)) {
+    const rMap = WORLD_REGION_BY_CC.get(flag);
+    if (rMap) {
+      const hit = (sNorm && rMap.get(sNorm)) || (ciNorm && rMap.get(ciNorm)) || '';
+      if (hit && /^[A-Z0-9]{2}-[A-Z0-9]{1,8}$/.test(hit)) {
+        region = hit === 'ES-PM' ? 'ES-IB' : hit;
+      }
+    }
   }
 
   return { flag, region };
@@ -334,10 +390,21 @@ async function startggQuery(token, query, variables = {}) {
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(`Start.gg HTTP ${res.status}: ${json?.message || res.statusText}`);
+    const err = new Error(`Start.gg HTTP ${res.status}: ${json?.message || res.statusText}`);
+    if (res.status === 429) {
+      const ra = Number(res.headers.get('retry-after') || 0);
+      if (Number.isFinite(ra) && ra > 0) err.retryAfterMs = ra * 1000;
+    }
+    throw err;
   }
-  if (json?.errors?.length) {
+  if (!json || typeof json !== 'object') {
+    throw new Error('Start.gg returned an invalid or empty JSON response.');
+  }
+  if (json.errors?.length) {
     throw new Error(`Start.gg GraphQL: ${json.errors.map(e => e.message).join(' · ')}`);
+  }
+  if (!json.data) {
+    throw new Error('Start.gg response missing data payload.');
   }
   return json.data;
 }
@@ -1100,7 +1167,14 @@ export function consolidateTournamentEntrants({
     const idKey = idStr ? `id:${idStr}` : null;
     const nameKey = rawName ? `nm:${norm(rawName)}` : null;
 
-    let entry = (idKey && map.get(idKey)) || (nameKey && byNameFallback.get(nameKey)) || null;
+    let entry = (idKey && map.get(idKey)) || null;
+    if (!entry && nameKey) {
+      const nameHit = byNameFallback.get(nameKey) || null;
+      // Never merge two distinct non-null entrantIds that merely share a gamertag!
+      if (nameHit && (!idStr || !nameHit.entrantId || String(nameHit.entrantId) === idStr)) {
+        entry = nameHit;
+      }
+    }
     if (!entry) {
       const seedVal = cleanSeedNum(raw.initialSeed ?? raw.seed ?? raw.phaseSeed);
       entry = {
@@ -1257,7 +1331,7 @@ export function reconcileStandingsWithEntrants(standings, consolidatedEntrants =
     const nm = row?.name ? norm(row.name) : '';
     if (eid) seenIds.add(eid);
     if (nm) seenNames.add(nm);
-    const match = (eid && byEntrantId.get(eid)) || (nm && byName.get(nm)) || null;
+    const match = (eid ? byEntrantId.get(eid) : null) || (!eid && nm ? byName.get(nm) : null) || null;
     if (match) {
       if (!row.entrantId && match.entrantId) row.entrantId = match.entrantId;
       if (!row.sponsor && match.sponsor) row.sponsor = match.sponsor;
@@ -1283,9 +1357,9 @@ export function reconcileStandingsWithEntrants(standings, consolidatedEntrants =
       const eid = ent?.entrantId != null && String(ent.entrantId).trim() ? String(ent.entrantId).trim() : '';
       const nm = ent?.name ? norm(ent.name) : '';
       if (!nm || nm === 'tbd') continue;
-      if ((eid && seenIds.has(eid)) || seenNames.has(nm)) continue;
+      if (eid ? seenIds.has(eid) : seenNames.has(nm)) continue;
       if (eid) seenIds.add(eid);
-      seenNames.add(nm);
+      else seenNames.add(nm);
       const nextPlace = existing.length + 1;
       existing.push({
         entrantId: eid || null,
@@ -1340,9 +1414,9 @@ export function reconcileSinglePoolWithEntrants(poolsPayload, consolidatedEntran
     const eid = ent?.entrantId != null && String(ent.entrantId).trim() ? String(ent.entrantId).trim() : '';
     const nm = ent?.name ? norm(ent.name) : '';
     if (!nm || nm === 'tbd') continue;
-    if ((eid && seenIds.has(eid)) || seenNames.has(nm)) continue;
+    if (eid ? seenIds.has(eid) : seenNames.has(nm)) continue;
     if (eid) seenIds.add(eid);
-    seenNames.add(nm);
+    else seenNames.add(nm);
     players.push({
       entrantId: eid || null,
       name: ent.name,
@@ -3061,7 +3135,7 @@ function compareSetIdentifier(a, b) {
   return String(a?.id || '').localeCompare(String(b?.id || ''));
 }
 
-const SIDE_PHASE_RE = /\b(amateur|redemption|consolation|b[\s-]?bracket|b[\s-]?tier|side[\s-]?bracket|parallel|paralel[ao]?|repesca|repescagem|respesca|second[\s-]?chance|underdog|ladder|casual|secundar|deathmatch|crew|exhibition|tiebreak)\b/i;
+const SIDE_PHASE_RE = /\b(amateur|redemption|consolation|lcq|last[\s-]?chance|play[\s-]?in|silver[\s-]?bracket|bronze[\s-]?bracket|torneo[\s-]?b|resurrecci[oó]n|b[\s-]?bracket|b[\s-]?tier|side[\s-]?bracket|parallel|paralel[ao]?|repesca|repescagem|respesca|second[\s-]?chance|underdog|ladder|casual|secundar|deathmatch|crew|exhibition|tiebreak)\b/i;
 const POOLS_PHASE_RE = /\b(pool|pools|group|groups|grupo|grupos|wave|fase\s*1|round\s*robin|swiss)\b/i;
 
 export function normalizeBracketCut(val) {
@@ -3082,6 +3156,7 @@ export function isSideOrParallelPhase(phase) {
 function getConsolationOnlyPhaseIds(phases = []) {
   const allTargets = new Map();
   for (const ph of phases) {
+    const pid = String(ph.id || '');
     for (const grp of (ph.phaseGroups || [])) {
       for (const prog of (grp.progressionsOut || [])) {
         const tid = prog?.targetPhase?.id ? String(prog.targetPhase.id) : null;
@@ -3089,6 +3164,12 @@ function getConsolationOnlyPhaseIds(phases = []) {
         const op = Number(prog.originPlacement ?? prog.originOrder ?? 99);
         const curMin = allTargets.has(tid) ? allTargets.get(tid) : 999;
         allTargets.set(tid, Math.min(curMin, op));
+      }
+      for (const progIn of (grp.progressionsIn || [])) {
+        if (!pid) continue;
+        const op = Number(progIn?.originPlacement ?? progIn?.originOrder ?? 99);
+        const curMin = allTargets.has(pid) ? allTargets.get(pid) : 999;
+        allTargets.set(pid, Math.min(curMin, op));
       }
     }
   }
@@ -4981,6 +5062,11 @@ export async function syncStartGGTournament({
   if (poolsPhase) {
     try {
       const groups = Array.isArray(poolsPhase.phaseGroups) ? poolsPhase.phaseGroups : [];
+      const phasesHadWarning = warnings.some(w => w.section === 'phases');
+      if (groups.length === 0 && phasesHadWarning && sameEventPrev?.pools?.list?.length) {
+        // Preserve previously cached pools when Step 2 (phases) failed transiently
+        poolsPayload = sameEventPrev.pools;
+      } else {
       const singleGroupSameAsFinals = groups.length === 1 && mainFinalsPhase && String(poolsPhase.id) === String(mainFinalsPhase.id);
 
       const poolsList = [];
@@ -5075,6 +5161,7 @@ export async function syncStartGGTournament({
         poolTreeData: activePool ? (treesByPoolId[activePool.id] || null) : null,
         treesByPoolId
       };
+      }
     } catch (err) {
       addWarning('pools', err);
     }

@@ -541,6 +541,14 @@ export async function syncParryggTournament({
     throw new Error(`Tournament "${tournament.name}" has no events yet on Parry.gg.`);
   }
 
+  const sameEventPrev = (previousData && String(previousData.selectedEventId) === String(chosenEvent.id))
+    ? previousData
+    : null;
+  const warnings = [];
+  const addWarning = (section, err) => {
+    warnings.push({ section, message: String(err?.message || err || 'RPC failed') });
+  };
+
   // Fetch Event summary (includes full phases + bracket summaries!), Entrants, Placements & Tournament Streams in parallel!
   const getEvReq = Buffer.concat([
     pbString(1, chosenEvent.id),
@@ -551,10 +559,10 @@ export async function syncParryggTournament({
   const trnIdReq = pbBytes(1, pbString(1, tournament.id)); // TournamentIdentifier { id }
 
   const [evResp, entResp, plcResp, streamsResp] = await Promise.all([
-    callParryRpc('EventService', 'GetEvent', getEvReq, apiKey).catch(() => null),
-    callParryRpc('EventService', 'GetEventEntrants', evIdReq, apiKey).catch(() => null),
-    callParryRpc('EventService', 'GetEventPlacements', plcReq, apiKey).catch(() => null),
-    callParryRpc('StreamService', 'GetTournamentStreams', trnIdReq, apiKey).catch(() => null)
+    callParryRpc('EventService', 'GetEvent', getEvReq, apiKey).catch(err => { addWarning('event', err); return null; }),
+    callParryRpc('EventService', 'GetEventEntrants', evIdReq, apiKey).catch(err => { addWarning('entrants', err); return null; }),
+    callParryRpc('EventService', 'GetEventPlacements', plcReq, apiKey).catch(err => { addWarning('standings', err); return null; }),
+    callParryRpc('StreamService', 'GetTournamentStreams', trnIdReq, apiKey).catch(err => { addWarning('streams', err); return null; })
   ]);
 
   const fullEvent = evResp ? decodeEvent(pbGetMsg(evResp, 1)) : chosenEvent;
@@ -593,27 +601,38 @@ export async function syncParryggTournament({
     }
   }
 
-  // Fetch full bracket details (matches, seeds, rounds) for every bracket across all phases (capped safely at 32 brackets)
-  const bracketMetas = [];
+  // Fetch full bracket details (prioritize single-bracket Finals/Cut phases BEFORE capping pools at 32!)
+  const finalsBracketMetas = [];
+  const poolBracketMetas = [];
   for (const ph of phasesRaw) {
-    for (const br of (ph.brackets || [])) {
-      if (br.id) bracketMetas.push({ phase: ph, bracketSummary: br });
+    const brs = (ph.brackets || []).filter(b => b?.id);
+    const isSingleFinals = brs.length === 1 && !isSideOrParallelPhase(ph);
+    for (const br of brs) {
+      if (isSingleFinals) finalsBracketMetas.push({ phase: ph, bracketSummary: br });
+      else poolBracketMetas.push({ phase: ph, bracketSummary: br });
     }
   }
+  const bracketMetas = [...finalsBracketMetas, ...poolBracketMetas];
   const fetchedBrackets = new Map();
+  let bracketRpcSuccess = 0;
+  let bracketRpcFail = 0;
   const BATCH = 6;
-  for (let i = 0; i < Math.min(bracketMetas.length, 32); i += BATCH) {
-    const slice = bracketMetas.slice(i, i + BATCH);
+  const targetBrackets = bracketMetas.slice(0, 32);
+  for (let i = 0; i < targetBrackets.length; i += BATCH) {
+    const slice = targetBrackets.slice(i, i + BATCH);
     const resList = await Promise.all(
       slice.map(({ bracketSummary }) =>
         callParryRpc('BracketService', 'GetBracket', pbString(1, bracketSummary.id), apiKey)
-          .then(r => decodeBracket(pbGetMsg(r, 1)))
-          .catch(() => bracketSummary)
+          .then(r => { bracketRpcSuccess++; return decodeBracket(pbGetMsg(r, 1)); })
+          .catch(err => { bracketRpcFail++; addWarning('bracket', err); return bracketSummary; })
       )
     );
     for (const br of resList) {
       if (br?.id) fetchedBrackets.set(br.id, br);
     }
+  }
+  if (targetBrackets.length > 0 && bracketRpcSuccess === 0 && bracketRpcFail > 0) {
+    throw new Error(`Parry.gg bracket fetch failed for all ${bracketRpcFail} brackets (preserving previous cached data).`);
   }
 
   // Build canonical entrant deduplication table (GetEventEntrants uses EventEntrant.id while GetBracket.seeds often uses Entrant.id!)
@@ -636,13 +655,20 @@ export async function syncParryggTournament({
     if (!raw) return null;
     const nk = normEntKey(raw);
     const bn = normBareName(raw);
+    const hasIncomingId = Boolean(raw.eventEntrantId || raw.id || raw.entrantRecordId || raw.userId);
     let existing = (raw.eventEntrantId && entrantById.get(raw.eventEntrantId))
       || (raw.id && entrantById.get(raw.id))
       || (raw.entrantRecordId && entrantByRecordId.get(raw.entrantRecordId))
       || (raw.userId && entrantByUserId.get(raw.userId))
-      || (nk && entrantByNormKey.get(nk))
-      || (bn && entrantByNormKey.get(`bare:${bn}`))
       || null;
+    if (!existing) {
+      const nameCand = (nk && entrantByNormKey.get(nk)) || (bn && entrantByNormKey.get(`bare:${bn}`)) || null;
+      const existingHasId = Boolean(nameCand && (nameCand.eventEntrantId || nameCand.id || nameCand.entrantRecordId || nameCand.userId));
+      // Only merge by bare name when incoming or existing record lacks an authoritative ID
+      if (nameCand && (!hasIncomingId || !existingHasId)) {
+        existing = nameCand;
+      }
+    }
     if (existing) {
       if (!existing.seed && raw.seed) existing.seed = raw.seed;
       if (!existing.sponsor && raw.sponsor) existing.sponsor = raw.sponsor;
@@ -728,10 +754,23 @@ export async function syncParryggTournament({
           }
         }
 
+        const gfMatches = (br.matches || []).filter(x => x && x.grandFinals);
+        const isGfReset = Boolean(m.grandFinals) && (
+          m.round <= 0 ||
+          (gfMatches.length > 1 && gfMatches.some(other =>
+            other.id !== m.id && (
+              String(m.prevMatchId1 || '') === String(other.id) ||
+              String(m.prevMatchId2 || '') === String(other.id) ||
+              Number(other.round || 0) < Number(m.round || 0)
+            )
+          ))
+        );
         const rNum = m.grandFinals
-          ? (Math.max(1, Math.abs(m.round || 1)) + 100)
+          ? 101
           : (m.winnersSide ? Math.max(1, Math.abs(m.round || 1)) : -Math.max(1, Math.abs(m.round || 1)));
-        const roundText = buildParryRoundLabel(m, roundLabelMap);
+        const roundText = isGfReset
+          ? 'Grand Final Reset'
+          : (m.grandFinals ? 'Grand Final' : buildParryRoundLabel(m, roundLabelMap));
         const sq = streamQueueOrder.get(m.id) || (m.streamQueueEntry ? {
           position: m.streamQueueEntry.position,
           status: m.streamQueueEntry.status,
@@ -742,6 +781,7 @@ export async function syncParryggTournament({
         const p2Seed = sInfo1?.seed || e1?.seed || null;
         const p1Obj = {
           entrantId: e0?.id || sl0.seedId || '',
+          prereqId: m.prevMatchId1 || null,
           slotIndex: sl0.slot,
           name: e0?.name || 'TBD',
           sponsor: e0?.sponsor || '',
@@ -752,10 +792,11 @@ export async function syncParryggTournament({
           handle: e0?.handle || '',
           seed: p1Seed,
           score: sc0,
-          bracket: m.grandFinals ? 'W' : ''
+          bracket: m.grandFinals ? (isGfReset ? 'L' : 'W') : ''
         };
         const p2Obj = {
           entrantId: e1?.id || sl1.seedId || '',
+          prereqId: m.prevMatchId2 || null,
           slotIndex: sl1.slot,
           name: e1?.name || 'TBD',
           sponsor: e1?.sponsor || '',
@@ -1057,10 +1098,10 @@ export async function syncParryggTournament({
     sets: setsWithPlayers,
     finalSets: finalsSets,
     participants: participantsList,
-    bracket,
-    pools: poolsPayload,
-    standings,
-    warnings: []
+    bracket: (bracket?.bracketTree || bracket?.slots) ? bracket : (sameEventPrev?.bracket || bracket),
+    pools: (poolsPayload?.list?.length || !sameEventPrev?.pools?.list?.length) ? poolsPayload : sameEventPrev.pools,
+    standings: (standings?.rows?.length || !sameEventPrev?.standings?.rows?.length) ? standings : sameEventPrev.standings,
+    warnings
   });
 }
 

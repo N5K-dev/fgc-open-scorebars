@@ -9,6 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomic as writeJsonAtomicSafe } from './safe-io.mjs';
 
 export const AUDIO_EVENT_TYPES = [
   'point_scored',
@@ -267,9 +268,7 @@ function verifyAudioMagic(buf, ext) {
 }
 
 function writeJsonAtomic(filePath, data) {
-  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmp, filePath);
+  writeJsonAtomicSafe(filePath, data);
 }
 
 export function createSfxManager(dataDir) {

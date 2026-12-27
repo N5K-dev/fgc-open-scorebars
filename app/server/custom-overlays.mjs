@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
+import { writeJsonAtomic as writeJsonAtomicSafe } from './safe-io.mjs';
 
 export const CUSTOM_OVERLAY_PREFIX = 'custom_ov_';
 export const SCHEMA_VERSION = 1;
@@ -191,6 +192,7 @@ export function parseZipBuffer(buf) {
   const out = [];
   let pos = cdOffset;
   let totalUncompressed = 0;
+  let actualUncompressed = 0;
 
   for (let idx = 0; idx < totalEntries; idx++) {
     if (pos + 46 > buf.length || buf.readUInt32LE(pos) !== 0x02014b50) {
@@ -230,13 +232,27 @@ export function parseZipBuffer(buf) {
     if (dataEnd > buf.length) throw new Error(`Truncated data for "${name}".`);
 
     const compSlice = buf.subarray(dataStart, dataEnd);
+    const remainingBudget = MAX_UNZIP_BYTES - actualUncompressed;
+    if (remainingBudget <= 0) {
+      throw new Error('ZIP uncompressed size exceeds safety limit (zip-bomb guard).');
+    }
     let data;
     if (method === 0) {
+      if (compSlice.length > Math.min(MAX_ASSET_BYTES, remainingBudget)) {
+        throw new Error(`File "${name}" exceeds uncompressed size limit.`);
+      }
       data = Buffer.from(compSlice);
     } else if (method === 8) {
-      data = zlib.inflateRawSync(compSlice, { maxOutputLength: MAX_ASSET_BYTES + 1024 });
+      data = zlib.inflateRawSync(compSlice, { maxOutputLength: Math.min(MAX_ASSET_BYTES + 1024, remainingBudget + 1) });
     } else {
       throw new Error(`Unsupported ZIP compression method (${method}) for "${name}".`);
+    }
+    if (data.length > MAX_ASSET_BYTES) {
+      throw new Error(`File "${name}" exceeds ${Math.round(MAX_ASSET_BYTES / 1024 / 1024)} MB limit.`);
+    }
+    actualUncompressed += data.length;
+    if (actualUncompressed > MAX_UNZIP_BYTES) {
+      throw new Error('ZIP uncompressed size exceeds safety limit (zip-bomb guard).');
     }
     if (crc32(data) !== expectedCrc) {
       throw new Error(`CRC checksum mismatch for "${name}".`);
@@ -393,7 +409,8 @@ function sanitizeCutouts(raw) {
 }
 
   if (type === 'image' || type === 'video') {
-    const rawTintColor = String(src.tintColor || '').trim().slice(0, 120);
+    const rawTintCandidate = String(src.tintColor || '').trim().slice(0, 120);
+    const rawTintColor = (rawTintCandidate && !/["'<>`;\\]|url\s*\(|expression\s*\(/i.test(rawTintCandidate)) ? rawTintCandidate : '';
     const rawTintMode = ['none', 'colorize', 'solid', 'shaded'].includes(src.tintMode)
       ? src.tintMode
       : (rawTintColor ? 'solid' : 'none');
@@ -672,10 +689,7 @@ export function createCustomOverlayManager(dataDir) {
   }
 
   function writeJsonAtomic(fp, obj) {
-    fs.mkdirSync(path.dirname(fp), { recursive: true });
-    const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
-    fs.renameSync(tmp, fp);
+    writeJsonAtomicSafe(fp, obj);
   }
 
   function generateUniqueId(name) {

@@ -14,6 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomic as writeJsonAtomicSafe } from './safe-io.mjs';
 
 export const TEAM_TYPES = ['national', 'regional', 'community', 'club', 'crew', 'custom'];
 export const EMBLEM_MODES = ['auto', 'flag', 'region', 'logo', 'both', 'none'];
@@ -740,10 +741,7 @@ export function createTeamBattleManager(dataDir) {
   const TB_FILE = path.join(dataDir, 'team-battle.json');
 
   function writeJsonAtomic(fp, obj) {
-    fs.mkdirSync(path.dirname(fp), { recursive: true });
-    const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
-    fs.renameSync(tmp, fp);
+    writeJsonAtomicSafe(fp, obj);
   }
 
   function loadInitial() {

@@ -121,9 +121,14 @@
     const st = (statsObj && typeof statsObj === 'object') ? statsObj : {};
     const badgeEl = $(`vs-stats-${side}-badge`);
     if (badgeEl) {
+      const safeHref = (u) => {
+        const s = String(u || '').trim();
+        return /^https?:\/\//i.test(s) ? esc(s) : '';
+      };
       if (st.playerId) {
-        const link = st.profileUrl
-          ? `<a href="${esc(st.profileUrl)}" target="_blank" rel="noopener" style="color:#7dd3fc;text-decoration:underline;">Start.gg #${esc(st.playerId)} ↗</a>`
+        const href = safeHref(st.profileUrl);
+        const link = href
+          ? `<a href="${href}" target="_blank" rel="noopener" style="color:#7dd3fc;text-decoration:underline;">Start.gg #${esc(st.playerId)} ↗</a>`
           : `<span style="color:#7dd3fc;">Start.gg #${esc(st.playerId)}</span>`;
         badgeEl.innerHTML = link;
       } else if (st.entrantId) {
@@ -161,7 +166,8 @@
           const logoThumb = logoSrc
             ? `<img src="${esc(logoSrc)}" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:4px;background:rgba(0,0,0,0.4);padding:1px;flex-shrink:0;" onerror="this.style.display='none'" />`
             : '';
-          const ext = item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener" title="Open on Start.gg" style="color:#7dd3fc;text-decoration:none;font-size:11px;">↗</a>` : '';
+          const itemHref = /^https?:\/\//i.test(String(item.url || '').trim()) ? esc(String(item.url).trim()) : '';
+          const ext = itemHref ? `<a href="${itemHref}" target="_blank" rel="noopener" title="Open on Start.gg" style="color:#7dd3fc;text-decoration:none;font-size:11px;">↗</a>` : '';
           return `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-radius:6px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.16);">
               <div style="display:flex;align-items:center;gap:6px;min-width:0;">
@@ -259,17 +265,19 @@
     renderSideBox('p1', p1, vs.p1Stats);
     renderSideBox('p2', p2, vs.p2Stats);
 
-    // Subtle auto-sync when players change while enabled (server caches Start.gg results 30m -> zero API spam!)
-    if ((vs.showPalmares || vs.showMatchHistory) && vs.statsAutoSync !== false) {
-      const k = `${String(p1?.name || '').toLowerCase()}|${String(p2?.name || '').toLowerCase()}|${vs.source || 'current'}`;
+    // Subtle auto-sync when players change while Career Results, Match History, or dedicated History view is active
+    const statsFeatureActive = Boolean(vs.showPalmares || vs.showMatchHistory || vs.viewMode === 'history');
+    if (statsFeatureActive && vs.statsAutoSync !== false) {
+      const k = `${String(p1?.name || '').toLowerCase()}|${String(p2?.name || '').toLowerCase()}|${vs.source || 'current'}|${vs.viewMode || '1v1'}`;
       const p1Matches = vs.p1Stats?.linkedName && String(vs.p1Stats.linkedName).toLowerCase() === String(p1?.name || '').toLowerCase();
       const p2Matches = vs.p2Stats?.linkedName && String(vs.p2Stats.linkedName).toLowerCase() === String(p2?.name || '').toLowerCase();
       const isDemoStats = vs.p1Stats?.source === 'demo' || vs.p2Stats?.source === 'demo';
       if (k !== lastAutoSyncKey && !isDemoStats && (!p1Matches || !p2Matches) && (p1?.name || p2?.name)) {
         lastAutoSyncKey = k;
         clearTimeout(autoSyncTimer);
-        autoSyncTimer = setTimeout(() => {
-          if (compContext?.provider) syncBothPlayers(false, true);
+        autoSyncTimer = setTimeout(async () => {
+          if (!compContext?.provider) await refreshCompetitiveContext();
+          if (compContext?.provider || compContext?.hasStartggToken) syncBothPlayers(false, true);
         }, 450);
       }
     }
@@ -677,7 +685,12 @@
     };
   }
 
-  window.FGC_VS_STATS = { syncUI, refreshCompetitiveContext, syncBothPlayers };
+  window.FGC_VS_STATS = {
+    syncUI,
+    refreshCompetitiveContext,
+    syncBothPlayers,
+    onTournamentUpdated: () => { lastAutoSyncKey = ''; refreshCompetitiveContext(); }
+  };
   syncUI();
   setTimeout(refreshCompetitiveContext, 800);
 })();

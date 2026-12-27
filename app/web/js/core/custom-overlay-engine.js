@@ -287,11 +287,9 @@
     const side = binding.startsWith('p2') ? 'p2' : 'p1';
     const p = state?.[side] || {};
     const mode = state?.flagMode || (state?.showFlags === false ? 'none' : 'both');
-    const par = objectFit === 'cover'
-      ? 'xMidYMid slice'
-      : objectFit === 'contain'
-        ? 'xMidYMid meet'
-        : 'none';
+    const par = objectFit === 'contain'
+      ? 'xMidYMid meet'
+      : 'xMidYMid slice';
     const getSvg = (code) => {
       const it = code ? flagsMap[String(code).toUpperCase()] : null;
       if (!it?.svg) return '';
@@ -1155,13 +1153,29 @@
         }
 
         if (isLive && lyr.type === 'flag') {
-          const reqFW = Number(st.flagWidth ?? 62);
-          if (Number.isFinite(reqFW) && reqFW > 0 && reqFW !== 62) {
-            const fSide = (lyr.binding || '').startsWith('p2') || grp === 'p2' ? 'p2' : 'p1';
-            const newW = Math.max(24, Math.round(w * (Math.max(40, Math.min(140, reqFW)) / 62)));
+          const fSide = (lyr.binding || '').startsWith('p2') || grp === 'p2' ? 'p2' : 'p1';
+          const reqScale = Math.max(50, Math.min(240, Number(st.flagScale ?? 100))) / 100;
+          const reqFW = Math.max(24, Math.min(320, Number(st.flagWidth ?? 62)));
+          const reqFH = Number(st.flagHeight ?? 0);
+          const reqOffX = Math.max(-80, Math.min(80, Math.round(Number(st.flagOffsetX ?? 0))));
+          const reqOffY = Math.max(-40, Math.min(40, Math.round(Number(st.flagOffsetY ?? 0))));
+
+          if (reqFW !== 62 || reqScale !== 1) {
+            const newW = Math.max(18, Math.min(640, Math.round(w * (reqFW / 62) * reqScale)));
             if (fSide === 'p2') x = Math.round(x + (w - newW));
             w = newW;
           }
+          if (reqFH >= 16) {
+            const newH = Math.max(14, Math.min(180, Math.round(reqFH)));
+            y = Math.round(y + (h - newH) / 2);
+            h = newH;
+          } else if (reqScale !== 1) {
+            const newH = Math.max(14, Math.min(220, Math.round(h * reqScale)));
+            y = Math.round(y + (h - newH) / 2);
+            h = newH;
+          }
+          if (reqOffX !== 0) x += (fSide === 'p2' ? -reqOffX : reqOffX);
+          if (reqOffY !== 0) y += reqOffY;
         }
 
         // Apply Marcadores interactive drag group offsets (1:1 parity with native presets!)
@@ -1393,15 +1407,21 @@
             effClip = '';
             effRadius = `${Math.round(cRadiusOverride)}px`;
           }
-        } else if (isLive && l.type === 'flag' && styleFlagMode !== 'theme') {
-          if (styleFlagMode === 'fade-blend') {
-            effRadius = '';
-            // Preserve custom wing polygons, but clear circle/ellipse clip presets so Fade Blend melts cleanly edge-to-edge!
-            if (effClip && !/^polygon\(/i.test(effClip.trim())) effClip = '';
-          } else {
-            // blade-twt, twt-code, split-dual, bezel, classic provide their own geometry
-            effClip = '';
-            effRadius = '';
+        } else if (isLive && l.type === 'flag') {
+          const reqRad = Number(st.flagRadius ?? -1);
+          if (styleFlagMode !== 'theme') {
+            if (styleFlagMode === 'fade-blend') {
+              effRadius = '';
+              // Preserve custom wing polygons, but clear circle/ellipse clip presets so Fade Blend melts cleanly edge-to-edge!
+              if (effClip && !/^polygon\(/i.test(effClip.trim())) effClip = '';
+            } else {
+              // blade-twt, twt-code, split-dual, bezel, classic provide their own geometry
+              effClip = '';
+              effRadius = '';
+            }
+          }
+          if (reqRad >= 0) {
+            effRadius = `${Math.max(0, Math.min(24, Math.round(reqRad)))}px`;
           }
         }
 
@@ -1582,22 +1602,29 @@
           }
           const isFullFrameEmpty = !url && (Number(l.w || 0) >= 1500 && Number(l.h || 0) >= 700);
           const wantFxOverlay = isLive && Boolean(url) && Number(l.h || 0) <= 500;
+          const escCo = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+          const safeCssVal = (v) => {
+            const s = String(v || '').trim();
+            return (s && !/["'<>`;\\]|url\s*\(|expression\s*\(/i.test(s)) ? s : '';
+          };
+          const safeUrlAttr = escCo(url);
+          const safeTint = safeCssVal(resolvedTint);
           const fxOverlayHtml = wantFxOverlay
-            ? `<div class="co-fx-overlay" style="${flipCss}-webkit-mask-image:url('${url}');mask-image:url('${url}');-webkit-mask-size:${maskSize};mask-size:${maskSize};"></div>`
+            ? `<div class="co-fx-overlay" style="${flipCss}-webkit-mask-image:url('${safeUrlAttr}');mask-image:url('${safeUrlAttr}');-webkit-mask-size:${maskSize};mask-size:${maskSize};"></div>`
             : '';
-          const renderSig = `img|${url}|${fit}|${l.flipX ? 1 : 0}|${activeTintMode}|${resolvedTint}|${colMaps ? (colMaps.isDarkShadow ? 2 : 1) : 0}|${isFullFrameEmpty ? 1 : 0}|${wantFxOverlay ? 1 : 0}|${opts.editorMode ? 1 : 0}`;
+          const renderSig = `img|${url}|${fit}|${l.flipX ? 1 : 0}|${activeTintMode}|${safeTint}|${colMaps ? (colMaps.isDarkShadow ? 2 : 1) : 0}|${isFullFrameEmpty ? 1 : 0}|${wantFxOverlay ? 1 : 0}|${opts.editorMode ? 1 : 0}`;
           if (rec.lastMediaUrl !== renderSig) {
             rec.lastMediaUrl = renderSig;
             if (!url) {
               inner.innerHTML = (opts.editorMode && !isFullFrameEmpty)
-                ? `<div class="co-empty-placeholder">${l.name || 'Drop PNG'}</div>`
+                ? `<div class="co-empty-placeholder">${escCo(l.name || 'Drop PNG')}</div>`
                 : '';
-            } else if (isColorize3d && colMaps && !colMaps.isDarkShadow) {
-              inner.innerHTML = `<div class="co-shaded-tint-wrap" style="${flipCss}-webkit-mask-image:url('${url}');mask-image:url('${url}');-webkit-mask-size:${maskSize};mask-size:${maskSize};"><div class="co-colorize-fill" style="background:${resolvedTint};"></div><img class="co-img co-colorize-shade" src="${colMaps.shadeUrl}" alt="" style="object-fit:${fit};" draggable="false" /><img class="co-img co-colorize-spec" src="${colMaps.specUrl}" alt="" style="object-fit:${fit};" draggable="false" /></div>${fxOverlayHtml}`;
-            } else if ((activeTintMode === 'solid' || isColorize3d) && resolvedTint) {
-              inner.innerHTML = `<div class="co-tint-box" style="${flipCss}background:${resolvedTint};-webkit-mask-image:url('${url}');mask-image:url('${url}');-webkit-mask-size:${maskSize};mask-size:${maskSize};"></div>${fxOverlayHtml}`;
+            } else if (isColorize3d && colMaps && !colMaps.isDarkShadow && safeTint) {
+              inner.innerHTML = `<div class="co-shaded-tint-wrap" style="${flipCss}-webkit-mask-image:url('${safeUrlAttr}');mask-image:url('${safeUrlAttr}');-webkit-mask-size:${maskSize};mask-size:${maskSize};"><div class="co-colorize-fill" style="background:${safeTint};"></div><img class="co-img co-colorize-shade" src="${escCo(colMaps.shadeUrl)}" alt="" style="object-fit:${fit};" draggable="false" /><img class="co-img co-colorize-spec" src="${escCo(colMaps.specUrl)}" alt="" style="object-fit:${fit};" draggable="false" /></div>${fxOverlayHtml}`;
+            } else if ((activeTintMode === 'solid' || isColorize3d) && safeTint) {
+              inner.innerHTML = `<div class="co-tint-box" style="${flipCss}background:${safeTint};-webkit-mask-image:url('${safeUrlAttr}');mask-image:url('${safeUrlAttr}');-webkit-mask-size:${maskSize};mask-size:${maskSize};"></div>${fxOverlayHtml}`;
             } else {
-              inner.innerHTML = `<img class="co-img" src="${url}" alt="" style="object-fit:${fit};${flipCss}" draggable="false" />${fxOverlayHtml}`;
+              inner.innerHTML = `<img class="co-img" src="${safeUrlAttr}" alt="" style="object-fit:${fit};${flipCss}" draggable="false" />${fxOverlayHtml}`;
             }
           }
           // Independent Center Plate border rim when centerBorderW > 0 on center artwork
@@ -1615,13 +1642,14 @@
           const isFullFrameEmpty = !url && (Number(l.w || 0) >= 1500 && Number(l.h || 0) >= 700);
           const renderSig = `vid|${url}|${fit}|${l.flipX ? 1 : 0}|${loop ? 1 : 0}|${isFullFrameEmpty ? 1 : 0}|${opts.editorMode ? 1 : 0}`;
           if (rec.lastMediaUrl !== renderSig) {
+            const escCoV = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
             rec.lastMediaUrl = renderSig;
             if (!url) {
               inner.innerHTML = (opts.editorMode && !isFullFrameEmpty)
-                ? `<div class="co-empty-placeholder">🎬 ${l.name || 'WebM Slot'}</div>`
+                ? `<div class="co-empty-placeholder">🎬 ${escCoV(l.name || 'WebM Slot')}</div>`
                 : '';
             } else {
-              inner.innerHTML = `<video class="co-video" src="${url}" autoplay muted playsinline ${loop ? 'loop' : ''} style="object-fit:${fit};${flipCss}"></video>`;
+              inner.innerHTML = `<video class="co-video" src="${escCoV(url)}" autoplay muted playsinline ${loop ? 'loop' : ''} style="object-fit:${fit};${flipCss}"></video>`;
             }
           }
         } else if (l.type === 'flag') {
@@ -1664,30 +1692,41 @@
             } else if (!isLive || styleFlagMode === 'theme') {
               fadeGrad = buildEdgeFadeMask(l.flagFade || 'none', l.flagFadeStrength ?? 34);
             }
-            const gapPx = (isLive && (styleFlagMode === 'fade-blend' || styleFlagMode === 'split-dual'))
-              ? 0
-              : Math.max(0, Math.min(16, Math.round(Number(l.flagGap ?? 4))));
+            const reqGap = isLive ? Number(st.flagGap ?? -1) : -1;
+            const gapPx = reqGap >= 0
+              ? Math.max(0, Math.min(20, Math.round(reqGap)))
+              : ((isLive && (styleFlagMode === 'fade-blend' || styleFlagMode === 'split-dual'))
+                ? 0
+                : Math.max(0, Math.min(16, Math.round(Number(l.flagGap ?? 4)))));
             wrap.style.gap = `${gapPx}px`;
             wrap.style.webkitMaskImage = fadeGrad || '';
             wrap.style.maskImage = fadeGrad || '';
 
             if (isLive) {
-              const fZoom = Math.max(50, Math.min(200, Number(st.flagZoom ?? 100))) / 100;
-              const fShiftX = Number(st.flagShiftX ?? 0) * (isRev ? -1 : 1);
-              const fShiftY = Number(st.flagShiftY ?? 0);
+              const fZoom = Math.max(50, Math.min(250, Number(st.flagZoom ?? 100))) / 100;
+              const fShiftX = Math.max(-50, Math.min(50, Number(st.flagShiftX ?? 0))) * (isRev ? -1 : 1);
+              const fShiftY = Math.max(-50, Math.min(50, Number(st.flagShiftY ?? 0)));
               const fSat = Math.max(30, Math.min(160, Number(st.flagSaturation ?? 100))) / 100;
               const fBright = Math.max(50, Math.min(135, Number(st.flagBrightness ?? 96))) / 100;
+              const fRad = Number(st.flagRadius ?? -1);
+              const fSlant = Number(st.flagSlant ?? -1);
               wrap.style.setProperty('--co-flag-zoom', fZoom.toFixed(2));
               wrap.style.setProperty('--co-flag-sx', `${fShiftX}%`);
               wrap.style.setProperty('--co-flag-sy', `${fShiftY}%`);
               wrap.style.setProperty('--co-flag-sat', fSat.toFixed(2));
               wrap.style.setProperty('--co-flag-bright', fBright.toFixed(2));
+              if (fRad >= 0) wrap.style.setProperty('--co-flag-radius', `${Math.max(0, Math.min(24, Math.round(fRad)))}px`);
+              else wrap.style.removeProperty('--co-flag-radius');
+              if (fSlant >= 0) wrap.style.setProperty('--co-flag-slant', `${Math.max(0, Math.min(36, Math.round(fSlant)))}px`);
+              else wrap.style.removeProperty('--co-flag-slant');
             } else {
               wrap.style.removeProperty('--co-flag-zoom');
               wrap.style.removeProperty('--co-flag-sx');
               wrap.style.removeProperty('--co-flag-sy');
               wrap.style.removeProperty('--co-flag-sat');
               wrap.style.removeProperty('--co-flag-bright');
+              wrap.style.removeProperty('--co-flag-radius');
+              wrap.style.removeProperty('--co-flag-slant');
             }
           }
         } else if (l.type === 'media') {
@@ -1697,14 +1736,15 @@
           const flipCss = l.flipX ? 'transform:scaleX(-1);' : '';
           const sig = `med|${url}|${fit}|${fadeGrad}|${flipCss}|${opts.editorMode ? 1 : 0}`;
           if (rec.lastMediaUrl !== sig) {
+            const escCoM = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
             rec.lastMediaUrl = sig;
             if (!url) {
               inner.innerHTML = opts.editorMode
-                ? `<div class="co-empty-placeholder" style="font-size:12px;padding:4px;">🎨 ${l.binding || 'Media'}</div>`
+                ? `<div class="co-empty-placeholder" style="font-size:12px;padding:4px;">🎨 ${escCoM(l.binding || 'Media')}</div>`
                 : '';
             } else {
               const fadeCss = fadeGrad ? `style="-webkit-mask-image:${fadeGrad};mask-image:${fadeGrad};"` : '';
-              inner.innerHTML = `<div class="co-media-wrap" ${fadeCss}><img class="co-img" src="${url}" alt="" style="object-fit:${fit};${flipCss}" draggable="false" onerror="this.style.visibility='hidden'" /></div>`;
+              inner.innerHTML = `<div class="co-media-wrap" ${fadeCss}><img class="co-img" src="${escCoM(url)}" alt="" style="object-fit:${fit};${flipCss}" draggable="false" onerror="this.style.visibility='hidden'" /></div>`;
             }
           }
         } else if (l.type === 'text') {
@@ -1848,7 +1888,7 @@
 
           // Font Scale + Center Plate Font Size + Event Bar / Commentators Scale
           const styleScaleFactor = (isLive && st.fontScale && Number(st.fontScale) !== 100 && l.group !== 'eventbar' && l.group !== 'commentators')
-            ? (Math.max(70, Math.min(140, Number(st.fontScale))) / 100)
+            ? (Math.max(60, Math.min(150, Number(st.fontScale))) / 100)
             : 1;
           const centerScaleMult = (isLive && l.group === 'center') ? (cScale * cFontScale) : 1;
           const lowerScaleMult = (isLive && l.group === 'eventbar') ? ebScale : ((isLive && l.group === 'commentators') ? cmScale : 1);

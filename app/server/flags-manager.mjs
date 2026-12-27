@@ -12,6 +12,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeFileAtomic } from './safe-io.mjs';
 
 const TSH_RAW_BASE = 'https://raw.githubusercontent.com/joaorb64/TournamentStreamHelper/main/assets';
 const FLAGCDN_BASE = 'https://flagcdn.com';
@@ -169,9 +170,7 @@ export function createFlagManager(rootDir, dataDir) {
       const destBase = sub || clean;
       fs.mkdirSync(destDir, { recursive: true });
       const fp = path.join(destDir, `${destBase}.svg`);
-      const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(tmp, BUILTIN_CUSTOM_SVGS[clean], 'utf8');
-      fs.renameSync(tmp, fp);
+      writeFileAtomic(fp, BUILTIN_CUSTOM_SVGS[clean], { encoding: 'utf8' });
       return { filePath: fp, mime: 'image/svg+xml' };
     }
 
@@ -236,9 +235,7 @@ export function createFlagManager(rootDir, dataDir) {
           const buf = Buffer.from(await res.arrayBuffer());
           if (buf.length <= 60) continue;
           const fp = path.join(destDir, `${destBase}${cand.ext}`);
-          const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-          fs.writeFileSync(tmp, buf);
-          fs.renameSync(tmp, fp);
+          writeFileAtomic(fp, buf);
           return { filePath: fp, mime: cand.mime };
         } catch {}
       }

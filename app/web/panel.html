@@ -38,7 +38,7 @@
         <span id="conn-text">Connecting...</span>
         <span class="status-info-ic" aria-hidden="true">ⓘ</span>
       </button>
-      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.4.6</button>
+      <button type="button" class="ver-pill" id="btn-update-pill" title="Check application version &amp; updates">v3.4.7</button>
       <div class="lang-switch" id="seg-lang" role="group" aria-label="Language" title="Switch interface language">
         <span class="lang-globe" aria-hidden="true" data-no-i18n>🌐</span>
         <select id="sel-lang" class="lang-select" data-lang-select data-no-i18n aria-label="Language">
@@ -757,7 +757,7 @@
           <button type="button" class="active-chip" data-spane="colors">🎨 Colors &amp; Surface</button>
           <button type="button" data-spane="fonts">🔤 Fonts</button>
           <button type="button" data-spane="shape">📐 Shape &amp; HUD</button>
-          <button type="button" data-spane="flagfade">🌊 Flag Fade</button>
+          <button type="button" data-spane="flagfade">🏳️ Flag Studio</button>
           <button type="button" data-spane="fx">✨ FX &amp; Entry</button>
           <button type="button" data-spane="presets">💾 My Presets</button>
         </div>
@@ -891,9 +891,9 @@
           <div class="studio-box">
             <h3>Size &amp; Tracking</h3>
             <div class="slider-head"><span>Player Name Font Scale</span><b id="val-fontScale">100%</b></div>
-            <input type="range" id="rng-fontScale" min="78" max="125" step="2" value="100" />
+            <input type="range" id="rng-fontScale" min="60" max="150" step="2" value="100" />
             <div class="slider-head" style="margin-top:10px;"><span>Letter Spacing</span><b id="val-letterSpacing">4</b></div>
-            <input type="range" id="rng-letterSpacing" min="0" max="14" step="1" value="4" />
+            <input type="range" id="rng-letterSpacing" min="0" max="20" step="1" value="4" />
           </div>
 
           <div class="studio-box">
@@ -1285,11 +1285,11 @@
           </details>
         </div>
 
-        <!-- 4. INTEGRATED FLAGS (Style & Framing Only) -->
+        <!-- 4. INTEGRATED FLAGS (Quick Controls + Shortcut to Full Flag Studio) -->
         <div class="studio-box" style="margin-bottom:10px;border-color:rgba(244,63,94,0.42);background:#101320;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
             <h3 style="margin:0;">🏳️ Flag Integration Styles (6 Broadcast Modes)</h3>
-            <button type="button" id="btn-open-flagfade" style="padding:3px 9px;font-size:11px;border-color:rgba(56,189,248,0.6);color:#7dd3fc;">🌊 Open Flag Fade-In / Fade-Out Editor →</button>
+            <button type="button" id="btn-open-flagfade" style="padding:3px 9px;font-size:11px;border-color:rgba(56,189,248,0.6);color:#7dd3fc;">🏳️ Open Full Flag Studio →</button>
           </div>
           <div class="seg-bar" id="seg-flagStyle" style="margin-bottom:10px;">
             <button type="button" data-val="theme" class="active-chip">Theme</button>
@@ -1300,10 +1300,14 @@
             <button type="button" data-val="bezel">🛡️ Recessed Bezel</button>
             <button type="button" data-val="classic">▭ Classic Compact</button>
           </div>
-          <div class="sliders-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="sliders-grid" style="grid-template-columns:1fr 1fr 1fr;">
             <div class="slider-box">
-              <div class="slider-head"><span>Integrated Flag Width</span><b id="val-flagWidth">62 px</b></div>
-              <input type="range" id="rng-flagWidth" min="40" max="140" step="2" value="62" />
+              <div class="slider-head"><span>Flag Size / Scale</span><b id="val-sh-flagScale">100%</b></div>
+              <input type="range" id="rng-sh-flagScale" min="50" max="240" step="2" value="100" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Flag Width</span><b id="val-flagWidth">62 px</b></div>
+              <input type="range" id="rng-flagWidth" min="24" max="320" step="2" value="62" />
             </div>
             <div class="slider-box">
               <div class="slider-head"><span>Flag Intensity / Opacity</span><b id="val-flagOpacity">100%</b></div>
@@ -1319,16 +1323,16 @@
             </div>
             <div class="sliders-grid" style="grid-template-columns:1fr 1fr 1fr;">
               <div class="slider-box">
-                <div class="slider-head"><span>Flag Zoom (50%–200%)</span><b id="val-sh-flagZoom">100%</b></div>
-                <input type="range" id="rng-sh-flagZoom" min="50" max="200" step="2" value="100" />
+                <div class="slider-head"><span>Flag Zoom (50%–250%)</span><b id="val-sh-flagZoom">100%</b></div>
+                <input type="range" id="rng-sh-flagZoom" min="50" max="250" step="2" value="100" />
               </div>
               <div class="slider-box">
                 <div class="slider-head"><span>Horizontal Shift X</span><b id="val-sh-flagShiftX">0%</b></div>
-                <input type="range" id="rng-sh-flagShiftX" min="-40" max="40" step="1" value="0" />
+                <input type="range" id="rng-sh-flagShiftX" min="-50" max="50" step="1" value="0" />
               </div>
               <div class="slider-box">
                 <div class="slider-head"><span>Vertical Shift Y</span><b id="val-sh-flagShiftY">0%</b></div>
-                <input type="range" id="rng-sh-flagShiftY" min="-40" max="40" step="1" value="0" />
+                <input type="range" id="rng-sh-flagShiftY" min="-50" max="50" step="1" value="0" />
               </div>
             </div>
           </div>
@@ -1363,12 +1367,119 @@
         </div>
       </div>
 
-      <!-- SUB-PANE 3B: DEDICATED FLAG FADE-IN / FADE-OUT & BLEND EDITOR -->
+      <!-- SUB-PANE 3B: UNIFIED FLAG STUDIO (ALL 100+ PRESETS + SMASH + CUSTOM OVERLAYS) -->
       <div class="studio-pane" id="spane-flagfade">
+
+        <!-- 1. MASTER FLAG STYLE, SIZE, GEOMETRY & POSITION (WORKS IN EVERY MODE & CUSTOM OVERLAY!) -->
+        <div class="studio-box" style="margin-bottom:10px;border-color:rgba(56,189,248,0.48);background:linear-gradient(180deg,#121828,#0d1220);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3 style="margin:0;color:#7dd3fc;">🏳️ Flag Size, Style &amp; Position (All Presets + Custom Overlays)</h3>
+              <button type="button" class="tut-learn-link" data-tutorial-topic="scorebars:sb-style-flagfade">❓ Learn more</button>
+            </div>
+            <button type="button" id="btn-ff-reset-all" style="padding:4px 10px;font-size:11px;">↺ Reset All Flags</button>
+          </div>
+
+          <label>Flag Integration Style</label>
+          <div class="seg-bar" id="seg-ff-flagStyle" style="margin-bottom:10px;">
+            <button type="button" data-val="theme" class="active-chip">Theme</button>
+            <button type="button" data-val="blade-twt">⚡ TWT Integrated Blade</button>
+            <button type="button" data-val="fade-blend">🌊 Fade Blend</button>
+            <button type="button" data-val="twt-code">🏷️ Blade + ISO Tag</button>
+            <button type="button" data-val="split-dual">🔥 Dual Split Block</button>
+            <button type="button" data-val="bezel">🛡️ Recessed Bezel</button>
+            <button type="button" data-val="classic">▭ Classic Compact</button>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <label style="margin:0;">Quick Flag Size Presets (1-click)</label>
+            <div class="seg-bar" id="ff-size-chips">
+              <button type="button" data-fsize="xs">XS (75%)</button>
+              <button type="button" data-fsize="m" class="active-chip">M (100%)</button>
+              <button type="button" data-fsize="l">L (135%)</button>
+              <button type="button" data-fsize="xl">XL (175%)</button>
+              <button type="button" data-fsize="wide">🌊 Wide Panoramic</button>
+            </div>
+          </div>
+
+          <div class="sliders-grid" style="grid-template-columns:repeat(4,1fr);gap:8px;">
+            <div class="slider-box" style="border-color:rgba(56,189,248,0.45);">
+              <div class="slider-head"><span style="color:#7dd3fc;font-weight:700;">Flag Size / Scale</span><b id="val-flagScale" style="color:#7dd3fc;">100%</b></div>
+              <input type="range" id="rng-flagScale" min="50" max="240" step="2" value="100" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Flag Width</span><b id="val-ff-flagWidth">62 px</b></div>
+              <input type="range" id="rng-ff-flagWidth" min="24" max="320" step="2" value="62" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Flag Height</span><b id="val-flagHeight">Auto</b></div>
+              <input type="range" id="rng-flagHeight" min="0" max="100" step="2" value="0" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Flag Opacity</span><b id="val-ff-flagOpacity">100%</b></div>
+              <input type="range" id="rng-ff-flagOpacity" min="25" max="100" step="2" value="100" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Offset X (In / Out)</span><b id="val-flagOffsetX">0 px</b></div>
+              <input type="range" id="rng-flagOffsetX" min="-80" max="80" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Offset Y (Up / Down)</span><b id="val-flagOffsetY">0 px</b></div>
+              <input type="range" id="rng-flagOffsetY" min="-40" max="40" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Corner Radius</span><b id="val-flagRadius">Auto</b></div>
+              <input type="range" id="rng-flagRadius" min="-1" max="24" step="1" value="-1" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Flag Slant Angle</span><b id="val-flagSlant">Auto</b></div>
+              <input type="range" id="rng-flagSlant" min="-1" max="36" step="1" value="-1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. FLAG FRAMING, ASPECT, ZOOM, PAN & COLOR BLEND (APPLIES TO ALL MODES!) -->
+        <div class="studio-box" style="margin-bottom:10px;">
+          <h3>🎯 Flag Framing, Crest Alignment &amp; Color Blend</h3>
+          <label>Flag Aspect &amp; Framing (All Presets)</label>
+          <div class="seg-bar" id="seg-ff-flagFit" style="margin-bottom:10px;">
+            <button type="button" data-val="fit" class="active-chip">🏳️ Full Flag (No Crop)</button>
+            <button type="button" data-val="contain">📐 Exact 3:2 Proportions</button>
+            <button type="button" data-val="cover">🔍 Zoom Crop (Cover)</button>
+          </div>
+          <div class="sliders-grid" style="grid-template-columns:repeat(3,1fr);gap:8px;">
+            <div class="slider-box">
+              <div class="slider-head"><span>Flag Zoom (50%–250%)</span><b id="val-flagZoom">100%</b></div>
+              <input type="range" id="rng-flagZoom" min="50" max="250" step="2" value="100" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Horizontal Shift X</span><b id="val-flagShiftX">0%</b></div>
+              <input type="range" id="rng-flagShiftX" min="-50" max="50" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Vertical Shift Y</span><b id="val-flagShiftY">0%</b></div>
+              <input type="range" id="rng-flagShiftY" min="-50" max="50" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Color Saturation</span><b id="val-flagSaturation">100%</b></div>
+              <input type="range" id="rng-flagSaturation" min="30" max="160" step="5" value="100" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Brightness Blend</span><b id="val-flagBrightness">96%</b></div>
+              <input type="range" id="rng-flagBrightness" min="50" max="135" step="5" value="96" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-head"><span>Dual Flag Gap</span><b id="val-flagGap">Auto</b></div>
+              <input type="range" id="rng-flagGap" min="-1" max="20" step="1" value="-1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. FADE-IN / FADE-OUT BLEND STUDIO (OPTIONAL BROADCAST FADE MODE) -->
         <div class="ff-status-bar">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="ff-pill" id="ff-status-pill">● Fade Blend Active</span>
-            <span style="font-size:11px;color:var(--muted);">Adjusting any control below automatically applies smooth cubic Fade-In / Fade-Out to your overlay.</span>
+            <span style="font-size:11px;color:var(--muted);">Adjusting the Fade controls below activates smooth cubic Fade-In / Fade-Out on your overlay.</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" id="btn-ff-enable" class="primary" style="display:none;padding:4px 10px;font-size:11px;">🌊 Activate Fade Blend</button>
@@ -1435,7 +1546,7 @@
 
         <div class="studio-grid" style="margin-bottom:10px;">
           <div class="studio-box">
-            <h3>Fade Direction &amp; Mode <button type="button" class="tut-learn-link" data-tutorial-topic="scorebars:sb-style-flagfade" style="margin-left:6px;">❓ Learn more</button></h3>
+            <h3>Fade Direction &amp; Mode</h3>
             <label>Mask Style</label>
             <div class="seg-bar" id="seg-flagFadeMode" style="margin-bottom:10px;">
               <button type="button" data-val="fade-out" class="active-chip">Fade Out →</button>
@@ -1472,36 +1583,6 @@
                 <div class="slider-head"><span>Fade Tilt Angle</span><b id="val-flagFadeAngle">0°</b></div>
                 <input type="range" id="rng-flagFadeAngle" min="-35" max="35" step="1" value="0" />
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="studio-box">
-          <h3>Flag Framing, Crest Alignment &amp; Color Blend</h3>
-          <div class="sliders-grid">
-            <div class="slider-box">
-              <div class="slider-head"><span>Fade Window Width</span><b id="val-ff-flagWidth">62 px</b></div>
-              <input type="range" id="rng-ff-flagWidth" min="40" max="140" step="2" value="62" />
-            </div>
-            <div class="slider-box">
-              <div class="slider-head"><span>Flag Opacity</span><b id="val-ff-flagOpacity">100%</b></div>
-              <input type="range" id="rng-ff-flagOpacity" min="25" max="100" step="2" value="100" />
-            </div>
-            <div class="slider-box">
-              <div class="slider-head"><span>Flag Zoom (50%–200%)</span><b id="val-flagZoom">100%</b></div>
-              <input type="range" id="rng-flagZoom" min="50" max="200" step="2" value="100" />
-            </div>
-            <div class="slider-box">
-              <div class="slider-head"><span>Horizontal Shift X</span><b id="val-flagShiftX">0%</b></div>
-              <input type="range" id="rng-flagShiftX" min="-40" max="40" step="1" value="0" />
-            </div>
-            <div class="slider-box">
-              <div class="slider-head"><span>Color Saturation</span><b id="val-flagSaturation">100%</b></div>
-              <input type="range" id="rng-flagSaturation" min="30" max="160" step="5" value="100" />
-            </div>
-            <div class="slider-box">
-              <div class="slider-head"><span>Brightness Blend</span><b id="val-flagBrightness">96%</b></div>
-              <input type="range" id="rng-flagBrightness" min="50" max="135" step="5" value="96" />
             </div>
           </div>
         </div>
@@ -6435,7 +6516,7 @@
       <div class="upd-ver-grid">
         <div class="upd-ver-card">
           <small>Installed Version</small>
-          <strong id="upd-cur-ver">v3.4.6</strong>
+          <strong id="upd-cur-ver">v3.4.7</strong>
         </div>
         <div class="upd-ver-card">
           <small>Latest on GitHub</small>
@@ -6450,7 +6531,7 @@
       <div id="upd-notes-wrap" style="display:none;">
         <div class="wn-head">
           <span class="wn-title" id="wn-title-lbl">✨ What's New</span>
-          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.4.6</span>
+          <span id="wn-ver-tag" style="font-size:10.5px;font-weight:800;color:#86efac;">v3.4.7</span>
         </div>
         <div class="upd-notes-box" id="upd-notes-box"></div>
         <div class="wn-footer" id="wn-footer" style="margin-top:6px;padding-top:0;border-top:none;">
@@ -6468,6 +6549,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" id="btn-upd-recheck" style="padding:6px 10px;font-size:11.5px;">🔄 Check Again</button>
           <a id="lnk-upd-github" href="https://github.com/N5K-dev/fgc-open-scorebars/releases" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;padding:6px 10px;font-size:11.5px;border-radius:7px;background:#141926;border:1px solid var(--border);color:#cbd5e1;text-decoration:none;font-weight:600;">GitHub Releases ↗</a>
+          <a id="lnk-upd-kofi" href="https://ko-fi.com/nordi5ke" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;padding:6px 10px;font-size:11.5px;border-radius:7px;background:rgba(255,94,91,0.12);border:1px solid rgba(255,94,91,0.38);color:#fecdd3;text-decoration:none;font-weight:700;" title="Optional support on Ko-fi">☕ Ko-fi</a>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" id="btn-upd-keep" style="padding:6px 11px;font-size:11.5px;">Keep Current Version</button>
@@ -7043,12 +7125,15 @@
 <script src="js/panel/panel-game-sync.js"></script>
 <script src="js/panel/panel-pack-link.js"></script>
 <script src="js/panel/panel-scorebar-geometry.js"></script>
+<script src="js/panel/panel-flag-studio.js"></script>
 <script src="js/panel/panel-flag-sponsor.js"></script>
 <script src="js/panel/panel-vs-stats.js"></script>
 <script src="js/panel/panel-vs-history.js"></script>
 <script src="js/panel/panel-vs-carousel.js"></script>
 <script src="js/panel/panel-whats-new.js"></script>
+<script src="js/panel/panel-welcome-support.js"></script>
 <script src="js/panel/panel-ux-assist.js"></script>
+<script src="js/panel/panel-sync-guard.js"></script>
 <script src="js/panel/panel-audio.js"></script>
 <script src="js/panel/panel-sessions.js"></script>
 <script src="js/panel/tutorial-diagrams.js"></script>

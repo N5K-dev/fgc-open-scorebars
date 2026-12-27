@@ -5056,7 +5056,7 @@ body.sb-resizing * {
   margin-right: 78px;
 }
 
-#stage #scorebar-root[data-layout="volt-diamond"] .flag-wrap {
+#stage #scorebar-root[data-layout="volt-diamond"]:not([data-flag-custom-size="1"])[data-flag-style="classic"] .flag-wrap {
   height: 20px !important;
   width: 30px !important;
   border-radius: 2px !important;
@@ -5124,7 +5124,7 @@ body.sb-resizing * {
 
 #stage #scorebar-root[data-layout="volt-diamond"] .player-name {
   font-family: var(--font-display, 'Barlow Condensed', 'Oswald', sans-serif);
-  font-size: calc(30px * var(--font-scale));
+  font-size: calc(30px * var(--font-scale, 1));
   font-weight: 800;
   font-style: normal;
   letter-spacing: 0.025em;
@@ -5135,7 +5135,7 @@ body.sb-resizing * {
 
 #stage #scorebar-root[data-layout="volt-diamond"] .sponsor-tag {
   font-family: var(--font-display, 'Barlow Condensed', 'Oswald', sans-serif);
-  font-size: calc(29px * var(--font-scale));
+  font-size: calc(29px * var(--font-scale, 1));
   font-weight: 800;
   font-style: normal;
   letter-spacing: 0.02em;
@@ -5416,7 +5416,7 @@ body.sb-resizing * {
   color: var(--gp-sp2, #7dd3fc);
 }
 
-#scorebar-root[data-game="dbfz"] .flag-wrap {
+#scorebar-root[data-game="dbfz"]:not([data-flag-custom-size="1"])[data-flag-style="classic"] .flag-wrap {
   height: 20px !important;
   width: 30px !important;
 }
@@ -6437,4 +6437,151 @@ body.sb-resizing * {
   background: #be123c !important;
   color: #ffffff !important;
   border-color: #881337 !important;
+}
+
+/* Universal Style Studio Letter Spacing Override (all 100+ native, SF6, game & Smash presets when slider != default 4) */
+#stage #scorebar-root[data-custom-letter-spacing="1"] .player-name,
+#stage #scorebar-root[data-custom-letter-spacing="1"] .sponsor-tag,
+#stage #scorebar-root[data-custom-letter-spacing="1"] .partner-tag {
+  letter-spacing: var(--letter-spacing, 0.04em) !important;
+}
+
+#stage #smash-root[data-custom-letter-spacing="1"] .sm-name,
+#stage #smash-root[data-custom-letter-spacing="1"] .sm-sponsor,
+#stage #smash-root[data-custom-letter-spacing="1"] .sm-partner-name {
+  letter-spacing: var(--letter-spacing, 0.04em) !important;
+}
+
+/* ============================================================================
+   UNIVERSAL FLAG STUDIO ENGINE (100% of Native, SF6, Game & Smash Presets!)
+   Honors Flag Scale, Width (24..320px), Height, Offset X/Y, Radius, Gap & Color
+   ============================================================================ */
+
+/* 0. Integrated / Fade Modes ALWAYS take full wing height (never squashed to 22px on volt-diamond / kazuya-fists!) */
+#stage #scorebar-root[data-flag-style="fade-blend"] .flags-group,
+#stage #scorebar-root[data-flag-style="blade-twt"] .flags-group,
+#stage #scorebar-root[data-flag-style="twt-code"] .flags-group,
+#stage #scorebar-root[data-flag-style="split-dual"] .flags-group {
+  height: 100% !important;
+  align-self: stretch !important;
+  align-items: stretch !important;
+}
+
+#stage #scorebar-root[data-flag-style="bezel"] .flags-group {
+  height: calc(100% - 8px) !important;
+  align-self: center !important;
+  align-items: center !important;
+}
+
+/* 1. Classic / Compact Badge Flags: scale width & height smoothly when user edits Size / Width / Height */
+#stage #scorebar-root[data-flag-custom-size="1"][data-flag-style="classic"] .flags-group,
+#stage #scorebar-root[data-flag-custom-size="1"][data-layout="volt-diamond"][data-flag-style="classic"] .flags-group,
+#stage #scorebar-root[data-flag-custom-size="1"][data-layout="kazuya-fists"][data-flag-style="classic"] .flags-group {
+  height: auto !important;
+  min-height: 100%;
+  align-items: center !important;
+  overflow: visible;
+}
+
+#stage #scorebar-root[data-flag-custom-size="1"][data-flag-style="classic"] .flag-wrap {
+  width: var(--flag-compact-w, 34px) !important;
+  height: var(--flag-compact-h, 23px) !important;
+}
+
+#stage #scorebar-root[data-flag-custom-size="1"][data-flag-style="classic"] .flags-group.is-dual .flag-wrap {
+  width: calc(var(--flag-compact-w, 34px) * 0.86) !important;
+  height: calc(var(--flag-compact-h, 23px) * 0.92) !important;
+}
+
+/* 2. Mixup 2025 dedicated slanted flag slot responds to custom Flag Width / Scale */
+#stage #scorebar-root[data-theme="t8-mixup-2025"][data-flag-custom-size="1"]:not([data-flag-style="twt-code"]) .flags-group {
+  width: clamp(64px, calc(var(--flag-w, 62px) + 50px), 360px) !important;
+}
+
+/* 3. Explicit Custom Height override across ALL integrated & bezel modes */
+#stage #scorebar-root[data-flag-custom-h="1"]:not([data-flag-style="split-dual"]) .flags-group {
+  align-items: center !important;
+}
+
+#stage #scorebar-root[data-flag-custom-h="1"]:not([data-flag-style="split-dual"]) .flag-wrap {
+  height: var(--flag-h) !important;
+}
+
+#stage #scorebar-root[data-flag-custom-h="1"][data-flag-style="split-dual"] .flags-group.is-dual {
+  height: var(--flag-h) !important;
+  align-self: center !important;
+}
+
+/* 4. Custom Flag Position Offset X / Y (mirrored symmetrically for P1 & P2) */
+#stage #scorebar-root[data-flag-custom-offset="1"] .sb-wing.p1 .flags-group {
+  transform: translate(var(--flag-off-x, 0px), var(--flag-off-y, 0px)) !important;
+  position: relative;
+  z-index: 6;
+}
+
+#stage #scorebar-root[data-flag-custom-offset="1"] .sb-wing.p2 .flags-group {
+  transform: translate(calc(var(--flag-off-x, 0px) * -1), var(--flag-off-y, 0px)) !important;
+  position: relative;
+  z-index: 6;
+}
+
+#stage #scorebar-root[data-theme="t8-mixup-2025"][data-flag-custom-offset="1"]:not([data-flag-style="twt-code"]) .sb-wing.p1 .flags-group,
+#stage #scorebar-root[data-theme="t8-mixup-2025"][data-flag-custom-offset="1"]:not([data-flag-style="twt-code"]) .sb-wing.p2 .flags-group {
+  position: absolute !important;
+}
+
+/* 5. Custom Flag Corner Radius (works cleanly in Classic, Bezel, Fade-Blend & Integrated) */
+#stage #scorebar-root[data-flag-custom-radius="1"] .flag-wrap {
+  border-radius: var(--flag-radius, 0px) !important;
+}
+
+#stage #scorebar-root[data-flag-custom-radius="1"][data-flag-style="blade-twt"] .flag-wrap,
+#stage #scorebar-root[data-flag-custom-radius="1"][data-flag-style="twt-code"] .flag-wrap {
+  border-radius: var(--flag-radius, 0px) !important;
+}
+
+/* 6. Custom Dual Flag Gap (Country + Region spacing) */
+#stage #scorebar-root[data-flag-custom-gap="1"] .flags-group {
+  gap: var(--flag-gap, 4px) !important;
+}
+
+/* 7. Smash Ultimate Universal Flag Size, Offset, Radius, Gap & Color Blend */
+#stage #smash-root .sm-flag-svg svg,
+#stage #smash-root .sm-in-flag-wrap svg,
+#stage #smash-root .sm-row-flag-wrap svg {
+  filter: saturate(var(--flag-sat, 1)) brightness(var(--flag-bright, 1));
+}
+
+#stage #smash-root[data-flag-custom-size="1"] .sm-flags-pill .sm-flag-svg {
+  width: var(--flag-compact-w, 28px) !important;
+  height: var(--flag-compact-h, 19px) !important;
+}
+
+#stage #smash-root[data-flag-custom-size="1"] .sm-in-flag-wrap {
+  width: clamp(22px, calc(var(--flag-w, 62px) * 0.72), 360px) !important;
+}
+
+#stage #smash-root[data-flag-custom-h="1"] .sm-in-flag-wrap {
+  height: var(--flag-h) !important;
+}
+
+#stage #smash-root[data-flag-custom-offset="1"] .sm-side.p1 .sm-flags-pill,
+#stage #smash-root[data-flag-custom-offset="1"] .sm-side.p1 .sm-in-flags {
+  transform: translate(var(--flag-off-x, 0px), var(--flag-off-y, 0px)) !important;
+}
+
+#stage #smash-root[data-flag-custom-offset="1"] .sm-side.p2 .sm-flags-pill,
+#stage #smash-root[data-flag-custom-offset="1"] .sm-side.p2 .sm-in-flags {
+  transform: translate(calc(var(--flag-off-x, 0px) * -1), var(--flag-off-y, 0px)) !important;
+}
+
+#stage #smash-root[data-flag-custom-radius="1"] .sm-flag-svg,
+#stage #smash-root[data-flag-custom-radius="1"] .sm-in-flag-wrap,
+#stage #smash-root[data-flag-custom-radius="1"] .sm-row-flag-wrap {
+  border-radius: var(--flag-radius, 3px) !important;
+}
+
+#stage #smash-root[data-flag-custom-gap="1"] .sm-flags-pill,
+#stage #smash-root[data-flag-custom-gap="1"] .sm-in-flags {
+  gap: var(--flag-gap, 5px) !important;
 }

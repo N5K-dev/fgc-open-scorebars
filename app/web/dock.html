@@ -1313,6 +1313,10 @@
     return out;
   }
 
+  const DOCK_CID = `dock_${Math.random().toString(36).slice(2, 10)}`;
+  let dockSeq = 0;
+  let lastAppliedOwnSeq = 0;
+
   async function commitPatch(patch, immediate = true) {
     if (!immediate) {
       pendingPatch = pendingPatch ? deepMergePatch(pendingPatch, patch) : patch;
@@ -1324,18 +1328,27 @@
       }, 140);
       return;
     }
-    // Cancel any stale debounced edit before committing an immediate selection/action
+    // Preserve any pending debounced keystrokes by merging them underneath the immediate action
     clearTimeout(debounceTimer);
+    const mergedPatch = pendingPatch ? deepMergePatch(pendingPatch, patch) : patch;
     pendingPatch = null;
+    const mySeq = ++dockSeq;
+    const wirePayload = { ...mergedPatch, _cid: DOCK_CID, _seq: mySeq };
     try {
       const res = await fetch('/api/state', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch)
+        body: JSON.stringify(wirePayload)
       });
       if (res.ok) {
-        state = await res.json();
-        render();
+        const nextState = await res.json();
+        if (mySeq >= lastAppliedOwnSeq) {
+          lastAppliedOwnSeq = mySeq;
+          state = nextState;
+          render();
+        }
+      } else {
+        showToast(`⚠️ Save failed (${res.status})`);
       }
     } catch {
       showToast('⚠️ Server offline');
@@ -1772,6 +1785,7 @@
       sponsor: s.p1?.sponsor || db1?.sponsor || '',
       flag: s.p1?.flag || db1?.flag || '',
       region: s.p1?.region || db1?.region || '',
+      bracket: s.p1?.bracket || '',
       handle: s.p1?.handle || db1?.handle || '',
       pronouns: s.p1?.pronouns || db1?.pronouns || '',
       character: s.p1?.character || db1?.character || '',
@@ -1784,6 +1798,7 @@
       sponsor: s.p2?.sponsor || db2?.sponsor || '',
       flag: s.p2?.flag || db2?.flag || '',
       region: s.p2?.region || db2?.region || '',
+      bracket: s.p2?.bracket || '',
       handle: s.p2?.handle || db2?.handle || '',
       pronouns: s.p2?.pronouns || db2?.pronouns || '',
       character: s.p2?.character || db2?.character || '',
@@ -1792,11 +1807,49 @@
       score: Number(s.p2?.score || 0)
     };
 
+    const queueList = getSelectableQueueSets(data);
+    const nextCandidate = queueList.find(cand => String(cand.id) !== String(s.id) && cand.state !== 'complete') || null;
+    const vsPatch = { source: 'current' };
+    if (nextCandidate) {
+      const ndb1 = lookupSavedPlayer(nextCandidate.p1?.name);
+      const ndb2 = lookupSavedPlayer(nextCandidate.p2?.name);
+      vsPatch.nextMatch = {
+        setId: nextCandidate.id,
+        provider: nextCandidate.provider || prov,
+        roundText: nextCandidate.roundText || nextCandidate.round || 'UP NEXT',
+        p1: {
+          name: nextCandidate.p1?.name || 'TBD',
+          sponsor: nextCandidate.p1?.sponsor || ndb1?.sponsor || '',
+          flag: nextCandidate.p1?.flag || ndb1?.flag || '',
+          region: nextCandidate.p1?.region || ndb1?.region || '',
+          bracket: nextCandidate.p1?.bracket || '',
+          seed: nextCandidate.p1?.seed ? String(nextCandidate.p1.seed) : (ndb1?.seed || ''),
+          character: nextCandidate.p1?.character || ndb1?.character || '',
+          avatar: nextCandidate.p1?.avatar || ndb1?.avatar || '',
+          handle: nextCandidate.p1?.handle || ndb1?.handle || '',
+          score: Number(nextCandidate.p1?.score || 0)
+        },
+        p2: {
+          name: nextCandidate.p2?.name || 'TBD',
+          sponsor: nextCandidate.p2?.sponsor || ndb2?.sponsor || '',
+          flag: nextCandidate.p2?.flag || ndb2?.flag || '',
+          region: nextCandidate.p2?.region || ndb2?.region || '',
+          bracket: nextCandidate.p2?.bracket || '',
+          seed: nextCandidate.p2?.seed ? String(nextCandidate.p2.seed) : (ndb2?.seed || ''),
+          character: nextCandidate.p2?.character || ndb2?.character || '',
+          avatar: nextCandidate.p2?.avatar || ndb2?.avatar || '',
+          handle: nextCandidate.p2?.handle || ndb2?.handle || '',
+          score: Number(nextCandidate.p2?.score || 0)
+        }
+      };
+    }
+
     const patch = {
       tournament: data.tournament?.name || state?.tournament || '',
       round: rdText,
       p1: p1Patch,
       p2: p2Patch,
+      vs: vsPatch,
       activeMatch: {
         provider: prov,
         tournamentSlug: data.tournament?.slug || '',
@@ -2228,6 +2281,9 @@
     const cur = Number(state[side]?.score ?? 0);
     const next = Math.max(0, cur + delta);
     if (next === cur) return;
+    // Optimistic local update so rapid +1/+1 clicks never collapse into a single point
+    state = { ...state, [side]: { ...(state[side] || {}), score: next } };
+    render();
     commitPatch({ [side]: { score: next } }, true);
   }
 
@@ -2236,7 +2292,22 @@
     const nextActive = state.activeMatch
       ? { ...state.activeMatch, swapped: !state.activeMatch.swapped }
       : null;
-    commitPatch({ p1: { ...state.p2 }, p2: { ...state.p1 }, activeMatch: nextActive }, true);
+    const vsSwap = state.vs
+      ? {
+          p1CustomImage: state.vs.p2CustomImage || '',
+          p2CustomImage: state.vs.p1CustomImage || '',
+          ...(state.vs.p1Stats || state.vs.p2Stats ? {
+            p1Stats: state.vs.p2Stats || null,
+            p2Stats: state.vs.p1Stats || null
+          } : {})
+        }
+      : undefined;
+    commitPatch({
+      p1: { ...state.p2 },
+      p2: { ...state.p1 },
+      ...(vsSwap ? { vs: vsSwap } : {}),
+      activeMatch: nextActive
+    }, true);
     showToast('⇄ Sides swapped');
   }
 
@@ -2527,39 +2598,69 @@
       $('conn-dot').className = 'conn-dot err';
     }
 
-    const es = new EventSource('/api/events?client=panel');
-    es.onopen = () => { $('conn-dot').className = 'conn-dot ok'; };
-    es.onerror = () => { $('conn-dot').className = 'conn-dot err'; };
-    es.addEventListener('state', (ev) => {
-      try { state = JSON.parse(ev.data); render(); } catch {}
-    });
-    es.addEventListener('branding', (ev) => {
-      try { window.FGC_FLAG_SPONSOR?.applyTeamLogosData(JSON.parse(ev.data)); render(); } catch {}
-    });
-    window.FGC_FLAG_SPONSOR?.onCatalogChange?.(() => { if (state) render(); });
-    es.addEventListener('brackets-carousel-status', (ev) => {
-      try { carouselStatus = JSON.parse(ev.data); renderCarouselSection(); } catch {}
-    });
-    // Real-time Start.gg / Challonge / Parry.gg sync events (exact event name from server.mjs!)
-    es.addEventListener('tournament', (ev) => {
-      try { trnSync = JSON.parse(ev.data); renderQueue(); } catch {}
-    });
-    // Real-time Active Provider & Demo Tournament updates
-    es.addEventListener('tournament-active', (ev) => {
-      try { trnActive = JSON.parse(ev.data) || { activeProvider: null, demoData: null }; renderQueue(); } catch {}
-    });
-    // Real-time Saved Players DB updates
-    es.addEventListener('players', (ev) => {
-      try {
-        const next = JSON.parse(ev.data);
-        if (Array.isArray(next)) {
-          playersDb = next;
-          if ($('roster-pop').classList.contains('open')) {
-            renderRosterList($('roster-pop-search')?.value || '');
+    let activeEs = null;
+    let reconnectTimer = null;
+    let pageUnloading = false;
+    const closeSSE = () => {
+      pageUnloading = true;
+      clearTimeout(reconnectTimer);
+      if (activeEs) { try { activeEs.close(); } catch {} activeEs = null; }
+    };
+    window.addEventListener('pagehide', closeSSE);
+    window.addEventListener('beforeunload', closeSSE);
+
+    const connectSSE = () => {
+      if (pageUnloading) return;
+      if (activeEs) { try { activeEs.close(); } catch {} }
+      const es = new EventSource('/api/events?client=panel' + (window.obsstudio ? '&obs=1' : ''));
+      activeEs = es;
+      es.onopen = () => { $('conn-dot').className = 'conn-dot ok'; };
+      es.onerror = () => {
+        $('conn-dot').className = 'conn-dot err';
+        if (activeEs === es) activeEs = null;
+        try { es.close(); } catch {}
+        clearTimeout(reconnectTimer);
+        if (!pageUnloading) reconnectTimer = setTimeout(connectSSE, 1500);
+      };
+      es.addEventListener('state', (ev) => {
+        try {
+          const incoming = JSON.parse(ev.data);
+          // Ignore stale echoes from our own older POSTs while newer clicks are in flight
+          if (incoming?._cid === DOCK_CID && Number(incoming?._seq || 0) < dockSeq) return;
+          if (incoming?._cid === DOCK_CID) lastAppliedOwnSeq = Math.max(lastAppliedOwnSeq, Number(incoming?._seq || 0));
+          state = incoming;
+          render();
+        } catch {}
+      });
+      es.addEventListener('branding', (ev) => {
+        try { window.FGC_FLAG_SPONSOR?.applyTeamLogosData(JSON.parse(ev.data)); render(); } catch {}
+      });
+      es.addEventListener('brackets-carousel-status', (ev) => {
+        try { carouselStatus = JSON.parse(ev.data); renderCarouselSection(); } catch {}
+      });
+      // Real-time Start.gg / Challonge / Parry.gg sync events (exact event name from server.mjs!)
+      es.addEventListener('tournament', (ev) => {
+        try { trnSync = JSON.parse(ev.data); renderQueue(); } catch {}
+      });
+      // Real-time Active Provider & Demo Tournament updates
+      es.addEventListener('tournament-active', (ev) => {
+        try { trnActive = JSON.parse(ev.data) || { activeProvider: null, demoData: null }; renderQueue(); } catch {}
+      });
+      // Real-time Saved Players DB updates
+      es.addEventListener('players', (ev) => {
+        try {
+          const next = JSON.parse(ev.data);
+          if (Array.isArray(next)) {
+            playersDb = next;
+            if ($('roster-pop').classList.contains('open')) {
+              renderRosterList($('roster-pop-search')?.value || '');
+            }
           }
-        }
-      } catch {}
-    });
+        } catch {}
+      });
+    };
+    window.FGC_FLAG_SPONSOR?.onCatalogChange?.(() => { if (state) render(); });
+    connectSSE();
   }
 
   boot();

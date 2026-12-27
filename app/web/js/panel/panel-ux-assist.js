@@ -421,9 +421,10 @@
     }, 30);
   });
 
-  // Auto-open Quick Start ONLY on a genuinely brand-new clean installation (never interrupts existing users!)
+  // Auto-open Quick Start ONLY on a genuinely brand-new clean installation (never interrupts existing users or stacks over Welcome Support modal!)
   setTimeout(() => {
     try {
+      if (window.FGC_WELCOME_SUPPORT?.isPendingOrOpen?.()) return;
       if (localStorage.getItem(QS_DONE_KEY)) return;
       const isFresh = !P.isTournamentSynced?.()
         && (P.getPlayersDb?.() || []).length === 0

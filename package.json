@@ -1,6 +1,6 @@
 {
   "name": "fgc-open-scorebars",
-  "version": "3.4.6",
+  "version": "3.4.7",
   "private": true,
   "description": "Free, open-source, zero-dependency local OBS broadcast suite for the Fighting Game Community (FGC).",
   "license": "GPL-3.0-only",
@@ -17,6 +17,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "start": "node app/server/server.mjs"
+    "start": "node app/server/server.mjs",
+    "test": "node --test tests/*.test.mjs"
   }
 }

@@ -23,6 +23,7 @@ import os from 'node:os';
 import zlib from 'node:zlib';
 import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isPathInside, writeFileAtomic, writeJsonAtomic as writeJsonAtomicSafe, safeFetchBuffer } from './safe-io.mjs';
 import { captureOverlayPng, findChromiumExecutable } from './export-png.mjs';
 import {
   connectStartGG,
@@ -93,11 +94,73 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const WEB_DIR = path.join(ROOT_DIR, 'app', 'web');
 const ASSETS_STATIC_DIR = path.join(ROOT_DIR, 'assets');
 
-export const APP_VERSION = '3.4.6';
+const PKG_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+    return typeof pkg?.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '';
+  } catch { return ''; }
+})();
+export const APP_VERSION = PKG_VERSION || '3.4.7';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
+export const KOFI_URL = 'https://ko-fi.com/nordi5ke';
 
 // Curated offline-ready multi-locale highlights for installed versions (shown in Version & What's New modal)
 const RELEASE_HIGHLIGHTS = {
+  '3.4.7': {
+    title: {
+      en: 'Flag Studio, Sync Fixes, Typography & Security Hardening',
+      es: 'Editor de Banderas, Sincronización, Tipografía y Estabilidad',
+      ja: '国旗スタジオ・リアルタイム同期修正・フォント調整・安定性強化',
+      de: 'Flaggen-Studio, Sync-Fixes, Typografie & Stabilität',
+      fr: 'Studio Drapeaux, Synchronisation, Typographie & Stabilité',
+      it: 'Studio Bandiere, Sincronizzazione, Tipografia e Stabilità',
+      pt: 'Estúdio de Bandeiras, Sincronização, Tipografia e Estabilidade'
+    },
+    items: {
+      en: [
+        'Unified Flag Studio: resize, width, height, offsets, corner radius, slant & distortion-free fade across all presets and Custom Overlays.',
+        'Cross-Workspace Sync fixes: instant, reliable sync across Scorebars, VS Splash, Brackets, Results & OBS Dock.',
+        'Font Scale (60–150%) & Letter Spacing (0–20) fixed across all 100+ presets (T8, SF6, Game HUDs & Smash).',
+        'Refined T8 The Mixup 2025 preset, atomic saves, security hardening & automated test suite.'
+      ],
+      es: [
+        'Editor de Banderas unificado: escala, ancho, alto, posición X/Y, esquinas, inclinación y difuminado sin deformación en todos los presets y Custom Overlays.',
+        'Sincronización entre pestañas reparada: Marcadores, Pantalla VS, Brackets, Resultados y OBS Dock siempre al día.',
+        'Escala de nombre (60–150%) y espaciado de letras (0–20) corregidos en los más de 100 presets (T8, SF6, juegos y Smash).',
+        'Preset T8 The Mixup 2025 refinado, guardado atómico, blindaje de seguridad y suite de tests automáticos.'
+      ],
+      ja: [
+        '統合国旗スタジオ：全プリセット＆カスタムオーバーレイでサイズ・幅・高さ・位置・角丸・歪みのないフェードに対応。',
+        'タブ間同期を修正：スコアバー・VS画面・ブラケット・リザルト・OBSドックがリアルタイムで確実に同期。',
+        '文字サイズ倍率（60–150%）と字間（0–20）を全100種以上のプリセットで正常動作するよう修正。',
+        'T8 The Mixup 2025 プリセット調整、安全なアトミック保存、セキュリティ強化および自動テストを追加。'
+      ],
+      de: [
+        'Einheitliches Flaggen-Studio: Skalierung, Breite, Höhe, Versatz, Eckenradius, Neigung & verzerrungsfreier Verlauf für alle Presets & Custom Overlays.',
+        'Synchronisation zwischen Scorebars, VS-Screen, Brackets, Ergebnissen & OBS-Dock behoben.',
+        'Namensskalierung (60–150 %) & Zeichenabstand (0–20) für alle 100+ Presets repariert.',
+        'T8 The Mixup 2025 Preset verfeinert, atomares Speichern, Sicherheits-Hardening & automatisierte Tests.'
+      ],
+      fr: [
+        'Studio Drapeaux unifié : taille, largeur, hauteur, position, arrondi, inclinaison et fondu sans déformation sur tous les presets et Custom Overlays.',
+        'Synchronisation temps réel corrigée entre Scorebars, Écran VS, Brackets, Résultats et Dock OBS.',
+        'Échelle du nom (60–150 %) et espacement des lettres (0–20) corrigés sur plus de 100 presets.',
+        'Preset T8 The Mixup 2025 affiné, sauvegardes atomiques, durcissement sécurité et suite de tests.'
+      ],
+      it: [
+        'Studio Bandiere unificato: scala, larghezza, altezza, posizione, angoli, inclinazione e sfumatura senza distorsioni su tutti i preset e Custom Overlay.',
+        'Sincronizzazione in tempo reale corretta tra Scorebar, Schermata VS, Bracket, Risultati e Dock OBS.',
+        'Scala nome (60–150%) e spaziatura lettere (0–20) corrette su oltre 100 preset.',
+        'Preset T8 The Mixup 2025 rifinito, salvataggi atomici, sicurezza rafforzata e suite di test.'
+      ],
+      pt: [
+        'Estúdio de Bandeiras unificado: escala, largura, altura, posição, cantos, inclinação e esbatimento sem distorção em todos os presets e Custom Overlays.',
+        'Sincronização em tempo real corrigida entre Marcadores, Ecrã VS, Brackets, Resultados e OBS Dock.',
+        'Escala do nome (60–150%) e espaçamento de letras (0–20) corrigidos em mais de 100 presets.',
+        'Preset T8 The Mixup 2025 refinado, gravação atómica, reforço de segurança e suite de testes.'
+      ]
+    }
+  },
   '3.4.6': {
     title: {
       en: 'Minor Fixes & Stability Improvements',
@@ -486,6 +549,7 @@ const PRESETS_FILE = path.join(DATA_DIR, 'presets.json');
 const INTEGRATIONS_FILE = path.join(DATA_DIR, 'integrations.json');
 const TOURNAMENT_SYNC_FILE = path.join(DATA_DIR, 'tournament-sync.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
+const UI_PREFS_FILE = path.join(DATA_DIR, 'ui-prefs.json');
 const STARTGG_PLAYER_CACHE_FILE = path.join(DATA_DIR, 'startgg-player-cache.json');
 const FONTS_DIR = path.join(DATA_DIR, 'fonts');
 const FONTS_FILE = path.join(FONTS_DIR, 'fonts.json');
@@ -822,7 +886,14 @@ export const DEFAULT_STYLE = {
   outerBlade: 'theme',       // 'theme' | 'on' | 'off'
   bladeSlant: 22,            // 0..38 px diagonal blade angle
   barHeight: 0,              // 0 = theme default, else 32..64 px
-  flagWidth: 62,             // 40..140 px integrated flag width
+  flagScale: 100,            // 50..240 % universal flag size scale
+  flagWidth: 62,             // 24..320 px integrated & compact flag width
+  flagHeight: 0,             // 0 = Auto/Theme, else 16..100 px explicit height
+  flagOffsetX: 0,            // -80..80 px mirrored horizontal offset
+  flagOffsetY: 0,            // -40..40 px vertical offset
+  flagRadius: -1,            // -1 = Auto/Theme, else 0..24 px corner radius
+  flagSlant: -1,             // -1 = Follow Blade Slant, else 0..36 px independent slant
+  flagGap: -1,               // -1 = Auto/Theme, else 0..20 px dual flag gap
   flagOpacity: 100,          // 25..100 % flag intensity
   // Flag Fade-In / Fade-Out Studio
   flagFadeMode: 'fade-out',  // 'fade-out' | 'both' | 'fade-in' | 'diagonal' | 'vignette'
@@ -1487,22 +1558,36 @@ const BROWSER_HTTP1_LIMIT = 6;
 const SERVER_STARTED_AT = Date.now();
 
 function readJsonSafe(filePath, fallback) {
+  const expectArray = Array.isArray(fallback);
+  const matchesType = (val) => expectArray
+    ? Array.isArray(val)
+    : (val !== null && typeof val === 'object' && !Array.isArray(val));
   const tryParse = (p) => {
-    if (!fs.existsSync(p)) return { ok: false };
+    if (!fs.existsSync(p)) return { exists: false, ok: false };
     const raw = fs.readFileSync(p, 'utf8');
-    if (!raw || !raw.trim()) return { ok: false };
-    return { ok: true, data: JSON.parse(raw) };
+    if (!raw || !raw.trim()) return { exists: true, ok: false, reason: 'empty file' };
+    const data = JSON.parse(raw);
+    if (!matchesType(data)) return { exists: true, ok: false, reason: `unexpected JSON type (${expectArray ? 'expected array' : 'expected object'})` };
+    return { exists: true, ok: true, data };
   };
+  let primaryFailed = false;
+  let failReason = '';
   try {
     const primary = tryParse(filePath);
-    if (primary.ok && primary.data !== null && typeof primary.data === 'object') {
-      return primary.data;
+    if (primary.ok) return primary.data;
+    if (primary.exists) {
+      primaryFailed = true;
+      failReason = primary.reason || 'invalid content';
     }
   } catch (err) {
-    console.warn(`[WARN] Failed reading ${filePath} (${err.message}) — checking .bak recovery...`);
+    primaryFailed = true;
+    failReason = err.message;
+  }
+  if (primaryFailed) {
+    console.warn(`[WARN] Failed reading ${filePath} (${failReason}) — checking .bak recovery...`);
     try {
       const backup = tryParse(`${filePath}.bak`);
-      if (backup.ok && backup.data !== null && typeof backup.data === 'object') {
+      if (backup.ok) {
         console.warn(`[RECOVERY] Restored ${path.basename(filePath)} cleanly from ${path.basename(filePath)}.bak`);
         try { writeJsonAtomic(filePath, backup.data, { keepBackup: false }); } catch { }
         return backup.data;
@@ -1514,25 +1599,8 @@ function readJsonSafe(filePath, fallback) {
   return structuredClone(fallback);
 }
 
-function writeJsonAtomic(filePath, data, { keepBackup = false } = {}) {
-  const payload = JSON.stringify(data, null, 2);
-  if (keepBackup && fs.existsSync(filePath)) {
-    try {
-      const prev = fs.readFileSync(filePath, 'utf8');
-      if (prev && prev.trim().startsWith('{')) {
-        fs.writeFileSync(`${filePath}.bak`, prev, 'utf8');
-      }
-    } catch { }
-  }
-  const tmp = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, payload, 'utf8');
-  try {
-    fs.renameSync(tmp, filePath);
-  } catch {
-    // Windows antivirus / transient lock fallback
-    fs.writeFileSync(filePath, payload, 'utf8');
-    try { fs.unlinkSync(tmp); } catch { }
-  }
+function writeJsonAtomic(filePath, data, { keepBackup = false, mode } = {}) {
+  writeJsonAtomicSafe(filePath, data, { keepBackup, mode });
 }
 
 /**
@@ -1677,6 +1745,22 @@ export function migrateState(raw) {
   return next;
 }
 
+const HAD_EXISTING_USER_DATA_AT_BOOT =
+  fs.existsSync(STATE_FILE) ||
+  fs.existsSync(PLAYERS_FILE) ||
+  fs.existsSync(PRESETS_FILE) ||
+  fs.existsSync(HISTORY_FILE) ||
+  fs.existsSync(TOURNAMENT_SYNC_FILE);
+
+let uiPrefs = {
+  welcomeSupportSeenVersion: '',
+  welcomeSupportSeenAt: 0,
+  ...readJsonSafe(UI_PREFS_FILE, {})
+};
+if (typeof uiPrefs.welcomeSupportSeenVersion !== 'string') {
+  uiPrefs.welcomeSupportSeenVersion = '';
+}
+
 const rawBootState = readJsonSafe(STATE_FILE, DEFAULT_STATE);
 const needsSchemaUpgrade = fs.existsSync(STATE_FILE) && Number(rawBootState?.version || 0) < STATE_SCHEMA_VERSION;
 let currentState = migrateState(rawBootState);
@@ -1806,6 +1890,9 @@ if (tournamentSyncStore.data && (tournamentSyncStore.data.provider === 'startgg'
   tournamentSnapshots[tournamentSyncStore.data.provider] = tournamentSyncStore.data;
 }
 let activeStartggSyncPromise = null;
+let activeStartggSyncKey = '';
+let startggRateLimitUntil = 0;
+let startggRateLimitBackoffMs = 30000;
 let syncGeneration = 0;
 
 // Persistent Start.gg Player Competitive Cache (Career Palmarés 30m TTL + Event Sets 90s TTL)
@@ -1893,11 +1980,12 @@ function resolveSideActiveMatchEntrantId(side) {
   return String(am.swapped ? (am.slot1EntrantId || '') : (am.slot2EntrantId || '')).trim();
 }
 
-function refreshVsMatchHistoryOnSync(snap) {
+function refreshVsMatchHistoryOnSync(snap, { silent = false } = {}) {
   // Always invalidate cached active-event sets on fresh tournament sync
   startggPlayerCache.eventSets = {};
   const vs = currentState?.vs;
-  if (!snap || !vs || !vs.showMatchHistory || vs.statsAutoSync === false) return;
+  const wantsHistory = Boolean(vs && (vs.showMatchHistory || (vs.viewMode === 'history' && vs.historyView?.showMatchHistory !== false)));
+  if (!snap || !wantsHistory || vs.statsAutoSync === false) return false;
   const { p1, p2 } = getActiveVsDisplayPlayers();
   let changed = false;
 
@@ -1917,26 +2005,30 @@ function refreshVsMatchHistoryOnSync(snap) {
     });
     const prevJson = JSON.stringify(curStats.matchHistory || []);
     const nextJson = JSON.stringify(history);
-    if (prevJson !== nextJson || (!sameLinked && history.length > 0)) {
+    if (prevJson !== nextJson || !sameLinked) {
+      const keepPrevPalmares = sameLinked || curStats.source === 'manual' || curStats.source === 'demo';
       currentState.vs[key] = {
         ...curStats,
-        entrantId: ent?.entrantId || hintEntrant || curStats.entrantId || '',
-        playerId: ent?.playerId || hintPlayer || curStats.playerId || '',
-        userSlug: ent?.userSlug || curStats.userSlug || '',
+        entrantId: ent?.entrantId || hintEntrant || (sameLinked ? curStats.entrantId : '') || '',
+        playerId: ent?.playerId || hintPlayer || (sameLinked ? curStats.playerId : '') || '',
+        userSlug: ent?.userSlug || (sameLinked ? curStats.userSlug : '') || '',
+        profileUrl: sameLinked ? (curStats.profileUrl || '') : '',
         linkedName: pName,
-        source: curStats.source === 'startgg' ? 'startgg' : (snap.provider || 'tournament'),
+        source: (sameLinked && curStats.source === 'startgg') ? 'startgg' : (snap.provider || 'tournament'),
         updatedAt: Date.now(),
+        palmares: keepPrevPalmares ? (curStats.palmares || []) : [],
         matchHistory: history
       };
       changed = true;
     }
   }
-  if (changed) {
+  if (changed && !silent) {
     currentState._cid = '';
     currentState._seq = 0;
     scheduleStatePersist();
     broadcastState();
   }
+  return changed;
 }
 
 async function computePlayerCompetitiveStats({
@@ -2725,11 +2817,41 @@ function sendJson(res, status, data) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff'
   });
   res.end(body);
+}
+
+const LOOPBACK_ONLY_API_ROUTES = new Set([
+  '/api/update/apply',
+  '/api/update/restart',
+  '/api/assets/clear-pack',
+  '/api/integrations',
+  '/api/tournament/report',
+  '/api/export/png'
+]);
+
+function isAllowedHostHeader(rawHost) {
+  const h = String(rawHost || '').trim().toLowerCase();
+  if (!h) return true;
+  const hostNoPort = h.startsWith('[') ? h.slice(0, h.indexOf(']') + 1) : h.split(':')[0];
+  if (hostNoPort === 'localhost' || hostNoPort === '127.0.0.1' || hostNoPort === '[::1]' || hostNoPort === '::1') return true;
+  const lanIps = getRankedNetworkInterfaces().map(n => n.ip);
+  return lanIps.includes(hostNoPort);
+}
+
+function isSameOriginHeader(req) {
+  const origin = String(req.headers.origin || '').trim();
+  if (!origin) return true;
+  if (origin === 'null') return false;
+  try {
+    const u = new URL(origin);
+    const reqHost = String(req.headers.host || '').trim().toLowerCase();
+    return Boolean(reqHost) && u.host.toLowerCase() === reqHost;
+  } catch {
+    return false;
+  }
 }
 
 function sendBodyError(res, err) {
@@ -3135,16 +3257,74 @@ function runExecFile(cmd, args, timeoutMs = 45000) {
 }
 
 async function extractZipNative(zipFile, destDir) {
-  fs.mkdirSync(destDir, { recursive: true });
-  if (process.platform === 'win32') {
-    const psCmd = `Expand-Archive -LiteralPath '${zipFile.replace(/'/g, "''")}' -DestinationPath '${destDir.replace(/'/g, "''")}' -Force`;
-    await runExecFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psCmd]);
-    return;
+  // Pure Node.js ZIP extraction with strict Zip-Slip, symlink, and uncompressed-size guards
+  const buf = fs.readFileSync(zipFile);
+  if (buf.length < 22 || buf.length > 60 * 1024 * 1024) {
+    throw new Error('Invalid update ZIP size');
   }
-  try {
-    await runExecFile('unzip', ['-oq', zipFile, '-d', destDir]);
-  } catch {
-    await runExecFile('python3', ['-m', 'zipfile', '-e', zipFile, destDir]);
+  const minEocd = Math.max(0, buf.length - 65557);
+  let eocdOffset = -1;
+  for (let i = buf.length - 22; i >= minEocd; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocdOffset = i; break; }
+  }
+  if (eocdOffset < 0) throw new Error('Invalid ZIP archive (missing EOCD)');
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10);
+  const cdOffset = buf.readUInt32LE(eocdOffset + 16);
+  if (totalEntries > 2500) throw new Error('Update ZIP contains too many entries');
+  fs.mkdirSync(destDir, { recursive: true });
+  const resolvedDest = path.resolve(destDir);
+  let pos = cdOffset;
+  let totalBytes = 0;
+  const MAX_UPDATE_BYTES = 180 * 1024 * 1024;
+  for (let idx = 0; idx < totalEntries; idx++) {
+    if (pos + 46 > buf.length || buf.readUInt32LE(pos) !== 0x02014b50) {
+      throw new Error('Corrupted ZIP central directory');
+    }
+    const method = buf.readUInt16LE(pos + 10);
+    const compSize = buf.readUInt32LE(pos + 20);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const extAttrs = buf.readUInt32LE(pos + 38);
+    const localOffset = buf.readUInt32LE(pos + 42);
+    const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString('utf8').replace(/\\/g, '/');
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (!name || name.endsWith('/')) continue;
+    // Block Unix symlinks (0120000 in upper 16 bits of external attributes) and Zip-Slip paths
+    if (((extAttrs >>> 16) & 0o170000) === 0o120000) {
+      throw new Error(`Blocked symlink entry in update ZIP: ${name}`);
+    }
+    if (name.startsWith('/') || name.includes('..') || /^[a-zA-Z]:/.test(name) || name.includes('\0')) {
+      throw new Error(`Blocked unsafe ZIP entry path: ${name}`);
+    }
+    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error(`Corrupted local header for ${name}`);
+    }
+    const lNameLen = buf.readUInt16LE(localOffset + 26);
+    const lExtraLen = buf.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+    const dataEnd = dataStart + compSize;
+    if (dataEnd > buf.length) throw new Error(`Truncated ZIP entry: ${name}`);
+    const compSlice = buf.subarray(dataStart, dataEnd);
+    const budget = MAX_UPDATE_BYTES - totalBytes;
+    if (budget <= 0) throw new Error('Update ZIP uncompressed size exceeds safety cap');
+    let data;
+    if (method === 0) {
+      if (compSlice.length > budget) throw new Error('Update ZIP entry exceeds budget');
+      data = Buffer.from(compSlice);
+    } else if (method === 8) {
+      data = zlib.inflateRawSync(compSlice, { maxOutputLength: budget + 1 });
+    } else {
+      throw new Error(`Unsupported ZIP compression method (${method})`);
+    }
+    totalBytes += data.length;
+    if (totalBytes > MAX_UPDATE_BYTES) throw new Error('Update ZIP uncompressed size exceeds safety cap');
+    const outPath = path.resolve(resolvedDest, name);
+    if (!isPathInside(resolvedDest, outPath)) {
+      throw new Error(`Zip-Slip path blocked: ${name}`);
+    }
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, data);
   }
 }
 
@@ -3183,6 +3363,9 @@ const LEGACY_FLAT_FILES = [
 export async function applySafeUpdateFromZip(zipFile, targetDir = ROOT_DIR) {
   const resolvedTarget = path.resolve(targetDir);
   const workDir = path.join(os.tmpdir(), `fgc-scorebars-extract-${Date.now()}`);
+  const rollbackDir = path.join(os.tmpdir(), `fgc-scorebars-rollback-${Date.now()}`);
+  const backedUp = [];
+  const createdNew = [];
   try {
     await extractZipNative(zipFile, workDir);
     const appRoot = findExtractedAppRoot(workDir);
@@ -3199,17 +3382,16 @@ export async function applySafeUpdateFromZip(zipFile, targetDir = ROOT_DIR) {
       const normalized = path.normalize(destRel).replace(/^(\.\.[/\\])+/, '');
       if (/^[/\\]?(data|\.git|docs|Referencias)([/\\]|$)/i.test(normalized)) return;
       const dstPath = path.join(resolvedTarget, normalized);
-      if (!dstPath.startsWith(resolvedTarget + path.sep)) return;
-      fs.mkdirSync(path.dirname(dstPath), { recursive: true });
-      const tmp = `${dstPath}.upd.tmp`;
-      fs.copyFileSync(srcPath, tmp);
-      try {
-        fs.renameSync(tmp, dstPath);
-      } catch {
-        // Windows fallback if file lock momentarily resists rename
-        fs.copyFileSync(srcPath, dstPath);
-        try { fs.unlinkSync(tmp); } catch { }
+      if (!isPathInside(resolvedTarget, dstPath)) return;
+      if (fs.existsSync(dstPath)) {
+        const bakPath = path.join(rollbackDir, normalized);
+        fs.mkdirSync(path.dirname(bakPath), { recursive: true });
+        fs.copyFileSync(dstPath, bakPath);
+        backedUp.push({ dstPath, bakPath });
+      } else {
+        createdNew.push(dstPath);
       }
+      writeFileAtomic(dstPath, fs.readFileSync(srcPath));
       filesUpdated++;
     };
 
@@ -3252,8 +3434,18 @@ export async function applySafeUpdateFromZip(zipFile, targetDir = ROOT_DIR) {
       }
     }
     return { filesUpdated };
+  } catch (err) {
+    // Automatic rollback if any file write failed mid-update
+    for (const { dstPath, bakPath } of backedUp) {
+      try { if (fs.existsSync(bakPath)) fs.copyFileSync(bakPath, dstPath); } catch { }
+    }
+    for (const newPath of createdNew) {
+      try { if (fs.existsSync(newPath)) fs.unlinkSync(newPath); } catch { }
+    }
+    throw err;
   } finally {
     try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { }
+    try { fs.rmSync(rollbackDir, { recursive: true, force: true }); } catch { }
   }
 }
 
@@ -3265,16 +3457,16 @@ async function applySafeUpdate(downloadUrl) {
   fs.mkdirSync(tmpDir, { recursive: true });
   const zipPath = path.join(tmpDir, 'release.zip');
   try {
-    const res = await fetch(downloadUrl, {
-      headers: { 'User-Agent': `FGC-Open-Scorebars/${APP_VERSION}` },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(45000)
+    const fetched = await safeFetchBuffer(downloadUrl, {
+      isAllowedUrl: isAllowedUpdateHost,
+      maxBytes: 50 * 1024 * 1024,
+      timeoutMs: 45000,
+      headers: { 'User-Agent': `FGC-Open-Scorebars/${APP_VERSION}` }
     });
-    if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
-    if (res.url && !isAllowedUpdateHost(res.url)) {
-      throw new Error('Redirected to untrusted host — update aborted');
+    if (!fetched.ok || !fetched.buffer) {
+      throw new Error(`Download failed (${fetched.error || `HTTP ${fetched.status}`})`);
     }
-    const buf = Buffer.from(await res.arrayBuffer());
+    const buf = fetched.buffer;
     if (buf.length < 1024 || buf.length > 50 * 1024 * 1024) {
       throw new Error('Unexpected archive size — update aborted');
     }
@@ -3286,18 +3478,44 @@ async function applySafeUpdate(downloadUrl) {
 }
 
 const server = http.createServer(async (req, res) => {
+  if (!isAllowedHostHeader(req.headers.host)) {
+    return sendJson(res, 403, { error: 'Forbidden Host header' });
+  }
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   const pathname = urlObj.pathname;
 
-  // CORS preflight
+  // Same-origin preflight (no wildcard ACAO on /api/*)
   if (req.method === 'OPTIONS') {
+    if (!isSameOriginHeader(req)) {
+      res.writeHead(403);
+      return res.end();
+    }
     res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
+      ...(req.headers.origin ? { 'Access-Control-Allow-Origin': req.headers.origin, 'Vary': 'Origin' } : {}),
       'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type'
     });
     res.end();
     return;
+  }
+
+  // CSRF / Cross-Origin & Loopback Admin Boundary on /api/*
+  if (pathname.startsWith('/api/')) {
+    if ((req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE')) {
+      if (!isSameOriginHeader(req)) {
+        return sendJson(res, 403, { error: 'Cross-origin write blocked' });
+      }
+      const ct = String(req.headers['content-type'] || '').toLowerCase();
+      if (ct && !ct.includes('application/json') && !ct.includes('application/octet-stream')) {
+        return sendJson(res, 415, { error: 'Unsupported Content-Type' });
+      }
+    }
+    if (LOOPBACK_ONLY_API_ROUTES.has(pathname)) {
+      const clientIp = normalizeClientIp(req);
+      if (clientIp !== '127.0.0.1' && clientIp !== 'local') {
+        return sendJson(res, 403, { error: 'Host-only administrative endpoint (loopback required)' });
+      }
+    }
   }
 
   // --- SSE real-time stream (with live session metadata & 64-client cap!) ---
@@ -3338,7 +3556,6 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
       'Connection': 'keep-alive',
-      'Access-Control-Allow-Origin': '*',
       'X-Accel-Buffering': 'no'
     });
     sseSessions.set(res, sessionMeta);
@@ -3402,9 +3619,47 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST') {
       try {
-        const patch = await readBody(req);
+        const patch = await readBody(req, 4 * 1024 * 1024);
         const prevState = currentState;
         currentState = deepMergeState(currentState, patch);
+
+        // Cross-workspace sync guard (Scorebar/Dock <-> VS Splash):
+        // When a player changes to a different competitor (and it's not a P1<->P2 swap or explicit custom image),
+        // clear stale per-side custom 1v1 artwork so old fighter art never leaks onto the new match.
+        const normPName = (n) => String(n || '').trim().toLowerCase();
+        const prevP1N = normPName(prevState.p1?.name);
+        const prevP2N = normPName(prevState.p2?.name);
+        const nextP1N = normPName(currentState.p1?.name);
+        const nextP2N = normPName(currentState.p2?.name);
+        const isSwapEdit = Boolean(prevP1N && prevP2N && nextP1N === prevP2N && nextP2N === prevP1N);
+        let serverAutoEnriched = false;
+        if (!isSwapEdit && currentState.vs) {
+          if (patch?.p1?.name !== undefined && prevP1N && nextP1N && nextP1N !== prevP1N && patch?.vs?.p1CustomImage === undefined && currentState.vs.p1CustomImage) {
+            currentState.vs = { ...currentState.vs, p1CustomImage: '' };
+            serverAutoEnriched = true;
+          }
+          if (patch?.p2?.name !== undefined && prevP2N && nextP2N && nextP2N !== prevP2N && patch?.vs?.p2CustomImage === undefined && currentState.vs.p2CustomImage) {
+            currentState.vs = { ...currentState.vs, p2CustomImage: '' };
+            serverAutoEnriched = true;
+          }
+        }
+        // Keep VS Splash / History matchHistory live-synced on server whenever players, activeMatch, or VS source change (works even from OBS Dock with Panel closed!)
+        const matchPlayersChanged = (nextP1N !== prevP1N)
+          || (nextP2N !== prevP2N)
+          || (patch?.vs?.source !== undefined && patch.vs.source !== prevState.vs?.source)
+          || (patch?.vs?.viewMode !== undefined && patch.vs.viewMode !== prevState.vs?.viewMode)
+          || (patch?.activeMatch?.setId !== undefined && String(patch.activeMatch.setId) !== String(prevState.activeMatch?.setId || ''));
+        if (matchPlayersChanged) {
+          const activeSnap = getActiveVsCompetitiveSnap();
+          if (activeSnap && refreshVsMatchHistoryOnSync(activeSnap, { silent: true })) {
+            serverAutoEnriched = true;
+          }
+        }
+        if (serverAutoEnriched) {
+          // Ensure the caller also receives server-enriched fields cleanly
+          currentState._cid = '';
+          currentState._seq = 0;
+        }
 
         // Real-time bidirectional sync with Team Battle when active on Scorebar or VS Splash
         let tbTouched = false;
@@ -3764,7 +4019,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST') {
       try {
-        const body = await readBody(req);
+        const body = await readBody(req, 2.5 * 1024 * 1024);
         const VALID_SCOPES = new Set(['scorebar', 'vs', 'brackets', 'results', 'team-battle', 'bundle']);
         const stripUnsafeKeys = (val, depth = 0) => {
           if (depth > 14 || val === null || typeof val !== 'object') return val;
@@ -4179,6 +4434,8 @@ const server = http.createServer(async (req, res) => {
       if (resetLiveData) {
         const cleanPatch = buildCleanTournamentStateReset(currentState);
         currentState = deepMergeState(currentState, cleanPatch);
+        currentState._cid = '';
+        currentState._seq = 0;
         currentState.lastEvent = { type: 'tournament-clear', side: null, ts: Date.now() };
         scheduleStatePersist();
         broadcastState();
@@ -4277,8 +4534,11 @@ const server = http.createServer(async (req, res) => {
     const syncedEntCount = Number(synced.entrantsCount || (synced.entrants || []).length || 0);
     const bkLinkedSlug = String(currentState.brackets?.linkedTournamentSlug || currentState.brackets?.logoTournamentSlug || '').trim().toLowerCase();
     const bkLinkedEvId = String(currentState.brackets?.linkedEventId || '').trim();
-    const bkSameTourney = (!bkLinkedSlug || !syncedSlug || bkLinkedSlug === syncedSlug)
-      && (!bkLinkedEvId || !syncedEvId || bkLinkedEvId === syncedEvId);
+    const bkTitleLow = String(currentState.brackets?.title || '').trim().toLowerCase();
+    const syncedTNameLow = String(synced.tournament?.name || '').trim().toLowerCase();
+    const bkLegacyTitleMatch = !bkLinkedSlug && Boolean(syncedTNameLow) && bkTitleLow.startsWith(syncedTNameLow);
+    const bkSameTourney = (!syncedSlug || (Boolean(bkLinkedSlug) && bkLinkedSlug === syncedSlug) || bkLegacyTitleMatch)
+      && (!syncedEvId || !bkLinkedEvId || bkLinkedEvId === syncedEvId);
 
     if (currentState.brackets?.dataOrigin === provider && bkSameTourney) {
       const curCut = Number(currentState.brackets.bracketCut || 8) || 8;
@@ -4332,11 +4592,13 @@ const server = http.createServer(async (req, res) => {
       }
       liveObsChanged = true;
     }
-    const resLinkedSlug = String(currentState.results?.logoTournamentSlug || '').trim().toLowerCase();
+    const resLinkedSlug = String(currentState.results?.linkedTournamentSlug || currentState.results?.logoTournamentSlug || '').trim().toLowerCase();
+    const resLinkedEvId = String(currentState.results?.linkedEventId || '').trim();
     const resLinkedName = String(currentState.results?.linkedTournament || '').trim().toLowerCase();
     const syncedTName = String(synced.tournament?.name || '').trim().toLowerCase();
     const resSameTourney = (!resLinkedSlug || !syncedSlug || resLinkedSlug === syncedSlug)
-      && (!resLinkedName || !syncedTName || resLinkedName === syncedTName);
+      && (!resLinkedName || !syncedTName || resLinkedName === syncedTName)
+      && (!syncedEvId || !resLinkedEvId || resLinkedEvId === syncedEvId);
 
     if (currentState.results?.linkedProvider === provider && resSameTourney && Array.isArray(synced.standings?.rows) && synced.standings.rows.length) {
       const prevByName = new Map(
@@ -4360,6 +4622,8 @@ const server = http.createServer(async (req, res) => {
       });
       currentState.results = {
         ...currentState.results,
+        linkedTournamentSlug: syncedSlug || currentState.results.linkedTournamentSlug || '',
+        linkedEventId: syncedEvId || currentState.results.linkedEventId || '',
         entrantsCount: String(syncedEntCount || currentState.results.entrantsCount || ''),
         tournamentStatus: synced.standings?.isCompleted ? 'completed' : 'live',
         standingsStatus: stStatus,
@@ -4367,6 +4631,58 @@ const server = http.createServer(async (req, res) => {
         placements: nextPlacements
       };
       liveObsChanged = true;
+    }
+
+    // Keep VS Splash "Up Next" queue match fresh when sets advance or TBD slots resolve (respecting manualOverride)
+    const curNm = currentState.vs?.nextMatch;
+    if (curNm && !curNm.manualOverride && curNm.setId && (!curNm.provider || curNm.provider === provider)) {
+      const allSets = [...(synced.streamQueue || []), ...(synced.sets || [])];
+      const freshMatch = allSets.find(s => s && String(s.id) === String(curNm.setId));
+      const activeId = String(currentState.activeMatch?.setId || '');
+      let nextCandidate = null;
+      if (freshMatch && freshMatch.state !== 'complete' && String(freshMatch.id) !== activeId) {
+        nextCandidate = freshMatch;
+      } else if (!freshMatch || freshMatch.state === 'complete') {
+        nextCandidate = allSets.find(s => s && s.state !== 'complete' && String(s.id) !== activeId && (s.p1?.name || s.p2?.name) && s.p1?.name !== 'TBD' && s.p2?.name !== 'TBD') || null;
+      }
+      if (nextCandidate) {
+        const updatedNm = {
+          setId: nextCandidate.id,
+          provider,
+          roundText: nextCandidate.roundText || curNm.roundText || 'UP NEXT',
+          format: curNm.format ?? currentState.format ?? 'FT3',
+          p1: {
+            ...(curNm.p1 || {}),
+            name: nextCandidate.p1?.name || 'TBD',
+            sponsor: nextCandidate.p1?.sponsor || '',
+            flag: nextCandidate.p1?.flag || '',
+            region: nextCandidate.p1?.region || '',
+            bracket: nextCandidate.p1?.bracket || '',
+            seed: nextCandidate.p1?.seed ? String(nextCandidate.p1.seed) : '',
+            avatar: nextCandidate.p1?.avatar || '',
+            handle: nextCandidate.p1?.handle || '',
+            character: nextCandidate.p1?.character || (String(nextCandidate.p1?.name || '').toLowerCase() === String(curNm.p1?.name || '').toLowerCase() ? (curNm.p1?.character || '') : ''),
+            score: Number(nextCandidate.p1?.score || 0)
+          },
+          p2: {
+            ...(curNm.p2 || {}),
+            name: nextCandidate.p2?.name || 'TBD',
+            sponsor: nextCandidate.p2?.sponsor || '',
+            flag: nextCandidate.p2?.flag || '',
+            region: nextCandidate.p2?.region || '',
+            bracket: nextCandidate.p2?.bracket || '',
+            seed: nextCandidate.p2?.seed ? String(nextCandidate.p2.seed) : '',
+            avatar: nextCandidate.p2?.avatar || '',
+            handle: nextCandidate.p2?.handle || '',
+            character: nextCandidate.p2?.character || (String(nextCandidate.p2?.name || '').toLowerCase() === String(curNm.p2?.name || '').toLowerCase() ? (curNm.p2?.character || '') : ''),
+            score: Number(nextCandidate.p2?.score || 0)
+          }
+        };
+        if (JSON.stringify(updatedNm) !== JSON.stringify(curNm)) {
+          currentState.vs = { ...currentState.vs, nextMatch: updatedNm };
+          liveObsChanged = true;
+        }
+      }
     }
     if (liveObsChanged) {
       // Clear _cid/_seq so EVERY connected client (including the Panel that last edited state) accepts this server push!
@@ -4389,10 +4705,15 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/tournament/sync' && req.method === 'POST') {
     try {
       const body = await readBody(req).catch(() => ({}));
-      // Server-side in-flight lock: deduplicate concurrent sync clicks / multi-panel triggers!
+      const rawReqUrl = String(body.url || '').trim().toLowerCase();
+      const reqKey = `${String(body.provider || '').toLowerCase()}|${rawReqUrl}|${String(body.eventId || '')}|${String(body.phaseId || '')}`;
+      // Server-side in-flight lock: deduplicate only identical requests; switching event/tournament starts a fresh sync!
       if (activeStartggSyncPromise) {
-        const sharedResult = await activeStartggSyncPromise;
-        return sendJson(res, sharedResult.ok ? 200 : 400, { ...sharedResult, deduped: true });
+        if (reqKey === activeStartggSyncKey || body.background) {
+          const sharedResult = await activeStartggSyncPromise;
+          return sendJson(res, sharedResult.ok ? 200 : 400, { ...sharedResult, deduped: true });
+        }
+        syncGeneration++;
       }
 
       const runSync = async () => {
@@ -4510,13 +4831,22 @@ const server = http.createServer(async (req, res) => {
             return { ok: false, aborted: true, error: 'Sync cancelled because tournament was cleared.' };
           }
           commitSyncedStore(targetProv, synced, attemptTs);
+          startggRateLimitUntil = 0;
+          startggRateLimitBackoffMs = 30000;
           return { ok: true, ...tournamentSyncStore };
         } catch (err) {
           if (myGen !== syncGeneration) {
             return { ok: false, aborted: true, error: 'Sync cancelled.' };
           }
           const errMsg = String(err?.message || `${targetProv} synchronization failed.`);
-          const isAuthErr = /api token|api key|unauthorized|401/i.test(errMsg);
+          const isAuthErr = /api token|api key|unauthorized|forbidden|permission|401|403/i.test(errMsg);
+          const isRateLimit = /429|rate.?limit|too many requests/i.test(errMsg);
+          if (isRateLimit) {
+            const retryAfterMs = Number(err?.retryAfterMs || 0);
+            const waitMs = retryAfterMs > 0 ? Math.min(180000, retryAfterMs) : startggRateLimitBackoffMs;
+            startggRateLimitUntil = Date.now() + waitMs;
+            startggRateLimitBackoffMs = Math.min(120000, startggRateLimitBackoffMs * 2);
+          }
           if (isBackground && isAuthErr) {
             return { ok: false, authRequired: true, error: errMsg };
           }
@@ -4541,10 +4871,15 @@ const server = http.createServer(async (req, res) => {
         }
       };
 
-      activeStartggSyncPromise = runSync().finally(() => {
-        activeStartggSyncPromise = null;
+      activeStartggSyncKey = reqKey;
+      const thisPromise = runSync().finally(() => {
+        if (activeStartggSyncPromise === thisPromise) {
+          activeStartggSyncPromise = null;
+          activeStartggSyncKey = '';
+        }
       });
-      const out = await activeStartggSyncPromise;
+      activeStartggSyncPromise = thisPromise;
+      const out = await thisPromise;
       return sendJson(res, out.ok ? 200 : 400, out);
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: err.message });
@@ -4557,6 +4892,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const provider = body.provider || integrationsCfg.provider || 'startgg';
       const isolated = Boolean(body.isolated);
+      if (!isolated) syncGeneration++;
       if (!isolated || !activeTournamentProvider) {
         integrationsCfg.provider = provider;
         activeTournamentProvider = provider;
@@ -5521,13 +5857,18 @@ const server = http.createServer(async (req, res) => {
     try {
       const rawUrl = String(urlObj.searchParams.get('url') || '').trim();
       if (!rawUrl || !/^https:\/\//i.test(rawUrl)) return sendJson(res, 400, { error: 'Invalid logo URL' });
-      const u = new URL(rawUrl);
-      const allowedHost = /(^|\.)(start\.gg|smash\.gg|parry\.gg|parrygg\.b-cdn\.net|challonge\.com|cloudinary\.com)$/i.test(u.hostname);
-      if (!allowedHost) return sendJson(res, 403, { error: 'Logo host not allowed' });
+      const isAllowedLogoUrl = (uStr) => {
+        try {
+          const u = new URL(uStr);
+          return u.protocol === 'https:' && /(^|\.)(start\.gg|smash\.gg|parry\.gg|parrygg\.b-cdn\.net|challonge\.com|cloudinary\.com)$/i.test(u.hostname);
+        } catch {
+          return false;
+        }
+      };
+      if (!isAllowedLogoUrl(rawUrl)) return sendJson(res, 403, { error: 'Logo host not allowed' });
 
       const cacheDir = path.join(DATA_DIR, 'cache', 'event-logos');
       fs.mkdirSync(cacheDir, { recursive: true });
-      // Deterministic safe hash filename
       let hash = 2166136261;
       for (let i = 0; i < rawUrl.length; i++) {
         hash ^= rawUrl.charCodeAt(i);
@@ -5538,27 +5879,37 @@ const server = http.createServer(async (req, res) => {
       const binPath = path.join(cacheDir, `${key}.bin`);
 
       if (fs.existsSync(metaPath) && fs.existsSync(binPath)) {
-        const meta = readJsonSafe(metaPath, { ct: 'image/png' });
-        res.writeHead(200, {
-          'Content-Type': meta.ct || 'image/png',
-          'Cache-Control': 'public, max-age=604800',
-          'Access-Control-Allow-Origin': '*'
-        });
-        return res.end(fs.readFileSync(binPath));
+        const stBin = fs.statSync(binPath);
+        if (stBin.size > 12) {
+          const meta = readJsonSafe(metaPath, { ct: 'image/png' });
+          const cType = String(meta.ct || 'image/png').toLowerCase();
+          if (cType.includes('svg')) return sendJson(res, 415, { error: 'SVG event logo blocked' });
+          res.writeHead(200, {
+            'Content-Type': cType,
+            'Cache-Control': 'public, max-age=604800',
+            'X-Content-Type-Options': 'nosniff'
+          });
+          return res.end(fs.readFileSync(binPath));
+        }
       }
 
-      const r = await fetch(rawUrl, { headers: { 'User-Agent': 'FGC-Open-Scorebars/3.0' }, signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return sendJson(res, 404, { error: 'Logo unavailable' });
-      const ct = String(r.headers.get('content-type') || 'image/png').split(';')[0].trim();
-      if (!/^image\//i.test(ct)) return sendJson(res, 415, { error: 'Not an image' });
-      const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > 10 * 1024 * 1024) return sendJson(res, 413, { error: 'Image too large' });
-      fs.writeFileSync(binPath, buf);
-      fs.writeFileSync(metaPath, JSON.stringify({ ct, url: rawUrl, ts: Date.now() }));
+      const fetched = await safeFetchBuffer(rawUrl, {
+        isAllowedUrl: isAllowedLogoUrl,
+        maxBytes: 10 * 1024 * 1024,
+        timeoutMs: 8000,
+        headers: { 'User-Agent': `FGC-Open-Scorebars/${APP_VERSION}` }
+      });
+      if (!fetched.ok || !fetched.buffer) return sendJson(res, fetched.status === 413 ? 413 : 404, { error: 'Logo unavailable' });
+      const ct = String(fetched.headers?.get('content-type') || 'image/png').split(';')[0].trim().toLowerCase();
+      if (!/^image\/(png|jpeg|jpg|webp|gif|avif)$/i.test(ct)) return sendJson(res, 415, { error: 'Unsupported image type' });
+      const buf = fetched.buffer;
+      if (buf.length < 12) return sendJson(res, 404, { error: 'Logo empty' });
+      writeFileAtomic(binPath, buf);
+      writeJsonAtomic(metaPath, { ct, url: rawUrl, ts: Date.now() });
       res.writeHead(200, {
         'Content-Type': ct,
         'Cache-Control': 'public, max-age=604800',
-        'Access-Control-Allow-Origin': '*'
+        'X-Content-Type-Options': 'nosniff'
       });
       return res.end(buf);
     } catch {
@@ -5634,6 +5985,8 @@ const server = http.createServer(async (req, res) => {
           palmares: mergedPalmares,
           matchHistory: out.matchHistory
         };
+        currentState._cid = '';
+        currentState._seq = 0;
         scheduleStatePersist();
         broadcastState();
       }
@@ -5684,6 +6037,8 @@ const server = http.createServer(async (req, res) => {
         results[side] = out;
       }
 
+      currentState._cid = '';
+      currentState._seq = 0;
       scheduleStatePersist();
       broadcastState();
       return sendJson(res, 200, { ok: true, results, state: currentState });
@@ -6100,32 +6455,29 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(403, { 'X-Content-Type-Options': 'nosniff' });
         return res.end('Host not allowed');
       }
-      const upstream = await fetch(rawUrl, {
-        headers: { 'User-Agent': `FGC-Open-Scorebars/${APP_VERSION}` },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(8000)
+      const fetched = await safeFetchBuffer(rawUrl, {
+        isAllowedUrl: isAllowedProxyUrl,
+        maxBytes: 6 * 1024 * 1024,
+        timeoutMs: 8000,
+        headers: { 'User-Agent': `FGC-Open-Scorebars/${APP_VERSION}` }
       });
-      if (!upstream.ok) {
-        res.writeHead(404);
-        return res.end('Avatar unavailable');
+      if (!fetched.ok || !fetched.buffer) {
+        const stCode = fetched.status === 403 ? 403 : (fetched.status === 413 ? 413 : 404);
+        res.writeHead(stCode, { 'X-Content-Type-Options': 'nosniff' });
+        return res.end(fetched.error || 'Avatar unavailable');
       }
-      if (upstream.url && !isAllowedProxyUrl(upstream.url)) {
-        res.writeHead(403, { 'X-Content-Type-Options': 'nosniff' });
-        return res.end('Redirect host not allowed');
-      }
-      const ct = (upstream.headers.get('content-type') || 'image/jpeg').toLowerCase();
+      const ct = (fetched.headers?.get('content-type') || 'image/jpeg').split(';')[0].trim().toLowerCase();
       if (!ct.startsWith('image/')) {
-        res.writeHead(415);
+        res.writeHead(415, { 'X-Content-Type-Options': 'nosniff' });
         return res.end('Not an image');
       }
-      const buf = Buffer.from(await upstream.arrayBuffer());
-      if (buf.length < 12 || buf.length > 6 * 1024 * 1024) {
-        res.writeHead(413);
-        return res.end('Avatar size out of bounds');
+      const buf = fetched.buffer;
+      if (buf.length < 12) {
+        res.writeHead(404, { 'X-Content-Type-Options': 'nosniff' });
+        return res.end('Avatar unavailable');
       }
       const hdrs = {
         'Content-Type': ct,
-        'Access-Control-Allow-Origin': '*',
         'Cache-Control': 'public, max-age=86400',
         'X-Content-Type-Options': 'nosniff'
       };
@@ -6602,7 +6954,7 @@ const server = http.createServer(async (req, res) => {
       if (!findChromiumExecutable()) {
         return sendJson(res, 503, { error: 'NO_BROWSER', message: 'No local Edge/Chrome browser detected for 1:1 PNG capture.' });
       }
-      const body = await readBody(req).catch(() => ({}));
+      const body = await readBody(req, 4 * 1024 * 1024).catch(() => ({}));
       const target = ['results', 'vs', 'brackets', 'scorebar'].includes(body.target) ? body.target : 'results';
       const mode = String(body.mode || '').trim().toLowerCase();
       const isTbDraftExport = Boolean(body.tbDraft) || (target === 'vs' && mode === 'team-battle');
@@ -6755,6 +7107,8 @@ const server = http.createServer(async (req, res) => {
       patch.p2 = { score: 0 };
     }
     currentState = deepMergeState(currentState, patch);
+    currentState._cid = '';
+    currentState._seq = 0;
     writeJsonAtomic(STATE_FILE, currentState, { keepBackup: true });
     broadcastState();
     return currentState;
@@ -6871,6 +7225,8 @@ const server = http.createServer(async (req, res) => {
       if (body?.switchVsToLive && currentState?.vs?.source === 'next') vsAdvPatch.source = 'current';
       if (Object.keys(vsAdvPatch).length) {
         currentState = deepMergeState(currentState, { vs: vsAdvPatch });
+        currentState._cid = '';
+        currentState._seq = 0;
         scheduleStatePersist();
         broadcastState();
       }
@@ -7048,6 +7404,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       currentState = deepMergeState(currentState, patch);
+      currentState._cid = '';
+      currentState._seq = 0;
       writeJsonAtomic(STATE_FILE, currentState, { keepBackup: true });
       broadcastState();
       return sendJson(res, 200, { ok: true, target, state: currentState, teamBattle: tbMgr.getState() });
@@ -7074,6 +7432,63 @@ const server = http.createServer(async (req, res) => {
       }
     } catch {}
     return sendJson(res, 200, { locales, tutorials });
+  }
+
+  // --- API: One-Time Welcome / Update & Optional Ko-fi Support Status (persisted in data/ui-prefs.json) ---
+  const getWelcomeSupportPayload = () => {
+    const seenVersion = String(uiPrefs.welcomeSupportSeenVersion || '').trim();
+    const currentVersion = APP_VERSION;
+    if (seenVersion === currentVersion) {
+      return {
+        currentVersion,
+        seenVersion,
+        shouldShow: false,
+        variant: 'none',
+        kofiUrl: KOFI_URL
+      };
+    }
+    const hasPriorUsage = Boolean(
+      seenVersion ||
+      HAD_EXISTING_USER_DATA_AT_BOOT ||
+      (Array.isArray(playersDb) && playersDb.length > 0) ||
+      (Array.isArray(presetsDb) && presetsDb.length > 0) ||
+      (Array.isArray(historyDb) && historyDb.length > 0) ||
+      Boolean(tournamentSyncStore?.data)
+    );
+    return {
+      currentVersion,
+      seenVersion,
+      shouldShow: true,
+      variant: hasPriorUsage ? 'update' : 'install',
+      kofiUrl: KOFI_URL
+    };
+  };
+
+  if (pathname === '/api/welcome-support' && req.method === 'GET') {
+    return sendJson(res, 200, getWelcomeSupportPayload());
+  }
+
+  if (pathname === '/api/welcome-support/ack' && req.method === 'POST') {
+    const body = await readBody(req).catch(() => ({}));
+    const ackVer = String(body?.version || APP_VERSION).trim().slice(0, 32) || APP_VERSION;
+    uiPrefs = {
+      ...uiPrefs,
+      welcomeSupportSeenVersion: ackVer,
+      welcomeSupportSeenAt: Date.now()
+    };
+    try {
+      writeJsonAtomic(UI_PREFS_FILE, uiPrefs, { keepBackup: true });
+    } catch (err) {
+      console.error('[WARN] Failed persisting ui-prefs.json:', err.message);
+    }
+    const payload = getWelcomeSupportPayload();
+    const sseMsg = `event: welcome-support\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const [clientRes, sess] of sseSessions.entries()) {
+      if (sess?.client === 'panel' && !clientRes.writableEnded && !clientRes.destroyed) {
+        try { clientRes.write(sseMsg); } catch {}
+      }
+    }
+    return sendJson(res, 200, payload);
   }
 
   // --- API: Server Info (URLs, LAN IPs, live session counts & capacity, app version) ---
@@ -7216,6 +7631,7 @@ function startServerAutoSyncLoop() {
     if (sseSessions.size === 0) return; // Zero network traffic when no overlay or panel is open
     if (integrationsCfg.autoSync === false) return;
     if (activeStartggSyncPromise) return;
+    if (Date.now() < startggRateLimitUntil) return;
     const syncedProv = String(tournamentSyncStore?.data?.provider || '').toLowerCase();
     if (!['startgg', 'challonge', 'parrygg'].includes(syncedProv)) return;
     const isBoundLive = currentState.brackets?.dataOrigin === syncedProv
@@ -7238,7 +7654,8 @@ function startServerAutoSyncLoop() {
     fetch(`http://127.0.0.1:${PORT}/api/tournament/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider: syncedProv, url, token: '__KEEP__', background: true })
+      body: JSON.stringify({ provider: syncedProv, url, token: '__KEEP__', background: true }),
+      signal: AbortSignal.timeout(45000)
     }).catch(() => {});
   }, 15000);
   serverAutoSyncTimer.unref?.();

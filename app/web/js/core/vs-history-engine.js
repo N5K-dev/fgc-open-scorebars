@@ -387,8 +387,8 @@
     const fObj = primaryCode ? FLAGS_MAP[primaryCode] : null;
     const baseSvg = fObj?.svg || '';
     if (!baseSvg) return '';
-    if (global.FGC_FLAG_SPONSOR?.buildFlagSlotHtml) {
-      return `<span class="vsh-min-flag">${global.FGC_FLAG_SPONSOR.buildFlagSlotHtml(baseSvg, player?.sponsor || '', side)}</span>`;
+    if (global.FGC_FLAG_SPONSOR?.wrapFlagHtml) {
+      return `<span class="vsh-min-flag">${global.FGC_FLAG_SPONSOR.wrapFlagHtml(baseSvg, player?.sponsor || '', st)}</span>`;
     }
     return `<span class="vsh-min-flag">${baseSvg}</span>`;
   }

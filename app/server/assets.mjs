@@ -10,6 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { isPathInside, writeFileAtomic, writeJsonAtomic as writeJsonAtomicSafe, safeFetchBuffer } from './safe-io.mjs';
 
 const RAW_BASE = 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main';
 
@@ -74,7 +75,11 @@ const FALLBACK_T8_ROSTER = [
 ];
 
 function safeSeg(s) {
-  return String(s || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  const raw = String(s || '').trim();
+  if (!raw || raw.includes('..') || raw.includes('/') || raw.includes('\\') || raw.includes('\0')) return '';
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!cleaned || cleaned === '.' || cleaned === '..') return '';
+  return cleaned.slice(0, 64);
 }
 
 function norm(s) {
@@ -386,10 +391,7 @@ export function createAssetManager(dataDir) {
   }
 
   function writeJsonAtomic(fp, obj) {
-    fs.mkdirSync(path.dirname(fp), { recursive: true });
-    const tmp = `${fp}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
-    fs.renameSync(tmp, fp);
+    writeJsonAtomicSafe(fp, obj);
   }
 
   async function fetchRemoteJson(relPath, localCachePath, maxAgeMs = 12 * 3600 * 1000) {
@@ -698,16 +700,16 @@ export function createAssetManager(dataDir) {
     }
     const { ext, buf } = decodeAndValidateImageDataUrl(dataUrl);
     const pDir = path.join(CUSTOM_PACKS_DIR, pid);
+    if (!isPathInside(CUSTOM_PACKS_DIR, pDir)) throw new Error('Invalid pack path.');
     fs.mkdirSync(pDir, { recursive: true });
+    const fname = `${slug}${ext}`;
+    const fp = path.join(pDir, fname);
+    writeFileAtomic(fp, buf);
     for (const oldExt of ALLOWED_CHAR_EXTS) {
+      if (oldExt === ext) continue;
       const oldFp = path.join(pDir, `${slug}${oldExt}`);
       if (fs.existsSync(oldFp)) { try { fs.unlinkSync(oldFp); } catch {} }
     }
-    const fname = `${slug}${ext}`;
-    const fp = path.join(pDir, fname);
-    const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, buf);
-    fs.renameSync(tmp, fp);
     const now = Date.now();
     pack.characters[slug] = { slug, name: cleanName, filename: fname, updatedAt: now };
     pack.updatedAt = now;
@@ -1325,9 +1327,8 @@ export function createAssetManager(dataDir) {
         const buf = Buffer.from(await res.arrayBuffer());
         if (buf.length <= 200) continue;
         const localPath = path.join(packDir, filename);
-        const tmp = `${localPath}.${process.pid}.${Date.now()}.tmp`;
-        fs.writeFileSync(tmp, buf);
-        fs.renameSync(tmp, localPath);
+        if (!isPathInside(ASSETS_DIR, localPath)) continue;
+        writeFileAtomic(localPath, buf);
 
         if (filename === pad2 && pad2 !== raw1) packPadHint.set(`${g}/${p}`, '2');
         else if (filename === raw1) packPadHint.set(`${g}/${p}`, '1');
@@ -1420,6 +1421,9 @@ export function createAssetManager(dataDir) {
       throw new Error('Use Delete Custom Pack to remove a local Custom Pack.');
     }
     const dir = path.join(ASSETS_DIR, g, p);
+    if (!isPathInside(ASSETS_DIR, dir)) {
+      throw new Error('Invalid game or pack path.');
+    }
     if (fs.existsSync(dir)) {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -1642,15 +1646,14 @@ export function createAssetManager(dataDir) {
       }
       const health = evaluateTeamLogoHealth(dims, buf.length);
       const slug = tagNorm.slug.slice(0, 36);
+      const fname = `team_${slug}${ext}`;
+      const fp = path.join(BRANDING_DIR, fname);
+      writeFileAtomic(fp, buf);
       for (const oldExt of ['.png', '.jpg', '.jpeg', '.webp', '.svg']) {
+        if (oldExt === ext) continue;
         const oldFp = path.join(BRANDING_DIR, `team_${slug}${oldExt}`);
         if (fs.existsSync(oldFp)) { try { fs.unlinkSync(oldFp); } catch {} }
       }
-      const fname = `team_${slug}${ext}`;
-      const fp = path.join(BRANDING_DIR, fname);
-      const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(tmp, buf);
-      fs.renameSync(tmp, fp);
       const displayTag = String(name || slug).trim().replace(/^[\[\(\{\s]+|[\]\)\}\s|\/.,:;]+$/g, '').slice(0, 24) || slug.toUpperCase();
       return {
         url: `/media/branding/${encodeURIComponent(fname)}?v=${Date.now()}`,
@@ -1676,16 +1679,15 @@ export function createAssetManager(dataDir) {
       }
       const slug = norm(displayName).replace(/\s+/g, '_').slice(0, 56);
       if (!slug) throw new Error('Select or enter a character name first.');
-      // Remove any older extension for the same game+character
-      for (const oldExt of ALLOWED_CHAR_EXTS) {
-        const oldFp = path.join(CUSTOM_CHAR_DIR, `${g}__${slug}${oldExt}`);
-        if (fs.existsSync(oldFp)) fs.unlinkSync(oldFp);
-      }
       const fname = `${g}__${slug}${ext}`;
       const fp = path.join(CUSTOM_CHAR_DIR, fname);
-      const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(tmp, buf);
-      fs.renameSync(tmp, fp);
+      writeFileAtomic(fp, buf);
+      // Remove any older extension for the same game+character after atomic write succeeds
+      for (const oldExt of ALLOWED_CHAR_EXTS) {
+        if (oldExt === ext) continue;
+        const oldFp = path.join(CUSTOM_CHAR_DIR, `${g}__${slug}${oldExt}`);
+        if (fs.existsSync(oldFp)) { try { fs.unlinkSync(oldFp); } catch {} }
+      }
       const now = Date.now();
       const entries = readCustomCharManifest();
       entries[`${g}__${slug}`] = { game: g, slug, name: displayName, filename: fname, updatedAt: now };
@@ -1704,9 +1706,7 @@ export function createAssetManager(dataDir) {
       const safeBase = (norm(cleanBase).replace(/\s+/g, '_') || 'vs_art').slice(0, 40);
       const fname = `vsart_${safeBase}_${Date.now().toString(36)}${ext}`;
       const fp = path.join(VS_CUSTOM_DIR, fname);
-      const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(tmp, buf);
-      fs.renameSync(tmp, fp);
+      writeFileAtomic(fp, buf);
       return {
         url: `/media/vs-art/${encodeURIComponent(fname)}`,
         filename: fname,
@@ -1732,17 +1732,16 @@ export function createAssetManager(dataDir) {
       return null;
     }
 
-    const res = await fetch(raw, {
-      headers: { 'User-Agent': 'FGC-Open-Scorebars/2.1' },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8000)
+    const fetched = await safeFetchBuffer(raw, {
+      isAllowedUrl: isAllowedRemoteImageUrl,
+      maxBytes: 10 * 1024 * 1024,
+      timeoutMs: 8000,
+      headers: { 'User-Agent': 'FGC-Open-Scorebars/3.4' }
     });
-    if (!res.ok) return null;
-    // Re-validate final URL after any HTTP redirect (prevents SSRF redirect bypass)
-    if (res.url && !isAllowedRemoteImageUrl(res.url)) return null;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!fetched.ok || !fetched.buffer) return null;
+    const ct = (fetched.headers?.get('content-type') || '').toLowerCase();
     if (!ct.startsWith('image/')) return null;
-    let buf = Buffer.from(await res.arrayBuffer());
+    let buf = fetched.buffer;
     if (buf.length < 12 || buf.length > 10 * 1024 * 1024) return null;
 
     const ext =
@@ -1752,16 +1751,15 @@ export function createAssetManager(dataDir) {
     if (!verifyImageMagic(buf, ext)) return null;
     if (ext === '.svg') buf = sanitizeSvgBuffer(buf);
     const safeSlug = (norm(slugHint || 'event').replace(/\s+/g, '_') || 'event').slice(0, 48);
-    // Clean older extension for same tournament slug
+    const fname = `event_${safeSlug}${ext}`;
+    const fp = path.join(BRANDING_DIR, fname);
+    writeFileAtomic(fp, buf);
+    // Clean older extensions for same tournament slug after atomic write succeeds
     for (const oldExt of ['.png', '.jpg', '.jpeg', '.webp', '.svg']) {
+      if (oldExt === ext) continue;
       const oldFp = path.join(BRANDING_DIR, `event_${safeSlug}${oldExt}`);
       if (fs.existsSync(oldFp)) { try { fs.unlinkSync(oldFp); } catch {} }
     }
-    const fname = `event_${safeSlug}${ext}`;
-    const fp = path.join(BRANDING_DIR, fname);
-    const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, buf);
-    fs.renameSync(tmp, fp);
     return { url: `/media/branding/${encodeURIComponent(fname)}?v=${Date.now()}`, filePath: fp };
   }
 

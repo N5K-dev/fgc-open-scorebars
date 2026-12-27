@@ -206,19 +206,26 @@
   /* =========================================================================
      LIVE VISUAL MINI-THUMBNAIL RENDERERS (ALL 4 WORKSPACES + 4-QUAD PACK!)
      ========================================================================= */
+  const safeCss = (v, fb = '') => {
+    const s = String(v ?? '').trim();
+    if (!s || /["'<>`;\\]|url\s*\(|expression\s*\(/i.test(s)) return fb;
+    return s;
+  };
+
   function buildScorebarPresetThumb(p) {
     const base = P.THEMES.find(t => t.id === p.theme) || P.THEMES[0];
     if (!base) return '<div class="mp-thumb"><span class="mp-thumb-badge">SCOREBAR</span></div>';
     const customPv = { ...base.pv };
     if (p.tweaks?.customColors) {
-      if (p.tweaks.p1Color) { customPv.p1 = p.tweaks.p1Color; customPv.sc1 = p.tweaks.p1Color; }
-      if (p.tweaks.p2Color) { customPv.p2 = p.tweaks.p2Color; customPv.sc2 = p.tweaks.p2Color; }
-      if (p.tweaks.centerColor) { customPv.cborder = p.tweaks.centerColor; customPv.ct = p.tweaks.centerColor; }
+      if (p.tweaks.p1Color) { const c = safeCss(p.tweaks.p1Color, customPv.p1); customPv.p1 = c; customPv.sc1 = c; }
+      if (p.tweaks.p2Color) { const c = safeCss(p.tweaks.p2Color, customPv.p2); customPv.p2 = c; customPv.sc2 = c; }
+      if (p.tweaks.centerColor) { const c = safeCss(p.tweaks.centerColor, customPv.cborder); customPv.cborder = c; customPv.ct = c; }
     }
     if (p.style?.fillMode === 'solid' && p.style.bg1) {
-      customPv.bg = p.style.bg1; customPv.bg1 = p.style.bg1; customPv.bg2 = p.style.bg1;
+      const b1 = safeCss(p.style.bg1, '#121520');
+      customPv.bg = b1; customPv.bg1 = b1; customPv.bg2 = b1;
     } else if (p.style?.fillMode === 'gradient' && p.style.bg1 && p.style.bg2) {
-      const g = `linear-gradient(135deg, ${p.style.bg1}, ${p.style.bg2})`;
+      const g = `linear-gradient(135deg, ${safeCss(p.style.bg1, '#121520')}, ${safeCss(p.style.bg2, '#07080d')})`;
       customPv.bg = g; customPv.bg1 = g; customPv.bg2 = g;
     }
     const synthetic = { ...base, pv: customPv };
@@ -229,19 +236,19 @@
     const vs = p.vs || {};
     const d = (P.VS_DESIGNS || []).find(x => x.id === vs.design) || (P.VS_DESIGNS || [])[0] || {};
     const isCustom = vs.bgMode === 'custom';
-    const bgL = isCustom ? (vs.bgColor1 || '#1e293b') : (d.bgLeft || '#1e293b');
-    const bgR = isCustom ? (vs.bgColor2 || '#0f172a') : (d.bgRight || '#0f172a');
-    const p1 = isCustom ? (vs.p1Color || d.p1 || '#ff5a1f') : (d.p1 || '#ff5a1f');
-    const p2 = isCustom ? (vs.p2Color || d.p2 || '#2563eb') : (d.p2 || '#2563eb');
-    const acc = (vs.accentColor && vs.accentColor.trim()) ? vs.accentColor : (d.accent || '#facc15');
-    const plateBg = (vs.plateBgColor && vs.plateBgColor.trim()) ? vs.plateBgColor : (d.plateBg || 'rgba(10,12,20,0.92)');
+    const bgL = safeCss(isCustom ? (vs.bgColor1 || '#1e293b') : (d.bgLeft || '#1e293b'), '#1e293b');
+    const bgR = safeCss(isCustom ? (vs.bgColor2 || '#0f172a') : (d.bgRight || '#0f172a'), '#0f172a');
+    const p1 = safeCss(isCustom ? (vs.p1Color || d.p1 || '#ff5a1f') : (d.p1 || '#ff5a1f'), '#ff5a1f');
+    const p2 = safeCss(isCustom ? (vs.p2Color || d.p2 || '#2563eb') : (d.p2 || '#2563eb'), '#2563eb');
+    const acc = safeCss((vs.accentColor && vs.accentColor.trim()) ? vs.accentColor : (d.accent || '#facc15'), '#facc15');
+    const plateBg = safeCss((vs.plateBgColor && vs.plateBgColor.trim()) ? vs.plateBgColor : (d.plateBg || 'rgba(10,12,20,0.92)'), 'rgba(10,12,20,0.92)');
     const is2x2 = (p.viewMode || vs.viewMode) === 'matchup-2x2';
 
     if (is2x2) {
-      const cardBg = (vs.matchupCardBg && vs.matchupCardBg.trim()) ? vs.matchupCardBg : (d.lightBg ? 'rgba(255,255,255,0.9)' : 'rgba(10,14,24,0.88)');
-      const winCol = (vs.matchupWinColor && vs.matchupWinColor.trim()) ? vs.matchupWinColor : p1;
-      const losCol = (vs.matchupLosColor && vs.matchupLosColor.trim()) ? vs.matchupLosColor : p2;
-      const vsBg = (vs.matchupVsBadgeBg && vs.matchupVsBadgeBg.trim()) ? vs.matchupVsBadgeBg : `linear-gradient(135deg,${p1},${p2})`;
+      const cardBg = safeCss((vs.matchupCardBg && vs.matchupCardBg.trim()) ? vs.matchupCardBg : (d.lightBg ? 'rgba(255,255,255,0.9)' : 'rgba(10,14,24,0.88)'), 'rgba(10,14,24,0.88)');
+      const winCol = safeCss((vs.matchupWinColor && vs.matchupWinColor.trim()) ? vs.matchupWinColor : p1, p1);
+      const losCol = safeCss((vs.matchupLosColor && vs.matchupLosColor.trim()) ? vs.matchupLosColor : p2, p2);
+      const vsBg = safeCss((vs.matchupVsBadgeBg && vs.matchupVsBadgeBg.trim()) ? vs.matchupVsBadgeBg : `linear-gradient(135deg,${p1},${p2})`, `linear-gradient(135deg,${p1},${p2})`);
       const muCard = (topCol) => `
         <div class="mp-mu-card" style="background:${cardBg};border-top:2px solid ${topCol};">
           <div style="background:linear-gradient(135deg,${p1}66,transparent);"></div>
@@ -257,14 +264,15 @@
         </div>`;
     }
 
-    const embBg = (vs.emblemBgColor && vs.emblemBgColor.trim()) ? vs.emblemBgColor : `linear-gradient(135deg,${p1},${p2})`;
+    const embBg = safeCss((vs.emblemBgColor && vs.emblemBgColor.trim()) ? vs.emblemBgColor : `linear-gradient(135deg,${p1},${p2})`, `linear-gradient(135deg,${p1},${p2})`);
+    const divCol = safeCss((vs.dividerColor && vs.dividerColor.trim()) ? vs.dividerColor : acc, acc);
     return `
       <div class="mp-thumb">
         <div class="mp-vs-split">
           <div class="mp-vs-half" style="background:${vs.bgMode === 'transparent' ? 'repeating-conic-gradient(#1f2436 0% 25%, #121622 0% 50%) 50% / 12px 12px' : bgL};"></div>
           <div class="mp-vs-half" style="background:${vs.bgMode === 'transparent' ? 'repeating-conic-gradient(#1f2436 0% 25%, #121622 0% 50%) 50% / 12px 12px' : bgR};"></div>
         </div>
-        <div class="mp-vs-div" style="background:${(vs.dividerColor && vs.dividerColor.trim()) ? vs.dividerColor : acc};"></div>
+        <div class="mp-vs-div" style="background:${divCol};"></div>
         <div class="mp-vs-emb" style="background:${embBg};border-color:${acc};">${esc(vs.emblemText || 'VS')}</div>
         <div class="mp-vs-plates">
           <div class="mp-vs-plate" style="background:${plateBg};border-bottom-color:${p1};"></div>
@@ -280,10 +288,10 @@
     const cc = bk.customColors || {};
     const bg = bk.bgMode === 'transparent'
       ? 'repeating-conic-gradient(#1f2436 0% 25%, #121622 0% 50%) 50% / 12px 12px'
-      : (bk.bgMode === 'custom' ? `linear-gradient(135deg, ${bk.bgColor1 || '#0a2878'}, ${bk.bgColor2 || '#040814'})` : (d.bg || '#091338'));
-    const acc = cc.enabled && cc.accentColor ? cc.accentColor : (d.accent || '#facc15');
-    const acc2 = cc.enabled && cc.accentColor2 ? cc.accentColor2 : (d.accent2 || '#38bdf8');
-    const cellBg = cc.enabled && cc.cellBg ? cc.cellBg : (d.cellBg || '#f1f5f9');
+      : (bk.bgMode === 'custom' ? `linear-gradient(135deg, ${safeCss(bk.bgColor1, '#0a2878')}, ${safeCss(bk.bgColor2, '#040814')})` : safeCss(d.bg, '#091338'));
+    const acc = safeCss(cc.enabled && cc.accentColor ? cc.accentColor : (d.accent || '#facc15'), '#facc15');
+    const acc2 = safeCss(cc.enabled && cc.accentColor2 ? cc.accentColor2 : (d.accent2 || '#38bdf8'), '#38bdf8');
+    const cellBg = safeCss(cc.enabled && cc.cellBg ? cc.cellBg : (d.cellBg || '#f1f5f9'), '#f1f5f9');
     const mode = p.mode || bk.mode || 'top8-de';
     const modeLbl = mode === 'pools-groups' ? 'POOLS' : mode === 'pool-tree' ? 'TREE' : mode === 'top16-table' ? 'TOP 16' : 'TOP 8';
 
@@ -324,10 +332,10 @@
     const d = (P.RESULTS_DESIGNS || []).find(x => x.id === r.design) || (P.RESULTS_DESIGNS || [])[0] || {};
     const bg = r.bgMode === 'transparent'
       ? 'repeating-conic-gradient(#1f2436 0% 25%, #121622 0% 50%) 50% / 12px 12px'
-      : (r.bgMode === 'custom' ? `linear-gradient(135deg, ${r.bgColor1 || '#1d356b'}, ${r.bgColor2 || '#060912'})` : (d.bg || '#0b1224'));
-    const gold = (r.goldColor && r.goldColor.trim()) ? r.goldColor : (d.gold || '#facc15');
-    const acc = (r.accentColor && r.accentColor.trim()) ? r.accentColor : (d.accent || '#38bdf8');
-    const cardBg = d.cardBg || 'rgba(13,19,36,0.9)';
+      : (r.bgMode === 'custom' ? `linear-gradient(135deg, ${safeCss(r.bgColor1, '#1d356b')}, ${safeCss(r.bgColor2, '#060912')})` : safeCss(d.bg, '#0b1224'));
+    const gold = safeCss((r.goldColor && r.goldColor.trim()) ? r.goldColor : (d.gold || '#facc15'), '#facc15');
+    const acc = safeCss((r.accentColor && r.accentColor.trim()) ? r.accentColor : (d.accent || '#38bdf8'), '#38bdf8');
+    const cardBg = safeCss(d.cardBg, 'rgba(13,19,36,0.9)');
     const aspect = p.aspect || r.aspect || d.defaultAspect || '16:9';
     const is45 = aspect === '4:5';
     return `

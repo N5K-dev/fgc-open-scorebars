@@ -220,7 +220,7 @@
     }
     // Dedicated Audio Hub (/audio.html) arms smoothly once idle; live OBS overlays create
     // AudioContext strictly on-demand on the first real SFX event (eliminates OBS boot spike!).
-    if (role === 'hub') {
+    if (role === 'audio-hub' || role === 'hub') {
       const arm = () => { unlock().catch(() => {}); };
       if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(arm, { timeout: 1500 });
       else setTimeout(arm, 1000);

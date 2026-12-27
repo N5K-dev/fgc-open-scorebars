@@ -5232,6 +5232,9 @@
         window.FGC_CUSTOM_FONTS?.setFonts(ev.data.payload);
         if (vsCarouselCtrl) vsCarouselCtrl.onFontsUpdated();
         else if (currentState) render(currentState);
+      } else if (ev.data?.type === 'branding' && ev.data.payload) {
+        window.FGC_FLAG_SPONSOR?.applyTeamLogosData(ev.data.payload);
+        if (currentState) render(currentState);
       } else if (ev.data?.type === 'sfx' && Array.isArray(ev.data.payload)) {
         window.FGC_AUDIO?.setCustomSfx(ev.data.payload);
       } else if (ev.data?.type === 'audio' && ev.data.payload) {
@@ -5363,7 +5366,7 @@
       });
       const isObs = Boolean(window.obsstudio);
       if (!isObs && navigator.locks && typeof navigator.locks.request === 'function' && bc) {
-        navigator.locks.request('fgc_open_scorebar_sse_leader', () => new Promise((resolve) => {
+        navigator.locks.request('fgc_sse_leader_vs', () => new Promise((resolve) => {
           if (pageUnloading) return resolve();
           connectSSE();
           window.addEventListener('pagehide', resolve, { once: true });

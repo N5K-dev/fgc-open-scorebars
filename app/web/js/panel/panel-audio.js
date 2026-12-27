@@ -93,9 +93,11 @@
     };
   }
 
-  function patchAudio(audioPatch) {
-    P.commitState({ audio: audioPatch, _silentAudio: true });
-    renderAll();
+  let draggingAudVol = false;
+
+  function patchAudio(audioPatch, skipRender = false) {
+    P.commitState({ audio: audioPatch, _silentAudio: true }, !skipRender);
+    if (!skipRender) renderAll();
   }
 
   function formatBytes(n) {
@@ -245,6 +247,7 @@
   }
 
   function renderEventsMatrix() {
+    if (draggingAudVol) return;
     const host = $('aud-events-list');
     if (!host) return;
     const cfg = getAudioCfg();
@@ -525,13 +528,23 @@
         if (sel.value && sel.value !== 'none') A.previewSound(sel.value, getAudioCfg().events[sel.dataset.ev]?.volume ?? 90);
       }
     });
+    $('aud-events-list')?.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.aud-ev-vol')) draggingAudVol = true;
+    });
+    window.addEventListener('pointerup', () => { draggingAudVol = false; });
     $('aud-events-list')?.addEventListener('input', (e) => {
       const rng = e.target.closest('.aud-ev-vol');
       if (!rng) return;
       const val = Number(rng.value);
       const span = rng.parentElement?.querySelector('.aud-ev-vol-val');
       if (span) span.textContent = `${val}%`;
-      patchAudio({ events: { [rng.dataset.ev]: { volume: val } } });
+      patchAudio({ events: { [rng.dataset.ev]: { volume: val } } }, true);
+    });
+    $('aud-events-list')?.addEventListener('change', (e) => {
+      const rng = e.target.closest('.aud-ev-vol');
+      if (!rng) return;
+      draggingAudVol = false;
+      patchAudio({ events: { [rng.dataset.ev]: { volume: Number(rng.value) } } }, true);
     });
     $('aud-events-list')?.addEventListener('click', (e) => {
       const loc = e.target.closest('[data-aud-local]');
@@ -578,27 +591,64 @@
       if (renBtn) {
         const id = renBtn.dataset.clipRename;
         const cur = (A.getCustomSfx() || []).find(x => x.id === id);
-        const nextName = prompt('Rename custom SFX clip:', cur?.name || '');
-        if (!nextName || !nextName.trim()) return;
-        try {
-          const res = await fetch('/api/sfx', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'rename', id, name: nextName.trim() })
-          });
-          const json = await res.json();
-          if (!res.ok) throw new Error(json.error || 'Rename failed');
-          if (Array.isArray(json.custom)) A.setCustomSfx(json.custom);
-          P.toast('✏️ SFX renamed');
-          renderAll();
-        } catch (err) { P.toast(`⚠ ${err.message}`); }
+        const row = renBtn.closest('.aud-clip-row') || renBtn.parentElement?.parentElement;
+        if (!row || row.querySelector('.aud-inline-ren')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'aud-inline-ren';
+        wrap.style.cssText = 'display:flex;gap:4px;align-items:center;margin-top:4px;width:100%;';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = cur?.name || '';
+        inp.maxLength = 60;
+        inp.style.cssText = 'flex:1;height:24px;font-size:11px;padding:2px 6px;';
+        const saveB = document.createElement('button');
+        saveB.type = 'button';
+        saveB.className = 'primary';
+        saveB.textContent = '✓';
+        saveB.style.cssText = 'height:24px;padding:0 8px;font-size:11px;';
+        const cancelB = document.createElement('button');
+        cancelB.type = 'button';
+        cancelB.textContent = '✕';
+        cancelB.style.cssText = 'height:24px;padding:0 7px;font-size:11px;';
+        wrap.append(inp, saveB, cancelB);
+        row.appendChild(wrap);
+        inp.focus();
+        inp.select();
+        const doSave = async () => {
+          const nextName = inp.value.trim();
+          wrap.remove();
+          if (!nextName || nextName === (cur?.name || '')) return;
+          try {
+            const res = await fetch('/api/sfx', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'rename', id, name: nextName })
+            });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.error || 'Rename failed');
+            if (Array.isArray(json.custom)) A.setCustomSfx(json.custom);
+            P.toast('✏️ SFX renamed');
+            renderAll();
+          } catch (err) { P.toast(`⚠ ${err.message}`); }
+        };
+        saveB.addEventListener('click', doSave);
+        cancelB.addEventListener('click', () => wrap.remove());
+        inp.addEventListener('keydown', (ke) => {
+          if (ke.key === 'Enter') { ke.preventDefault(); doSave(); }
+          else if (ke.key === 'Escape') wrap.remove();
+        });
         return;
       }
       const delBtn = e.target.closest('[data-clip-del]');
       if (delBtn) {
+        if (delBtn.dataset.armed !== '1') {
+          delBtn.dataset.armed = '1';
+          const origTxt = delBtn.textContent;
+          delBtn.textContent = '✓?';
+          setTimeout(() => { if (delBtn.isConnected) { delBtn.dataset.armed = '0'; delBtn.textContent = origTxt; } }, 2800);
+          return;
+        }
         const id = delBtn.dataset.clipDel;
-        const cur = (A.getCustomSfx() || []).find(x => x.id === id);
-        if (!confirm(`Delete custom SFX "${cur?.name || id}" permanently?`)) return;
         try {
           const res = await fetch('/api/sfx', {
             method: 'POST',
@@ -681,8 +731,16 @@
       P.toast('↺ Cleared preset SFX overrides (inheriting Global)');
     });
 
-    $('btn-aud-reset-all')?.addEventListener('click', () => {
-      if (!confirm('Reset all Audio & SFX settings to defaults? (Your uploaded files in data/sfx/ will be kept.)')) return;
+    $('btn-aud-reset-all')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        const origTxt = btn.textContent;
+        btn.textContent = '⚠ Click again to Reset';
+        setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = '0'; btn.textContent = origTxt; } }, 3200);
+        return;
+      }
+      btn.dataset.armed = '0';
       patchAudio({ __replace: true, ...structuredClone(DEFAULT_AUDIO) });
       P.toast('↺ Audio settings reset to defaults');
     });
