@@ -18,6 +18,7 @@
   const WORKSPACES = {
     vs: {
       wsId: 'ws-vs',
+      frameId: 'vs-preview-frame',
       storageKey: 'fgc_sidebar_collapsed_vs',
       toggleBtnId: 'btn-toggle-vs-designs',
       closeBtnId: 'btn-close-vs-designs',
@@ -26,6 +27,7 @@
     },
     brackets: {
       wsId: 'ws-brackets',
+      frameId: 'brackets-preview-frame',
       storageKey: 'fgc_sidebar_collapsed_brackets',
       toggleBtnId: 'btn-toggle-bk-designs',
       closeBtnId: 'btn-close-bk-designs',
@@ -34,6 +36,7 @@
     },
     results: {
       wsId: 'ws-results',
+      frameId: 'results-preview-frame',
       storageKey: 'fgc_sidebar_collapsed_results',
       toggleBtnId: 'btn-toggle-res-designs',
       closeBtnId: 'btn-close-res-designs',
@@ -127,6 +130,14 @@
       toggleBtn.setAttribute('aria-pressed', String(isDesktopOpen || isDrawerOpen));
     }
     updateActiveChip(ws);
+    if (cfg.frameId) {
+      const ping = () => {
+        try { $(cfg.frameId)?.contentWindow?.dispatchEvent(new Event('resize')); } catch {}
+      };
+      ping();
+      setTimeout(ping, 80);
+      setTimeout(ping, 260);
+    }
   }
 
   function syncAll() {

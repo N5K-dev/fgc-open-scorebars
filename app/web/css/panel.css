@@ -7360,9 +7360,10 @@
   }
   .preview-card.is-pv-theater .preview-viewport,
   .vs-preview-card.is-pv-theater .vs-preview-stage {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
     width: 100% !important;
+    max-height: calc(100vh - 148px) !important;
     max-width: min(100%, calc((100vh - 148px) * 16 / 9)) !important;
     aspect-ratio: 16 / 9 !important;
     margin: auto !important;

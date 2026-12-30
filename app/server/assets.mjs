@@ -10,6 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { isPathInside, writeFileAtomic, writeJsonAtomic as writeJsonAtomicSafe, safeFetchBuffer } from './safe-io.mjs';
 
 const RAW_BASE = 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main';
@@ -2176,6 +2177,136 @@ export function createAssetManager(dataDir) {
     }
   }
 
+  // Deterministic server-side PNG alpha-bounds optical centering (immune to browser canvas farbling / load races)
+  const opticalShiftCache = new Map();
+  function computePngOpticalShift(filePath) {
+    if (!filePath || !fs.existsSync(filePath)) return { ok: false, ratio: null };
+    try {
+      const st = fs.statSync(filePath);
+      if (!st.isFile() || st.size < 33 || st.size > 32 * 1024 * 1024) return { ok: false, ratio: null };
+      const cacheKey = `${filePath}|${st.mtimeMs}|${st.size}`;
+      if (opticalShiftCache.has(cacheKey)) return opticalShiftCache.get(cacheKey);
+
+      const buf = fs.readFileSync(filePath);
+      // Verify PNG magic header
+      if (
+        buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4E || buf[3] !== 0x47 ||
+        buf[4] !== 0x0D || buf[5] !== 0x0A || buf[6] !== 0x1A || buf[7] !== 0x0A
+      ) {
+        return { ok: false, ratio: null };
+      }
+      const w = buf.readUInt32BE(16);
+      const h = buf.readUInt32BE(20);
+      const bitDepth = buf[24];
+      const colorType = buf[25];
+      const interlace = buf[28];
+      if (w < 8 || h < 8 || w > 8192 || h > 8192 || bitDepth !== 8 || interlace !== 0) {
+        return { ok: false, ratio: null };
+      }
+      // Only alpha-bearing formats (RGBA=6, Gray+Alpha=4, Palette+tRNS=3) can have asymmetric transparent margins
+      if (colorType !== 6 && colorType !== 4 && colorType !== 3) {
+        const res = { ok: true, ratio: 0, width: w, height: h };
+        opticalShiftCache.set(cacheKey, res);
+        return res;
+      }
+
+      let off = 8;
+      const idats = [];
+      let trns = null;
+      while (off + 12 <= buf.length) {
+        const len = buf.readUInt32BE(off);
+        const type = buf.subarray(off + 4, off + 8).toString('ascii');
+        const dataStart = off + 8;
+        const dataEnd = dataStart + len;
+        if (dataEnd > buf.length) break;
+        if (type === 'IDAT') idats.push(buf.subarray(dataStart, dataEnd));
+        else if (type === 'tRNS') trns = buf.subarray(dataStart, dataEnd);
+        else if (type === 'IEND') break;
+        off = dataEnd + 4;
+      }
+      if (!idats.length || (colorType === 3 && !trns)) {
+        const res = { ok: true, ratio: 0, width: w, height: h };
+        opticalShiftCache.set(cacheKey, res);
+        return res;
+      }
+
+      const raw = zlib.inflateSync(Buffer.concat(idats));
+      const bpp = colorType === 6 ? 4 : (colorType === 4 ? 2 : 1);
+      const stride = w * bpp;
+      if (raw.length < (stride + 1) * h) return { ok: false, ratio: null };
+
+      const prev = Buffer.alloc(stride);
+      const cur = Buffer.alloc(stride);
+      const yMax = Math.max(8, Math.floor(h * 0.78));
+      let minX = w;
+      let maxX = -1;
+      let pos = 0;
+
+      for (let y = 0; y < yMax; y++) {
+        const ft = raw[pos++];
+        for (let i = 0; i < stride; i++) {
+          const x = raw[pos++];
+          const a = i >= bpp ? cur[i - bpp] : 0;
+          const b = prev[i];
+          const c = i >= bpp ? prev[i - bpp] : 0;
+          let v = x;
+          if (ft === 1) v = (x + a) & 255;
+          else if (ft === 2) v = (x + b) & 255;
+          else if (ft === 3) v = (x + ((a + b) >> 1)) & 255;
+          else if (ft === 4) {
+            const p = a + b - c;
+            const pa = Math.abs(p - a);
+            const pb = Math.abs(p - b);
+            const pc = Math.abs(p - c);
+            const pr = (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+            v = (x + pr) & 255;
+          }
+          cur[i] = v;
+        }
+        if (colorType === 6) {
+          for (let x = 0; x < w; x++) {
+            if (cur[x * 4 + 3] > 28) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+            }
+          }
+        } else if (colorType === 4) {
+          for (let x = 0; x < w; x++) {
+            if (cur[x * 2 + 1] > 28) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+            }
+          }
+        } else if (colorType === 3) {
+          const tLen = trns.length;
+          for (let x = 0; x < w; x++) {
+            const idx = cur[x];
+            const alpha = idx < tLen ? trns[idx] : 255;
+            if (alpha > 28) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+            }
+          }
+        }
+        cur.copy(prev);
+      }
+
+      let ratio = 0;
+      if (maxX > minX) {
+        const delta = 0.5 - ((minX + maxX) / 2) / w;
+        if (Math.abs(delta) > 0.03) {
+          ratio = Math.max(-0.35, Math.min(0.35, Number(delta.toFixed(4))));
+        }
+      }
+      const res = { ok: true, ratio, width: w, height: h };
+      if (opticalShiftCache.size > 400) opticalShiftCache.clear();
+      opticalShiftCache.set(cacheKey, res);
+      return res;
+    } catch {
+      return { ok: false, ratio: null };
+    }
+  }
+
   function resolveGame(input = {}) {
     const idx = remoteCatalogCache || readJsonFile(INDEX_CACHE_FILE) || null;
     const customs = listCustomPacks();
@@ -2209,6 +2340,7 @@ export function createAssetManager(dataDir) {
     deleteBrandingLogo,
     listVsCustomImages,
     deleteVsCustomImage,
-    resolveMediaFile
+    resolveMediaFile,
+    computePngOpticalShift
   };
 }

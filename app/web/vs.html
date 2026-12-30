@@ -963,8 +963,10 @@
   @keyframes charFloat   { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-14px); } }
 
   .vs-char-img {
-    max-width: 94%;
-    max-height: 98%;
+    min-width: 0;
+    min-height: 0;
+    max-width: 864.8px;
+    max-height: 999.6px;
     width: auto;
     height: 920px;
     object-fit: contain;
@@ -2680,25 +2682,38 @@
 
   if (isPreview) document.body.classList.add('preview-mode', 'interactive-edit');
   if (isExport) document.body.classList.add('export-mode');
+  let rescaleRaf = 0;
   const rescalePreview = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = window.innerWidth || document.documentElement.clientWidth;
+    const h = window.innerHeight || document.documentElement.clientHeight;
     if (!w || !h) return;
+    const scaler = $('vs-scaler');
+    if (!scaler) return;
     if (!isPreview && w === 1920 && h === 1080) {
       currentScale = 1;
-      $('vs-scaler').style.transform = 'none';
+      scaler.style.transform = 'none';
       document.body.classList.remove('fitted-letterbox');
       return;
     }
     currentScale = Math.min(w / 1920, h / 1080);
     const ox = Math.max(0, (w - 1920 * currentScale) / 2);
     const oy = Math.max(0, (h - 1080 * currentScale) / 2);
-    $('vs-scaler').style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px) scale(${currentScale})`;
+    scaler.style.transform = `translate(${ox.toFixed(2)}px, ${oy.toFixed(2)}px) scale(${currentScale})`;
     const isTransparent = currentState?.vs?.bgMode === 'transparent'
       || ( $('vs-stage')?.dataset?.viewMode === 'history' && Number(currentState?.vs?.historyView?.bgOpacity ?? 88) === 0 );
     document.body.classList.toggle('fitted-letterbox', !window.obsstudio && !isTransparent);
   };
+  const scheduleRescalePreview = () => {
+    if (rescaleRaf) return;
+    rescaleRaf = requestAnimationFrame(() => {
+      rescaleRaf = 0;
+      rescalePreview();
+    });
+  };
   window.addEventListener('resize', rescalePreview);
+  if (typeof ResizeObserver === 'function') {
+    try { new ResizeObserver(scheduleRescalePreview).observe(document.documentElement); } catch {}
+  }
   rescalePreview();
 
   function norm(s) {
@@ -2857,33 +2872,69 @@
   }
 
   const opticalShiftCache = new Map();
+  const opticalShiftInFlight = new Map();
+  const imgLoadSeq = { p1: 0, p2: 0 };
+
+  function buildOpticalShiftApiUrl(charUrl) {
+    if (!isHttp || !charUrl) return '';
+    if (charUrl.startsWith('/api/assets/render?')) {
+      return `/api/assets/optical-shift?${charUrl.slice('/api/assets/render?'.length)}`;
+    }
+    if (/^\/media\/(avatars|branding|custom|vs-art)\//.test(charUrl)) {
+      return `/api/assets/optical-shift?media=${encodeURIComponent(charUrl)}`;
+    }
+    return '';
+  }
+
+  function fetchServerOpticalShift(charUrl) {
+    if (!charUrl) return Promise.resolve(null);
+    if (opticalShiftCache.has(charUrl)) return Promise.resolve(opticalShiftCache.get(charUrl));
+    const apiUrl = buildOpticalShiftApiUrl(charUrl);
+    if (!apiUrl) return Promise.resolve(null);
+    if (opticalShiftInFlight.has(charUrl)) return opticalShiftInFlight.get(charUrl);
+    const p = fetch(apiUrl, { cache: 'default' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (d && d.ok && typeof d.ratio === 'number' && Number.isFinite(d.ratio)) {
+          opticalShiftCache.set(charUrl, d.ratio);
+          return d.ratio;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => { opticalShiftInFlight.delete(charUrl); });
+    opticalShiftInFlight.set(charUrl, p);
+    return p;
+  }
+
   function computeOpticalShiftRatio(im, cacheKey) {
     if (cacheKey && opticalShiftCache.has(cacheKey)) return opticalShiftCache.get(cacheKey);
+    // CRITICAL: Never compute or cache on an unloaded / mid-switch image (prevents poisoning cache with 0!)
+    const nw = im?.naturalWidth || 0, nh = im?.naturalHeight || 0;
+    if (!im || !im.complete || nw <= 4 || nh <= 4) return null;
+    if (cacheKey && im.getAttribute && im.getAttribute('src') !== cacheKey && im.src !== cacheKey) return null;
     let ratio = 0;
     try {
-      const nw = im?.naturalWidth || 0, nh = im?.naturalHeight || 0;
-      if (nw > 4 && nh > 4) {
-        const cw = 96, ch = Math.max(16, Math.round((nh / nw) * 96));
-        const c = document.createElement('canvas');
-        c.width = cw; c.height = ch;
-        const ctx = c.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(im, 0, 0, cw, ch);
-        const data = ctx.getImageData(0, 0, cw, ch).data;
-        const yMax = Math.max(8, Math.floor(ch * 0.78));
-        let minX = cw, maxX = -1;
-        for (let y = 0; y < yMax; y++) {
-          const rowOff = y * cw * 4;
-          for (let x = 0; x < cw; x++) {
-            if (data[rowOff + x * 4 + 3] > 28) {
-              if (x < minX) minX = x;
-              if (x > maxX) maxX = x;
-            }
+      const cw = 96, ch = Math.max(16, Math.round((nh / nw) * 96));
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(im, 0, 0, cw, ch);
+      const data = ctx.getImageData(0, 0, cw, ch).data;
+      const yMax = Math.max(8, Math.floor(ch * 0.78));
+      let minX = cw, maxX = -1;
+      for (let y = 0; y < yMax; y++) {
+        const rowOff = y * cw * 4;
+        for (let x = 0; x < cw; x++) {
+          if (data[rowOff + x * 4 + 3] > 28) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
           }
         }
-        if (maxX > minX) {
-          const delta = 0.5 - ((minX + maxX) / 2) / cw;
-          if (Math.abs(delta) > 0.03) ratio = Math.max(-0.35, Math.min(0.35, delta));
-        }
+      }
+      if (maxX > minX) {
+        const delta = 0.5 - ((minX + maxX) / 2) / cw;
+        if (Math.abs(delta) > 0.03) ratio = Math.max(-0.35, Math.min(0.35, delta));
       }
     } catch {}
     if (cacheKey) opticalShiftCache.set(cacheKey, ratio);
@@ -2918,9 +2969,16 @@
       fallbackEl.classList.toggle('active', !hasCharLoaded && !showHeroAv);
     };
 
-    const applyOpticalCenter = () => {
-      const ratio = computeOpticalShiftRatio(charImg, charUrl);
-      const renderedW = charImg.clientWidth || Math.min(864, 920 * ((charImg.naturalWidth || 1) / (charImg.naturalHeight || 1)));
+    const applyOpticalCenter = (explicitRatio = null) => {
+      const nw = charImg.naturalWidth || 0;
+      const nh = charImg.naturalHeight || 0;
+      if (nw <= 4 || nh <= 4) return;
+      const ratio = typeof explicitRatio === 'number'
+        ? explicitRatio
+        : (opticalShiftCache.has(charUrl) ? opticalShiftCache.get(charUrl) : computeOpticalShiftRatio(charImg, charUrl));
+      if (typeof ratio !== 'number' || !Number.isFinite(ratio)) return;
+      // Deterministic 1920x1080 canonical box width (identical in Preview, OBS & Export regardless of layout/hidden timing)
+      const renderedW = Math.min(864.8, 920 * (nw / nh));
       document.documentElement.style.setProperty(`--${side}-auto-x`, `${Math.round(ratio * renderedW)}px`);
     };
 
@@ -2933,37 +2991,66 @@
     const chKey = `${side}Char`;
     if (lastImgSrc[chKey] !== charUrl) {
       lastImgSrc[chKey] = charUrl;
+      const mySeq = ++imgLoadSeq[side];
       if (charUrl && !failedCharUrls.has(charUrl)) {
+        // Remove 'loaded' BEFORE switching src so concurrent render() calls never compute optical shift on stale/unloaded pixels!
+        charImg.classList.remove('loaded');
         charImg.classList.add('loading');
+        document.documentElement.style.setProperty(`--${side}-auto-x`, '0px');
+        // Kick off authoritative server-side PNG optical shift in parallel (immune to Brave Shields canvas farbling!)
+        const serverShiftPromise = fetchServerOpticalShift(charUrl);
+        serverShiftPromise.then((srvRatio) => {
+          if (mySeq !== imgLoadSeq[side] || lastImgSrc[chKey] !== charUrl) return;
+          if (typeof srvRatio === 'number' && charImg.classList.contains('loaded')) {
+            applyOpticalCenter(srvRatio);
+          }
+        });
         const markLoaded = () => {
+          if (mySeq !== imgLoadSeq[side] || lastImgSrc[chKey] !== charUrl) return;
           charImg.classList.remove('loading');
           charImg.classList.add('loaded');
-          applyOpticalCenter();
+          if (opticalShiftCache.has(charUrl)) {
+            applyOpticalCenter(opticalShiftCache.get(charUrl));
+          } else if (buildOpticalShiftApiUrl(charUrl)) {
+            // Apply client estimate immediately only if server hasn't returned yet, without poisoning cache if server wins
+            const est = computeOpticalShiftRatio(charImg, '');
+            if (typeof est === 'number') applyOpticalCenter(est);
+            serverShiftPromise.then((srvRatio) => {
+              if (mySeq !== imgLoadSeq[side] || lastImgSrc[chKey] !== charUrl) return;
+              if (typeof srvRatio === 'number') applyOpticalCenter(srvRatio);
+              else if (typeof est === 'number') { opticalShiftCache.set(charUrl, est); applyOpticalCenter(est); }
+            });
+          } else {
+            applyOpticalCenter();
+          }
           applyAvatarVisibility();
         };
         charImg.onload = markLoaded;
         charImg.onerror = () => {
+          if (mySeq !== imgLoadSeq[side]) return;
           failedCharUrls.add(charUrl);
           charImg.classList.remove('loading', 'loaded');
           document.documentElement.style.setProperty(`--${side}-auto-x`, '0px');
           applyAvatarVisibility();
         };
         charImg.src = charUrl;
-        if (charImg.complete && charImg.naturalWidth > 0) markLoaded();
+        if (charImg.complete && charImg.naturalWidth > 0 && charImg.getAttribute('src') === charUrl) markLoaded();
       } else {
         charImg.classList.remove('loading', 'loaded');
         document.documentElement.style.setProperty(`--${side}-auto-x`, '0px');
         charImg.removeAttribute('src');
       }
-    } else if (charUrl && charImg.classList.contains('loaded')) {
+    } else if (charUrl && charImg.classList.contains('loaded') && charImg.complete && charImg.naturalWidth > 4) {
       applyOpticalCenter();
     }
     fallbackEl.textContent = (String(player.name || side.toUpperCase()).trim().slice(0, 2) || side.toUpperCase()).toUpperCase();
     applyAvatarVisibility();
   }
 
+  let entryAnimCleanupTimer = null;
   function triggerEntryAnim(animName) {
     const stage = $('vs-stage');
+    clearTimeout(entryAnimCleanupTimer);
     if (stage?.dataset.viewMode === 'team-battle') {
       const tbView = $('vs-tb-view');
       if (tbView) {
@@ -2971,13 +3058,24 @@
         tbView.classList.remove('anim-slam-split', 'anim-curtain', 'anim-zoom-burst', 'anim-fade');
         void tbView.offsetWidth;
         tbView.classList.add(`anim-${tbAnim}`);
+        entryAnimCleanupTimer = setTimeout(() => {
+          tbView.classList.remove('anim-slam-split', 'anim-curtain', 'anim-zoom-burst', 'anim-fade');
+        }, 1250);
       }
       return;
     }
     stage.classList.remove(...ENTRY_CLASSES);
     void stage.offsetWidth;
     const cls = `anim-${animName || 'slam-split'}`;
-    stage.classList.add(ENTRY_CLASSES.includes(cls) ? cls : 'anim-slam-split');
+    const effCls = ENTRY_CLASSES.includes(cls) ? cls : 'anim-slam-split';
+    stage.classList.add(effCls);
+    // Clear entry animation class once playback ends so animation-fill-mode:both NEVER leaves stale transforms
+    // overriding custom plate skew/rotation, headerOffsetX, or emblemRotate in OBS vs Preview!
+    const spd = Math.max(40, Math.min(200, Number(currentState?.vs?.entrySpeed ?? 100)));
+    const mult = 100 / spd;
+    entryAnimCleanupTimer = setTimeout(() => {
+      stage.classList.remove(...ENTRY_CLASSES);
+    }, Math.ceil(1250 * mult));
   }
 
   function speedToDuration(speed0to100, slowSec, fastSec) {
@@ -3963,7 +4061,12 @@
         if (dragState.moved) {
           const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
           const patch = {};
-          let liveCssOnly = false;
+          const showPill = (txt) => {
+            hoverPill.textContent = txt;
+            hoverPill.style.display = 'block';
+            hoverPill.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 12)}px`;
+            hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
+          };
           if (dragState.el === 'p1-char') {
             patch.p1OffsetX = clamp(dragState.base.p1X + dx, -450, 450);
             patch.p1OffsetY = clamp(dragState.base.p1Y + dy, -360, 360);
@@ -3971,11 +4074,7 @@
             root.style.setProperty('--p1-y', `${patch.p1OffsetY}px`);
             if (currentState?.vs) { currentState.vs.p1OffsetX = patch.p1OffsetX; currentState.vs.p1OffsetY = patch.p1OffsetY; }
             const z = Number(currentState?.vs?.p1Zoom ?? 150);
-            hoverPill.textContent = `✋ P1 · X:${patch.p1OffsetX >= 0 ? '+' : ''}${patch.p1OffsetX}px  Y:${patch.p1OffsetY >= 0 ? '+' : ''}${patch.p1OffsetY}px · ${z}%`;
-            hoverPill.style.display = 'block';
-            hoverPill.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 12)}px`;
-            hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
-            liveCssOnly = true;
+            showPill(`✋ P1 · X:${patch.p1OffsetX >= 0 ? '+' : ''}${patch.p1OffsetX}px  Y:${patch.p1OffsetY >= 0 ? '+' : ''}${patch.p1OffsetY}px · ${z}%`);
           } else if (dragState.el === 'p2-char') {
             patch.p2OffsetX = clamp(dragState.base.p2X + dx, -450, 450);
             patch.p2OffsetY = clamp(dragState.base.p2Y + dy, -360, 360);
@@ -3983,38 +4082,64 @@
             root.style.setProperty('--p2-y', `${patch.p2OffsetY}px`);
             if (currentState?.vs) { currentState.vs.p2OffsetX = patch.p2OffsetX; currentState.vs.p2OffsetY = patch.p2OffsetY; }
             const z = Number(currentState?.vs?.p2Zoom ?? 150);
-            hoverPill.textContent = `✋ P2 · X:${patch.p2OffsetX >= 0 ? '+' : ''}${patch.p2OffsetX}px  Y:${patch.p2OffsetY >= 0 ? '+' : ''}${patch.p2OffsetY}px · ${z}%`;
-            hoverPill.style.display = 'block';
-            hoverPill.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 12)}px`;
-            hoverPill.style.top = `${Math.max(8, e.clientY - 30)}px`;
-            liveCssOnly = true;
+            showPill(`✋ P2 · X:${patch.p2OffsetX >= 0 ? '+' : ''}${patch.p2OffsetX}px  Y:${patch.p2OffsetY >= 0 ? '+' : ''}${patch.p2OffsetY}px · ${z}%`);
           } else if (dragState.el === 'emblem') {
             patch.emblemOffsetX = clamp(dragState.base.embX + dx, -300, 300);
             patch.emblemOffsetY = clamp(dragState.base.embY + dy, -300, 300);
+            root.style.setProperty('--emb-x', `${patch.emblemOffsetX}px`);
+            root.style.setProperty('--emb-y', `${patch.emblemOffsetY}px`);
+            if (currentState?.vs) { currentState.vs.emblemOffsetX = patch.emblemOffsetX; currentState.vs.emblemOffsetY = patch.emblemOffsetY; }
+            showPill(`✋ VS · X:${patch.emblemOffsetX >= 0 ? '+' : ''}${patch.emblemOffsetX}px  Y:${patch.emblemOffsetY >= 0 ? '+' : ''}${patch.emblemOffsetY}px`);
           } else if (dragState.el === 'header') {
             patch.headerOffsetX = clamp(dragState.base.hdrX + dx, -600, 600);
             patch.headerOffsetY = clamp(dragState.base.hdrY + dy, 0, 320);
+            root.style.setProperty('--hdr-x', `${patch.headerOffsetX}px`);
+            root.style.setProperty('--hdr-y', `${patch.headerOffsetY}px`);
+            if (currentState?.vs) { currentState.vs.headerOffsetX = patch.headerOffsetX; currentState.vs.headerOffsetY = patch.headerOffsetY; }
+            showPill(`✋ Header · X:${patch.headerOffsetX >= 0 ? '+' : ''}${patch.headerOffsetX}px  Y:${patch.headerOffsetY}px`);
           } else if (dragState.el === 'p1-plate' || dragState.el === 'p2-plate') {
             patch.plateBottom = clamp(dragState.base.plateB - dy, 0, 450);
             const sign = dragState.el === 'p1-plate' ? 1 : -1;
             patch.plateEdgeX = clamp(dragState.base.plateX + dx * sign, 0, 240);
+            root.style.setProperty('--plate-bottom', `${patch.plateBottom}px`);
+            root.style.setProperty('--plate-edge-x', `${patch.plateEdgeX}px`);
+            root.style.setProperty('--mh-below-top', `${Math.min(935, Math.max(620, 1080 - patch.plateBottom + 14))}px`);
+            if (currentState?.vs) { currentState.vs.plateBottom = patch.plateBottom; currentState.vs.plateEdgeX = patch.plateEdgeX; }
+            showPill(`✋ Plates · Edge:${patch.plateEdgeX}px  Bottom:${patch.plateBottom}px`);
           } else if (dragState.el === 'h2h') {
             patch.h2hOffsetY = clamp(dragState.base.h2hB - dy, 20, 240);
+            root.style.setProperty('--h2h-bottom', `${patch.h2hOffsetY}px`);
+            if (currentState?.vs) { currentState.vs.h2hOffsetY = patch.h2hOffsetY; }
+            showPill(`✋ H2H · Bottom:${patch.h2hOffsetY}px`);
           } else if (dragState.el === 'p1-palmares' || dragState.el === 'p2-palmares' || dragState.el === 'palmares') {
             const sign = dragState.el === 'p2-palmares' ? -1 : 1;
             patch.palmaresOffsetX = clamp(dragState.base.plmX + dx * sign, -400, 600);
             patch.palmaresOffsetY = clamp(dragState.base.plmY + dy, -240, 650);
+            root.style.setProperty('--plm-off-x', `${patch.palmaresOffsetX}px`);
+            root.style.setProperty('--plm-off-y', `${patch.palmaresOffsetY}px`);
+            if (currentState?.vs) { currentState.vs.palmaresOffsetX = patch.palmaresOffsetX; currentState.vs.palmaresOffsetY = patch.palmaresOffsetY; }
+            showPill(`✋ Career · X:${patch.palmaresOffsetX >= 0 ? '+' : ''}${patch.palmaresOffsetX}px  Y:${patch.palmaresOffsetY >= 0 ? '+' : ''}${patch.palmaresOffsetY}px`);
           } else if (dragState.el === 'p1-match-history' || dragState.el === 'p2-match-history' || dragState.el === 'match-history') {
             const sign = dragState.el === 'p2-match-history' ? -1 : 1;
             patch.matchHistoryOffsetX = clamp(dragState.base.mhX + dx * sign, -400, 600);
             patch.matchHistoryOffsetY = clamp(dragState.base.mhY + dy, -400, 400);
+            root.style.setProperty('--mh-off-x', `${patch.matchHistoryOffsetX}px`);
+            root.style.setProperty('--mh-off-y', `${patch.matchHistoryOffsetY}px`);
+            if (currentState?.vs) { currentState.vs.matchHistoryOffsetX = patch.matchHistoryOffsetX; currentState.vs.matchHistoryOffsetY = patch.matchHistoryOffsetY; }
+            showPill(`✋ History · X:${patch.matchHistoryOffsetX >= 0 ? '+' : ''}${patch.matchHistoryOffsetX}px  Y:${patch.matchHistoryOffsetY >= 0 ? '+' : ''}${patch.matchHistoryOffsetY}px`);
           } else if (dragState.el === 'tb-1v1-bar') {
             patch.tb1v1BarOffsetX = clamp(dragState.base.tb1v1X + dx, -600, 600);
             patch.tb1v1BarOffsetY = clamp(dragState.base.tb1v1Y + dy, -920, 40);
+            root.style.setProperty('--tb1v1-x', `${patch.tb1v1BarOffsetX}px`);
+            root.style.setProperty('--tb1v1-y', `${patch.tb1v1BarOffsetY}px`);
+            if (currentState?.vs) { currentState.vs.tb1v1BarOffsetX = patch.tb1v1BarOffsetX; currentState.vs.tb1v1BarOffsetY = patch.tb1v1BarOffsetY; }
+            showPill(`✋ TB Bar · X:${patch.tb1v1BarOffsetX >= 0 ? '+' : ''}${patch.tb1v1BarOffsetX}px  Y:${patch.tb1v1BarOffsetY >= 0 ? '+' : ''}${patch.tb1v1BarOffsetY}px`);
           }
           if (Object.keys(patch).length) {
             dragState.lastPatch = patch;
-            if (!liveCssOnly) {
+            const nowTs = performance.now();
+            if (!dragState.lastLiveSyncAt || nowTs - dragState.lastLiveSyncAt >= 90) {
+              dragState.lastLiveSyncAt = nowTs;
               window.parent?.postMessage({ type: 'vs-drag-patch', patch, commit: false }, '*');
             }
           }
@@ -4155,6 +4280,7 @@
         return;
       }
       if (!interactiveEdit) return;
+      rescalePreview();
       const hit = resolveHitTarget(e);
       if (!hit) return;
       const elKey = hit.dataset.vsEl;
@@ -4388,6 +4514,8 @@
     };
     window.addEventListener('pointerup', finishPointerDrag);
     window.addEventListener('pointercancel', finishPointerDrag);
+    window.addEventListener('blur', finishPointerDrag);
+    document.addEventListener('lostpointercapture', finishPointerDrag);
   }
 
   /* =========================================================================
@@ -4461,11 +4589,16 @@
     ]);
 
     const drawChar = (im, side, cx, zoom, offX, offY, flip, dim) => {
-      if (!im) return;
-      const targetH = 900 * (zoom / 100);
-      const scale = targetH / im.naturalHeight;
-      const w = im.naturalWidth * scale, h = im.naturalHeight * scale;
-      const optShiftX = computeOpticalShiftRatio(im, im.src) * w;
+      if (!im || !im.naturalWidth || !im.naturalHeight) return;
+      // Match DOM .vs-char-img canonical box (max-width: 864.8px, height: 920px, object-fit: contain) 1:1
+      const fitScale = Math.min(864.8 / im.naturalWidth, 920 / im.naturalHeight);
+      const baseW = im.naturalWidth * fitScale;
+      const baseH = im.naturalHeight * fitScale;
+      const zScale = zoom / 100;
+      const w = baseW * zScale;
+      const h = baseH * zScale;
+      const optRatio = computeOpticalShiftRatio(im, im.src) ?? 0;
+      const optShiftX = optRatio * w;
       ctx.save();
       ctx.beginPath();
       if (side === 'p1') ctx.rect(0, 0, 960, 1080);
@@ -4895,12 +5028,18 @@
   }
 
   let receivedParentState = false;
+  const isAnyPreviewInteracting = () => Boolean(
+    window.__isVs1v1Interacting?.() ||
+    window.__isMuInteracting?.() ||
+    window.__isTbDragging?.() ||
+    window.__isVshInteracting?.()
+  );
   window.addEventListener('message', (ev) => {
     const d = ev.data;
     if (!d) return;
     if (d.type === 'state-update' && d.state) {
       if (isPreview) receivedParentState = true;
-      if (window.__isMuInteracting?.() || window.__isTbDragging?.()) { currentState = d.state; return; }
+      if (isAnyPreviewInteracting()) return;
       rescalePreview();
       applyIncomingState(d.state);
     }
@@ -4958,6 +5097,7 @@
   let vshSnapEnabled = true;
   let vshDrag = null;
   let vshWheelTimer = null;
+  window.__isVshInteracting = () => Boolean(vshDrag?.moved || vshWheelTimer);
 
   function highlightVshEl(elKey) {
     vshSelectedEl = elKey || '';
@@ -5214,6 +5354,7 @@
   }
 
   const onSceneShow = () => {
+    if (isPreview || isExport) return;
     if (currentState?.vs?.visible !== false) triggerEntryAnim(currentState?.vs?.entryAnim || 'slam-split');
   };
   window.addEventListener('obsSourceActiveChanged', (e) => { if (e?.detail?.active) onSceneShow(); });
@@ -5226,7 +5367,10 @@
   try {
     bc = new BroadcastChannel('fgc_open_scorebar');
     bc.onmessage = (ev) => {
-      if (ev.data?.type === 'state' && ev.data.payload) applyIncomingState(ev.data.payload);
+      if (ev.data?.type === 'state' && ev.data.payload) {
+        if (isPreview && isAnyPreviewInteracting()) return;
+        applyIncomingState(ev.data.payload);
+      }
       else if (ev.data?.type === 'vs-carousel-cmd' && ev.data.payload) vsCarouselCtrl?.onCommand(ev.data.payload);
       else if (ev.data?.type === 'fonts' && Array.isArray(ev.data.payload)) {
         window.FGC_CUSTOM_FONTS?.setFonts(ev.data.payload);

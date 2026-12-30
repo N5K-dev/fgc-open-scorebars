@@ -100,12 +100,53 @@ const PKG_VERSION = (() => {
     return typeof pkg?.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '';
   } catch { return ''; }
 })();
-export const APP_VERSION = PKG_VERSION || '3.4.7';
+export const APP_VERSION = PKG_VERSION || '3.4.8';
 const GITHUB_REPO = 'N5K-dev/fgc-open-scorebars';
 export const KOFI_URL = 'https://ko-fi.com/nordi5ke';
 
 // Curated offline-ready multi-locale highlights for installed versions (shown in Version & What's New modal)
 const RELEASE_HIGHLIGHTS = {
+  '3.4.8': {
+    title: {
+      en: 'Minor Fixes & VS Splash Stability',
+      es: 'Corrección de Fallos Menores y Estabilidad en VS Splash',
+      ja: '軽微な不具合修正とVS画面の安定性改善',
+      de: 'Kleinere Fehlerbehebungen & VS-Splash-Stabilität',
+      fr: 'Corrections mineures et stabilité Écran VS',
+      it: 'Correzioni minori e stabilità Schermata VS',
+      pt: 'Correções menores e estabilidade do Ecrã VS'
+    },
+    items: {
+      en: [
+        'Minor fixes and general stability improvements across VS Splash preview and OBS output.',
+        'Smoother real-time dragging for all VS Splash elements and improved character centering consistency.'
+      ],
+      es: [
+        'Corrección de fallos menores y mejoras de estabilidad entre la preview de Pantalla VS y OBS.',
+        'Arrastre en tiempo real más fluido para todos los elementos de Pantalla VS y mejor consistencia en el centrado de renders.'
+      ],
+      ja: [
+        'VS画面プレビューとOBS出力間の軽微な不具合修正および安定性向上。',
+        'VS画面の全要素のリアルタイムドラッグとキャラクター中央揃えの精度を改善。'
+      ],
+      de: [
+        'Kleinere Fehlerbehebungen und Stabilitätsverbesserungen zwischen VS-Vorschau und OBS.',
+        'Flüssigeres Echtzeit-Ziehen aller VS-Elemente und konsistentere Render-Zentrierung.'
+      ],
+      fr: [
+        'Corrections mineures et améliorations de stabilité entre l’aperçu Écran VS et OBS.',
+        'Glisser-déposer temps réel plus fluide pour tous les éléments VS et centrage des rendus plus cohérent.'
+      ],
+      it: [
+        'Correzioni minori e miglioramenti di stabilità tra l’anteprima Schermata VS e OBS.',
+        'Trascinamento in tempo reale più fluido per tutti gli elementi VS e centratura dei render più coerente.'
+      ],
+      pt: [
+        'Correções menores e melhorias de estabilidade entre a pré-visualização do Ecrã VS e o OBS.',
+        'Arrasto em tempo real mais fluido para todos os elementos VS e centragem de renders mais consistente.'
+      ]
+    }
+  },
   '3.4.7': {
     title: {
       en: 'Flag Studio, Sync Fixes, Typography & Security Hardening',
@@ -6175,6 +6216,41 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end(err.message);
+    }
+  }
+
+  // Deterministic server-side optical centering ratio for PNG renders & custom VS art
+  // Guarantees 100% identical horizontal centering across Brave Shields, Chrome, Edge, OBS CEF & Export PNG
+  if (pathname === '/api/assets/optical-shift' && req.method === 'GET') {
+    try {
+      const mediaParam = String(urlObj.searchParams.get('media') || '').trim();
+      let filePath = null;
+      let isCustom = false;
+      if (mediaParam) {
+        const m = mediaParam.match(/^\/?media\/(avatars|branding|custom|vs-art)\/(.+)$/);
+        if (m) {
+          filePath = assets.resolveMediaFile(m[1], m[2]);
+          isCustom = true;
+        }
+      } else {
+        const game = urlObj.searchParams.get('game') || 'tekken8';
+        const pack = urlObj.searchParams.get('pack') || 'full';
+        const charName = urlObj.searchParams.get('char') || '';
+        const skin = Math.max(0, Number(urlObj.searchParams.get('skin') || 0) || 0);
+        if (charName.trim()) {
+          const resolved = await assets.ensureCharacterRender(game, pack, charName, skin);
+          filePath = resolved?.filePath || null;
+          isCustom = Boolean(resolved?.custom);
+        }
+      }
+      if (!filePath || !fs.existsSync(filePath)) {
+        return sendJson(res, 200, { ok: false, ratio: null });
+      }
+      const out = assets.computePngOpticalShift(filePath);
+      res.setHeader('Cache-Control', isCustom ? 'no-cache, must-revalidate' : 'public, max-age=3600');
+      return sendJson(res, 200, out);
+    } catch {
+      return sendJson(res, 200, { ok: false, ratio: null });
     }
   }
 
